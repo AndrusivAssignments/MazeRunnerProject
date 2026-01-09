@@ -51,10 +51,11 @@ public class MazeRunnerGame extends Game {
 
         // Play some background music
         // Background sound
-        Music backgroundMusic = Gdx.audio.newMusic(Gdx.files.internal("background.mp3"));
-        backgroundMusic.setLooping(true);
+        Music backgroundMusic = Gdx.audio.newMusic(Gdx.files.internal("music/background.mp3"));
+        //commenting out music for now its so annoying
+        /*backgroundMusic.setLooping(true);
         backgroundMusic.play();
-
+*/
         goToMenu(); // Navigate to the menu screen
     }
 
@@ -84,7 +85,7 @@ public class MazeRunnerGame extends Game {
      * Loads the character animation from the character.png file.
      */
     private void loadCharacterAnimation() {
-        Texture walkSheet = new Texture(Gdx.files.internal("character.png"));
+        Texture walkSheet = new Texture(Gdx.files.internal("textures/character.png"));
 
         int frameWidth = 16;
         int frameHeight = 32;
