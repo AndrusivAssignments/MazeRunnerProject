@@ -93,7 +93,7 @@ public class MapLoader {
                 // Create the specific GameObject based on type
                 switch (type) {
                     case WALL:
-                        mapData.walls.add(new Exit(pixelX, pixelY));
+                        mapData.walls.add(new Wall(pixelX, pixelY));
                         break;
 
                     case ENTRY:
