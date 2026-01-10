@@ -15,6 +15,10 @@ import de.tum.cit.fop.maze.entities.Enemy; // import Enemy so we don't need the 
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
 import de.tum.cit.fop.maze.utils.MapLoader;
 
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -23,6 +27,16 @@ public class GameScreen implements Screen {
     private final MazeRunnerGame game;
     private final OrthographicCamera camera;
     private final BitmapFont font;
+
+    // HUD camera (screen-space)
+    private OrthographicCamera hudCamera;
+
+    // HUD hearts
+    private Texture hudTexture;
+    private TextureRegion fullHeart;
+    private TextureRegion emptyHeart; // optional
+    private int maxLives = 5;         // matches Player default
+
 
     private MapLoader.MapData mapData;
     private Player player;
@@ -33,7 +47,11 @@ public class GameScreen implements Screen {
         // Camera setup
         camera = new OrthographicCamera();
         camera.setToOrtho(false); // y-axis points up
-        camera.zoom = 0.5f;       // zoom in (smaller -> closer)
+        camera.zoom = 0.5f;// zoom in (smaller -> closer)
+
+        hudCamera = new OrthographicCamera();
+        hudCamera.setToOrtho(false);
+
 
         font = game.getSkin().getFont("font");
     }
@@ -82,6 +100,19 @@ public class GameScreen implements Screen {
 
         Gdx.app.log("GameScreen", "Map loaded. Player at: " + player.getPosition());
         Gdx.app.log("GameScreen", "Enemies: " + (mapData.enemies != null ? mapData.enemies.size() : 0));
+
+        // Load HUD sprite sheet (same sheet you used for traps)
+        hudTexture = new Texture(Gdx.files.internal("textures/objects.png"));
+        TextureRegion[][] tiles = TextureRegion.split(hudTexture, 16, 16);
+
+        // TODO: set correct heart tile coordinates (row/col)
+        int HEART_ROW = 0;        // <-- change if wrong
+        int FULL_HEART_COL = 4;   // <-- change if wrong
+        int EMPTY_HEART_COL = 8;  // <-- optional
+
+        fullHeart = tiles[HEART_ROW][FULL_HEART_COL];
+        emptyHeart = tiles[HEART_ROW][EMPTY_HEART_COL];
+
     }
 
     @Override
@@ -167,6 +198,26 @@ public class GameScreen implements Screen {
             player.draw(batch);
         }
 
+        // --- Draw HUD (hearts) in screen space ---
+        batch.setProjectionMatrix(hudCamera.combined);
+
+        if (player != null && fullHeart != null) {
+            int lives = player.getLives();
+            int heartSize = 24; // draw bigger than 16 for UI
+            int padding = 10;
+
+            int startX = padding;
+            int startY = (int) hudCamera.viewportHeight - heartSize - padding;
+
+            for (int i = 0; i < maxLives; i++) {
+                TextureRegion icon = (i < lives) ? fullHeart : emptyHeart; // if emptyHeart exists
+                if (icon != null) {
+                    batch.draw(icon, startX + i * (heartSize + 6), startY, heartSize, heartSize);
+                }
+            }
+        }
+
+
         // Example HUD (optional)
         // font.draw(batch, "Lives: " + player.getLives(), camera.position.x - 100, camera.position.y + 100);
 
@@ -178,6 +229,9 @@ public class GameScreen implements Screen {
         camera.viewportWidth = width;
         camera.viewportHeight = height;
         camera.update();
+
+        hudCamera.setToOrtho(false, width, height);
+        hudCamera.update();
     }
 
     @Override public void pause() {}
