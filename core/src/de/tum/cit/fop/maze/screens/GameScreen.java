@@ -8,11 +8,15 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.ScreenUtils;
+
 import de.tum.cit.fop.maze.entities.GameObject;
-import de.tum.cit.fop.maze.entities.Player; // Make sure you created this class!
+import de.tum.cit.fop.maze.entities.Player;
+import de.tum.cit.fop.maze.entities.Enemy; // import Enemy so we don't need the full path everywhere
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
 import de.tum.cit.fop.maze.utils.MapLoader;
-import java.util.*;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class GameScreen implements Screen {
 
@@ -21,102 +25,152 @@ public class GameScreen implements Screen {
     private final BitmapFont font;
 
     private MapLoader.MapData mapData;
-    private Player player; // The main character
+    private Player player;
 
     public GameScreen(MazeRunnerGame game) {
         this.game = game;
 
-        // Create and configure the camera
+        // Camera setup
         camera = new OrthographicCamera();
         camera.setToOrtho(false); // y-axis points up
-        camera.zoom = 0.5f;       // Zoom in a bit (1.0 is default, lower is closer)
+        camera.zoom = 0.5f;       // zoom in (smaller -> closer)
 
         font = game.getSkin().getFont("font");
     }
 
     @Override
     public void show() {
-        // 1. Load the map
-        // demo purposes: hardcoded map path
+        // 1) Load map data (walls, enemies, exit, traps, entry point, etc.)
         mapData = MapLoader.loadMap("maps/level-1.properties");
 
-        // 2. Initialize the player at the Entry Point found in the map
+        // 2) Create player at the map's entry point
         player = new Player(mapData.entryPoint.x, mapData.entryPoint.y);
+
+        // Player should collide with walls (only walls, not exits/traps unless you want that too)
         player.setWalls(mapData.walls);
 
-        // 3. Create a "Do Not Touch" list for Enemies
-
+        // 3) Build a list of obstacles ENEMIES should not walk through
+        // (You can add/remove object types depending on your game rules)
         List<GameObject> enemyObstacles = new ArrayList<>();
         enemyObstacles.addAll(mapData.walls);
         enemyObstacles.addAll(mapData.exits);
         enemyObstacles.addAll(mapData.traps);
 
+        // 4) IMPORTANT: connect each enemy to:
+        //    - the obstacle list (for collision)
+        //    - the SAME player instance (so they can chase)
         for (GameObject obj : mapData.enemies) {
-            // We have to cast GameObject to Enemy to access the setWalls method
-            if (obj instanceof de.tum.cit.fop.maze.entities.Enemy) {
-                ((de.tum.cit.fop.maze.entities.Enemy) obj).setWalls(enemyObstacles);
+            if (obj instanceof Enemy) {
+                Enemy enemy = (Enemy) obj;
+
+                enemy.setWalls(enemyObstacles);
+
+                // Without this, enemies have no target to chase.
+                enemy.setPlayer(player);
+            }
+        }
+
+        if (mapData.enemies != null) {
+            for (GameObject obj : mapData.enemies) {
+                if (obj instanceof Enemy) {
+                    Enemy enemy = (Enemy) obj;
+                    enemy.setWalls(enemyObstacles);
+                    enemy.setPlayer(player);
+                }
             }
         }
 
         Gdx.app.log("GameScreen", "Map loaded. Player at: " + player.getPosition());
+        Gdx.app.log("GameScreen", "Enemies: " + (mapData.enemies != null ? mapData.enemies.size() : 0));
     }
 
     @Override
     public void render(float delta) {
-        // --- 1. UPDATE LOGIC ---
 
-        // Check for Menu (ESC)
+        // ESC -> menu
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             game.goToMenu();
+            return;
         }
 
-        // Update Player (Movement input is handled inside the Player class)
+        // Update player logic (movement + collision)
         if (player != null) {
             player.update(delta);
 
-            // Camera follows Player
+            // Camera follows player
             camera.position.set(player.getPosition().x, player.getPosition().y, 0);
 
-            // Clamp camera to map boundaries so we don't see black void
-            // (Assumes 16px tile size, adjust if needed)
-            float startX = camera.viewportWidth * camera.zoom / 2;
-            float startY = camera.viewportHeight * camera.zoom / 2;
-            float endX = (mapData.gridWidth * 16) - startX;
-            float endY = (mapData.gridHeight * 16) - startY;
+            // Clamp camera so we don't see outside the map
+            // NOTE: This assumes tile size = 16. Change if your tiles are different.
+            float tileSize = 16f;
 
-            // Only clamp if the map is bigger than the screen
-            if (endX > startX) camera.position.x = MathUtils.clamp(camera.position.x, startX, endX);
-            if (endY > startY) camera.position.y = MathUtils.clamp(camera.position.y, startY, endY);
+            float halfViewW = camera.viewportWidth * camera.zoom / 2f;
+            float halfViewH = camera.viewportHeight * camera.zoom / 2f;
+
+            float minX = halfViewW;
+            float minY = halfViewH;
+            float maxX = (mapData.gridWidth * tileSize) - halfViewW;
+            float maxY = (mapData.gridHeight * tileSize) - halfViewH;
+
+            if (maxX > minX) camera.position.x = MathUtils.clamp(camera.position.x, minX, maxX);
+            if (maxY > minY) camera.position.y = MathUtils.clamp(camera.position.y, minY, maxY);
         }
+
+        // Update enemies here (NOT inside the draw loop)
+        // This keeps logic independent from rendering and avoids weird bugs.
+        if (mapData != null && mapData.enemies != null) {
+            for (GameObject enemy : mapData.enemies) {
+                enemy.update(delta);
+            }
+        }
+
+        // Update traps (so their animation stateTime advances)
+        if (mapData != null && mapData.traps != null) {
+            for (GameObject trap : mapData.traps) {
+                trap.update(delta);
+            }
+        }
+
 
         camera.update();
 
-        // --- 2. RENDER LOGIC ---
-
-        ScreenUtils.clear(0, 0, 0, 1); // Clear screen to black
+        ScreenUtils.clear(0, 0, 0, 1);
 
         SpriteBatch batch = game.getSpriteBatch();
-        batch.setProjectionMatrix(camera.combined); // Apply camera view
+        batch.setProjectionMatrix(camera.combined);
 
-        batch.begin(); // START DRAWING
+        batch.begin();
 
-        // Draw all Map Objects (Walls, Traps, etc.)
+        // Draw map objects (walls, traps, exits, etc.)
+        // IMPORTANT: do NOT call update() here anymore.
         if (mapData != null) {
             for (GameObject obj : mapData.getAllObjects()) {
-                obj.update(delta); // Update animations if any
                 obj.draw(batch);
             }
         }
 
-        // Draw Player (on top of floor/walls)
+
+        if (mapData != null && mapData.traps != null) {
+            for (GameObject trap : mapData.traps) {
+                trap.draw(batch);
+            }
+        }
+
+        if (mapData != null && mapData.enemies != null) {
+            for (GameObject enemy : mapData.enemies) {
+                enemy.draw(batch);
+            }
+        }
+
+        // Draw player on top
         if (player != null) {
             player.draw(batch);
         }
 
-        // Draw HUD Text (Simple debug example)
-        // font.draw(batch, "Lives: 3", camera.position.x - 100, camera.position.y + 100);
+        // Example HUD (optional)
+        // font.draw(batch, "Lives: " + player.getLives(), camera.position.x - 100, camera.position.y + 100);
 
-        batch.end(); // STOP DRAWING
+        batch.end();
     }
 
     @Override
@@ -126,17 +180,13 @@ public class GameScreen implements Screen {
         camera.update();
     }
 
-    @Override
-    public void pause() {}
-
-    @Override
-    public void resume() {}
-
-    @Override
-    public void hide() {}
+    @Override public void pause() {}
+    @Override public void resume() {}
+    @Override public void hide() {}
 
     @Override
     public void dispose() {
-        // Dispose of map objects if they have dedicated textures not managed globally
+        // If you manage textures elsewhere, leave this empty.
+        // Don't dispose shared textures here if they're used in other screens.
     }
 }

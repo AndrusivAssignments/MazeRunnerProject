@@ -18,6 +18,7 @@ public class Enemy extends GameObject {
 
     // stores a list of walls for collision detection
     private List<GameObject> walls;
+    private GameObject player;
 
     public Enemy(float x, float y) {
         this.position = new Vector2(x, y);
@@ -51,49 +52,115 @@ public class Enemy extends GameObject {
         this.walls = walls;
     }
 
+    public void setPlayer(GameObject player) {
+        this.player = player;
+    }
+
+
     @Override
     public void update(float delta) {
-        // 1. Move
-        float oldX = position.x;
-        float oldY = position.y;
-
-        position.x += direction.x * speed * delta;
-        position.y += direction.y * speed * delta;
-
-        // Update collision box
-        bounds.setPosition(position.x, position.y);
-
-        // 2. Check Collision
-        if (isCollidingWithWalls()) {
-            // Hit a wall! Revert position
-            position.set(oldX, oldY);
-            bounds.setPosition(oldX, oldY);
-
-            // "Bounce": Pick a new random direction
-            pickNewDirection();
+        // Decide direction towards player (avoid walls)
+        float moveDist = speed * delta + 1f;
+        if (player != null) {
+            pickBestChaseDirection(moveDist);
         }
 
-        // 3. Randomly change direction occasionally
-        changeDirectionTimer += delta;
-        if (changeDirectionTimer > 2.0f) {
-            pickNewDirection();
-            changeDirectionTimer = 0;
+        // Move (axis separated avoids getting stuck)
+        float moveAmount = speed * delta;
+
+        // X
+        if (direction.x != 0) {
+            float oldX = position.x;
+            position.x += direction.x * moveAmount;
+            bounds.setPosition(position.x, position.y);
+
+            if (isCollidingWithWalls()) {
+                position.x = oldX;
+                bounds.setPosition(position.x, position.y);
+                if (player != null) pickBestChaseDirection(moveDist);
+            }
         }
 
-        // 4. Update Animation
-        // Ghost is always moving/floating, so isMoving = true
+        // Y
+        if (direction.y != 0) {
+            float oldY = position.y;
+            position.y += direction.y * moveAmount;
+            bounds.setPosition(position.x, position.y);
+
+            if (isCollidingWithWalls()) {
+                position.y = oldY;
+                bounds.setPosition(position.x, position.y);
+                if (player != null) pickBestChaseDirection(moveDist);
+            }
+        }
+
         animator.update(delta, true);
     }
 
     private boolean isCollidingWithWalls() {
         if (walls == null) return false;
         for (GameObject wall : walls) {
-            if (bounds.overlaps(wall.getBounds())) {
-                return true;
-            }
+            if (bounds.overlaps(wall.getBounds())) return true;
         }
         return false;
     }
+
+
+    private boolean wouldCollide(Vector2 dir, float moveDist) {
+        if (walls == null) return false;
+
+        Rectangle next = new Rectangle(bounds);
+        next.setPosition(position.x + dir.x * moveDist, position.y + dir.y * moveDist);
+
+        for (GameObject wall : walls) {
+            if (next.overlaps(wall.getBounds())) return true;
+        }
+        return false;
+    }
+
+    private void pickBestChaseDirection(float moveDist) {
+        if (player == null) return;
+
+        Rectangle pb = player.getBounds();
+        float targetX = pb.x + pb.width / 2f;
+        float targetY = pb.y + pb.height / 2f;
+
+        Vector2[] candidates = new Vector2[] {
+                new Vector2(1, 0),
+                new Vector2(-1, 0),
+                new Vector2(0, 1),
+                new Vector2(0, -1)
+        };
+
+        Vector2 best = null;
+        float bestScore = Float.MAX_VALUE;
+
+        for (Vector2 cand : candidates) {
+            if (wouldCollide(cand, moveDist)) continue;
+
+            float nx = position.x + cand.x * moveDist;
+            float ny = position.y + cand.y * moveDist;
+
+            float dx = targetX - nx;
+            float dy = targetY - ny;
+            float dist2 = dx * dx + dy * dy;
+
+            // discourage reversing to reduce jitter
+            float reversePenalty = (cand.dot(direction) < -0.5f) ? 5000f : 0f;
+
+            float score = dist2 + reversePenalty;
+            if (score < bestScore) {
+                bestScore = score;
+                best = cand;
+            }
+        }
+
+        if (best != null) {
+            direction.set(best);
+            updateAnimatorDirection();
+        }
+    }
+
 
     private void pickNewDirection() {
         Random random = new Random();
