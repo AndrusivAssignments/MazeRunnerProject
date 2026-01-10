@@ -3,20 +3,14 @@ package de.tum.cit.fop.maze.entities;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import java.util.List;
 
 public class Player extends GameObject {
+    private CharacterAnimator animator;
     private static Texture playerTexture;
-
-    // Animation fields
-    private final Animation<TextureRegion> downAnim, upAnim, leftAnim, rightAnim;
-    private Animation<TextureRegion> currentAnim;
-    private float stateTime = 0f;
 
     // Movement settings
     private float speed = 100f;
@@ -35,32 +29,9 @@ public class Player extends GameObject {
             playerTexture = new Texture(Gdx.files.internal("textures/character.png"));
         }
 
-        // 1. Split Texture (16 wide, 32 tall)
-        int frameWidth = 16;
-        int frameHeight = 32;
-        TextureRegion[][] tmp = TextureRegion.split(playerTexture, frameWidth, frameHeight);
-
-        // 2. Select ONLY the walking frames (First 4 columns of the first 4 rows)
-        // We cannot just use tmp[0] because that includes the "emotional" sprites on the right.
-        TextureRegion[] downFrames  = new TextureRegion[4];
-        TextureRegion[] rightFrames = new TextureRegion[4];
-        TextureRegion[] upFrames    = new TextureRegion[4];
-        TextureRegion[] leftFrames  = new TextureRegion[4];
-
-        for (int i = 0; i < 4; i++) {
-            downFrames[i]  = tmp[0][i];
-            rightFrames[i] = tmp[1][i];
-            upFrames[i]    = tmp[2][i];
-            leftFrames[i]  = tmp[3][i];
-        }
-
-        // 3. Initialize Animations
-        downAnim  = new Animation<>(0.1f, downFrames);
-        rightAnim = new Animation<>(0.1f, rightFrames);
-        upAnim    = new Animation<>(0.1f, upFrames);
-        leftAnim  = new Animation<>(0.1f, leftFrames);
-
-        currentAnim = downAnim;
+        // Initialize the helper
+        // startRow = 0 because the player is at the top of the image
+        this.animator = new CharacterAnimator(playerTexture, 0, 16, 32, 0.1f);
     }
 
     public void setWalls(List<GameObject> walls) {
@@ -77,37 +48,32 @@ public class Player extends GameObject {
         float moveAmount = currentSpeed * delta;
         float dx = 0;
         float dy = 0;
-        boolean isMoving = false; // Track if we are moving
+        boolean isMoving = false;
 
-        // Check Input
+        // Check Input & Update Animation Direction
         if (Gdx.input.isKeyPressed(Input.Keys.LEFT)) {
             dx -= moveAmount;
-            currentAnim = leftAnim;
+            animator.setDirection(CharacterAnimator.Direction.LEFT);
             isMoving = true;
         }
         if (Gdx.input.isKeyPressed(Input.Keys.RIGHT)) {
             dx += moveAmount;
-            currentAnim = rightAnim;
+            animator.setDirection(CharacterAnimator.Direction.RIGHT);
             isMoving = true;
         }
         if (Gdx.input.isKeyPressed(Input.Keys.UP)) {
             dy += moveAmount;
-            currentAnim = upAnim;
+            animator.setDirection(CharacterAnimator.Direction.UP);
             isMoving = true;
         }
         if (Gdx.input.isKeyPressed(Input.Keys.DOWN)) {
             dy -= moveAmount;
-            currentAnim = downAnim;
+            animator.setDirection(CharacterAnimator.Direction.DOWN);
             isMoving = true;
         }
 
-        // Animation Logic: Only animate if moving
-        if (isMoving) {
-            stateTime += delta;
-        } else {
-            // If standing still, reset to frame 0 (idle pose)
-            stateTime = 0;
-        }
+        // Update Animation State
+        animator.update(delta, isMoving);
 
         // Movement & Collision Logic
         if (dx != 0) {
@@ -152,11 +118,8 @@ public class Player extends GameObject {
 
     @Override
     public void draw(SpriteBatch batch) {
-        // getKeyFrame(time, looping?)
-        // If stateTime is 0 (idle), it grabs the first frame.
-        TextureRegion currentFrame = currentAnim.getKeyFrame(stateTime, true);
-
-        batch.draw(currentFrame, position.x, position.y, 16, 32);
+        // Just ask the animator for the current frame!
+        batch.draw(animator.getCurrentFrame(), position.x, position.y, 16, 32);
     }
 
     public void takeDamage() { lives--; }

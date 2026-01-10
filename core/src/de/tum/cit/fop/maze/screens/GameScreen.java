@@ -49,13 +49,12 @@ public class GameScreen implements Screen {
         List<GameObject> enemyObstacles = new ArrayList<>();
         enemyObstacles.addAll(mapData.walls);
         enemyObstacles.addAll(mapData.exits);
-
         enemyObstacles.addAll(mapData.traps);
 
         for (GameObject obj : mapData.enemies) {
             // We have to cast GameObject to Enemy to access the setWalls method
             if (obj instanceof de.tum.cit.fop.maze.entities.Enemy) {
-                ((de.tum.cit.fop.maze.entities.Enemy) obj).setWalls(mapData.walls);
+                ((de.tum.cit.fop.maze.entities.Enemy) obj).setWalls(enemyObstacles);
             }
         }
 

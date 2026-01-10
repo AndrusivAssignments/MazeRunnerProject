@@ -9,7 +9,8 @@ import java.util.List;
 import java.util.Random;
 
 public class Enemy extends GameObject {
-    private static Texture enemyTexture;
+    private CharacterAnimator animator;
+    private static Texture mobsTexture;
 
     private float speed = 50f;
     private Vector2 direction; // Stores the current X,Y movement direction
@@ -20,18 +21,32 @@ public class Enemy extends GameObject {
 
     public Enemy(float x, float y) {
         this.position = new Vector2(x, y);
-        this.bounds = new Rectangle(x, y, 14, 14); // Slightly smaller than 16x16 to avoid getting stuck
+        // Collision box slightly smaller (14x14) to avoid getting stuck
+        this.bounds = new Rectangle(x, y, 14, 14);
 
         // Default direction: Moving Right
         this.direction = new Vector2(1, 0);
 
-        if (enemyTexture == null) {
-            enemyTexture = new Texture(Gdx.files.internal("textures/mobs.png"));
+        if (mobsTexture == null) {
+            mobsTexture = new Texture(Gdx.files.internal("textures/mobs.png"));
         }
-        this.texture = enemyTexture;
+
+        // INITIALIZE GHOST ANIMATOR
+        // 1. Rows: Down=4, Right=6, Up=7, Left=5 (Based on mobs.png layout)
+        // 2. StartCol: 6 (Ghost is the 3rd monster group)
+        // 3. FrameCount: 3 (Ghost has 3 frames per row)
+        this.animator = new CharacterAnimator(
+            mobsTexture,
+            4, 6, 7, 5,  // Row Indices for Down, Right, Up, Left
+            6, 3,        // Start Column, Frame Count
+            16, 16,      // Width, Height
+            0.15f        // Duration
+        );
+
+        // Sync initial animation state
+        updateAnimatorDirection();
     }
 
-    // Call this from GameScreen (just like for Player)
     public void setWalls(List<GameObject> walls) {
         this.walls = walls;
     }
@@ -58,12 +73,16 @@ public class Enemy extends GameObject {
             pickNewDirection();
         }
 
-        // 3. Optional: Randomly change direction occasionally so they don't get stuck in loops
+        // 3. Randomly change direction occasionally
         changeDirectionTimer += delta;
         if (changeDirectionTimer > 2.0f) {
             pickNewDirection();
             changeDirectionTimer = 0;
         }
+
+        // 4. Update Animation
+        // Ghost is always moving/floating, so isMoving = true
+        animator.update(delta, true);
     }
 
     private boolean isCollidingWithWalls() {
@@ -77,7 +96,6 @@ public class Enemy extends GameObject {
     }
 
     private void pickNewDirection() {
-        // Simple Logic: Pick one of 4 directions (Up, Down, Left, Right)
         Random random = new Random();
         int i = random.nextInt(4);
         switch (i) {
@@ -85,6 +103,23 @@ public class Enemy extends GameObject {
             case 1: direction.set(-1, 0); break; // Left
             case 2: direction.set(0, 1); break;  // Up
             case 3: direction.set(0, -1); break; // Down
+        }
+        // Update the animation to match the new vector
+        updateAnimatorDirection();
+    }
+
+    /**
+     * Helper to translate Vector direction to Animation Enum
+     */
+    private void updateAnimatorDirection() {
+        if (direction.x > 0) {
+            animator.setDirection(CharacterAnimator.Direction.RIGHT);
+        } else if (direction.x < 0) {
+            animator.setDirection(CharacterAnimator.Direction.LEFT);
+        } else if (direction.y > 0) {
+            animator.setDirection(CharacterAnimator.Direction.UP);
+        } else if (direction.y < 0) {
+            animator.setDirection(CharacterAnimator.Direction.DOWN);
         }
     }
 
@@ -95,6 +130,8 @@ public class Enemy extends GameObject {
 
     @Override
     public void draw(SpriteBatch batch) {
-        batch.draw(texture, position.x, position.y, 16, 16);
+        // Draw the current frame from the animator
+        // 16x16 matches your physics bounds (14x14) closely
+        batch.draw(animator.getCurrentFrame(), position.x, position.y, 16, 16);
     }
 }
