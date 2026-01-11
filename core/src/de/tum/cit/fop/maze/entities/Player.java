@@ -23,7 +23,7 @@ public class Player extends GameObject {
 
     public Player(float x, float y) {
         this.position = new Vector2(x, y);
-        this.bounds = new Rectangle(x + 2, y + 2, 12, 12);
+        this.bounds = new Rectangle(x + 3, y + 3, 10, 10);
 
         if (playerTexture == null) {
             playerTexture = new Texture(Gdx.files.internal("textures/character.png"));
@@ -51,22 +51,22 @@ public class Player extends GameObject {
         boolean isMoving = false;
 
         // Check Input & Update Animation Direction
-        if (Gdx.input.isKeyPressed(Input.Keys.LEFT)) {
+        if (Gdx.input.isKeyPressed(Input.Keys.LEFT) || Gdx.input.isKeyPressed(Input.Keys.A)) {
             dx -= moveAmount;
             animator.setDirection(CharacterAnimator.Direction.LEFT);
             isMoving = true;
         }
-        if (Gdx.input.isKeyPressed(Input.Keys.RIGHT)) {
+        if (Gdx.input.isKeyPressed(Input.Keys.RIGHT) || Gdx.input.isKeyPressed(Input.Keys.D)) {
             dx += moveAmount;
             animator.setDirection(CharacterAnimator.Direction.RIGHT);
             isMoving = true;
         }
-        if (Gdx.input.isKeyPressed(Input.Keys.UP)) {
+        if (Gdx.input.isKeyPressed(Input.Keys.UP) || Gdx.input.isKeyPressed(Input.Keys.W)) {
             dy += moveAmount;
             animator.setDirection(CharacterAnimator.Direction.UP);
             isMoving = true;
         }
-        if (Gdx.input.isKeyPressed(Input.Keys.DOWN)) {
+        if (Gdx.input.isKeyPressed(Input.Keys.DOWN) || Gdx.input.isKeyPressed(Input.Keys.S)) {
             dy -= moveAmount;
             animator.setDirection(CharacterAnimator.Direction.DOWN);
             isMoving = true;
@@ -98,7 +98,7 @@ public class Player extends GameObject {
     }
 
     private void updateBounds() {
-        bounds.setPosition(position.x + 2, position.y + 2);
+        bounds.setPosition(position.x + 3, position.y + 3);
     }
 
     private boolean isCollidingWithWalls() {

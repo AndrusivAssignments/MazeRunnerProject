@@ -26,6 +26,7 @@ public class MapLoader {
         public List<GameObject> traps = new ArrayList<>();
         public List<GameObject> keys = new ArrayList<>();
         public List<GameObject> exits = new  ArrayList<>();
+        public List<GameObject> entries = new ArrayList<>();
         public Vector2 entryPoint = new Vector2(0, 0); // Default start position
 
         // Dimensions of the maze in grid units (useful for camera boundaries)
@@ -40,6 +41,7 @@ public class MapLoader {
             all.addAll(enemies);
             all.addAll(keys);
             all.addAll(exits);
+            all.addAll(entries);
             return all;
         }
     }
@@ -98,8 +100,7 @@ public class MapLoader {
 
                     case ENTRY:
                         mapData.entryPoint.set(pixelX, pixelY);
-                        // Entry is usually just a coordinate, not a solid object.
-                        // You can add a 'floor' tile here if you wish.
+                        mapData.entries.add(new Entry(pixelX, pixelY));
                         break;
 
                     case EXIT:
