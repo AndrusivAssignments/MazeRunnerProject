@@ -25,6 +25,12 @@ public class Player extends GameObject {
     // Facing direction used for attacks (even while standing still)
     private CharacterAnimator.Direction facing = CharacterAnimator.Direction.DOWN;
 
+    // --- Damage flash ---
+    private boolean isRed = false;
+    private float redTimer = 0f;
+    private static final float RED_DURATION = 0.25f;
+
+
     public Player(float x, float y) {
         this.position = new Vector2(x, y);
         this.bounds = new Rectangle(x + 3, y + 3, 10, 10);
@@ -57,6 +63,14 @@ public class Player extends GameObject {
 
     @Override
     public void update(float delta) {
+        if (isRed) {
+            redTimer -= delta;
+            if (redTimer <= 0f) {
+                isRed = false;
+                redTimer = 0f;
+            }
+        }
+
         float currentSpeed = speed;
         if (Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT) || Gdx.input.isKeyPressed(Input.Keys.SHIFT_RIGHT)) {
             currentSpeed *= sprintMultiplier;
@@ -146,19 +160,33 @@ public class Player extends GameObject {
         float drawX = (float) Math.floor(position.x);
         float drawY = (float) Math.floor(position.y);
 
+        // Save the current batch color (IMPORTANT)
+        com.badlogic.gdx.graphics.Color old = batch.getColor();
+        // Copy it, because batch.getColor() returns a reference
+        old = new com.badlogic.gdx.graphics.Color(old);
+
+        if (isRed) {
+            batch.setColor(1f, 0f, 0f, 1f);
+        }
+
         if (animator.isAttacking()) {
-            // Attack frames are 32x32, but your player base is 16x32.
-            // Shift left by 8 so the attack frame stays centered on the player.
             float attackX = drawX - 8f;
-            float attackY = drawY; // same bottom alignment (both are 32 tall)
+            float attackY = drawY;
             batch.draw(animator.getCurrentFrame(), attackX, attackY, 32, 32);
         } else {
             batch.draw(animator.getCurrentFrame(), drawX, drawY, 16, 32);
         }
+
+        // Restore batch color so nothing else becomes red
+        batch.setColor(old);
     }
+
+
 
     public void takeDamage() {
         if (lives > 0) lives--;
+        isRed = true;
+        redTimer = RED_DURATION;
     }
 
     public void collectKey() { hasKey = true; }
