@@ -18,9 +18,13 @@ import de.tum.cit.fop.maze.game.MazeRunnerGame;
  * The MenuScreen class is responsible for displaying the main menu of the game.
  * It extends the LibGDX Screen class and sets up the UI components for the menu.
  */
+import com.badlogic.gdx.graphics.Texture;
+
 public class MenuScreen implements Screen {
 
     private final Stage stage;
+    private final MazeRunnerGame game;
+    private Texture backgroundTexture;
 
     /**
      * Constructor for MenuScreen. Sets up the camera, viewport, stage, and UI elements.
@@ -28,27 +32,30 @@ public class MenuScreen implements Screen {
      * @param game The main game class, used to access global resources and methods.
      */
     public MenuScreen(MazeRunnerGame game) {
+        this.game = game;
         var camera = new OrthographicCamera();
-        camera.zoom = 1.5f; // Set camera zoom for a closer view
+        camera.zoom = 1.0f; // Set camera zoom for a closer view
 
         Viewport viewport = new ScreenViewport(camera); // Create a viewport with the camera
         stage = new Stage(viewport, game.getSpriteBatch()); // Create a stage for UI elements
+        backgroundTexture = new Texture(Gdx.files.internal("textures/Gemini_Generated_Image_chm37kchm37kchm3.png"));
+
 
         Table table = new Table(); // Create a table for layout
         table.setFillParent(true); // Make the table fill the stage
         stage.addActor(table); // Add the table to the stage
 
         // Add a label as a title
-        Label title = new Label("Couldn't come up with a good name yet", game.getSkin());
+        Label title = new Label("Maze Runner", game.getSkin());
         table.add(title).padBottom(80).row();
 
-        // Create and add a button to go to the game screen
-        TextButton goToGameButton = new TextButton("Go To Game", game.getSkin());
-        table.add(goToGameButton).width(300).row();
-        goToGameButton.addListener(new ChangeListener() {
+        // Create and add a button to go to the level selection screen
+        TextButton goToLevelScreenButton = new TextButton("Select Level", game.getSkin());
+        table.add(goToLevelScreenButton).width(300).row();
+        goToLevelScreenButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
-                game.goToGame(); // Change to the game screen when button is pressed
+                game.goToLevelScreen(); // Change to the level selection screen when button is pressed
             }
         });
     }
@@ -56,6 +63,9 @@ public class MenuScreen implements Screen {
     @Override
     public void render(float delta) {
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT); // Clear the screen
+        game.getSpriteBatch().begin();
+        game.getSpriteBatch().draw(backgroundTexture, 0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        game.getSpriteBatch().end();
         stage.act(Math.min(Gdx.graphics.getDeltaTime(), 1 / 30f)); // Update the stage
         stage.draw(); // Draw the stage
 
@@ -70,6 +80,7 @@ public class MenuScreen implements Screen {
     public void dispose() {
         // Dispose of the stage when screen is disposed
         stage.dispose();
+        backgroundTexture.dispose();
     }
 
     @Override

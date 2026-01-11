@@ -21,6 +21,8 @@ public class MazeRunnerGame extends Game {
     // Screens
     private MenuScreen menuScreen;
     private GameScreen gameScreen;
+    private de.tum.cit.fop.maze.screens.PauseMenuScreen pauseMenuScreen;
+    private de.tum.cit.fop.maze.screens.LevelScreen levelScreen;
 
     // Sprite Batch for rendering
     private SpriteBatch spriteBatch;
@@ -74,10 +76,43 @@ public class MazeRunnerGame extends Game {
      * Switches to the game screen.
      */
     public void goToGame() {
-        this.setScreen(new GameScreen(this)); // Set the current screen to GameScreen
+        goToGame("maps/level-1.properties"); // Default level
+    }
+
+    public void goToGame(String mapPath) {
+        this.gameScreen = new GameScreen(this, mapPath);
+        this.setScreen(this.gameScreen);
         if (menuScreen != null) {
             menuScreen.dispose(); // Dispose the menu screen if it exists
             menuScreen = null;
+        }
+        if (levelScreen != null) {
+            levelScreen.dispose();
+            levelScreen = null;
+        }
+    }
+
+    public void goToLevelScreen() {
+        this.setScreen(new de.tum.cit.fop.maze.screens.LevelScreen(this));
+        if (menuScreen != null) {
+            menuScreen.dispose();
+            menuScreen = null;
+        }
+    }
+
+    public void goToPauseMenu() {
+        if (this.gameScreen != null) {
+            this.gameScreen.pause();
+        }
+        this.setScreen(new de.tum.cit.fop.maze.screens.PauseMenuScreen(this));
+    }
+
+    public void resumeGame() {
+        if (this.gameScreen != null) {
+            this.setScreen(this.gameScreen);
+            this.gameScreen.resume();
+        } else {
+            goToGame();
         }
     }
 

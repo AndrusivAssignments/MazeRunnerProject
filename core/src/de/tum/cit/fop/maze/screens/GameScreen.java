@@ -40,9 +40,13 @@ public class GameScreen implements Screen {
 
     private MapLoader.MapData mapData;
     private Player player;
+    private boolean isPaused = false;
 
-    public GameScreen(MazeRunnerGame game) {
+    private String mapPath;
+
+    public GameScreen(MazeRunnerGame game, String mapPath) {
         this.game = game;
+        this.mapPath = mapPath;
 
         // Camera setup
         camera = new OrthographicCamera();
@@ -54,12 +58,9 @@ public class GameScreen implements Screen {
 
 
         font = game.getSkin().getFont("font");
-    }
 
-    @Override
-    public void show() {
         // 1) Load map data (walls, enemies, exit, traps, entry point, etc.)
-        mapData = MapLoader.loadMap("maps/level-1.properties");
+        mapData = MapLoader.loadMap(mapPath);
 
         // 2) Create player at the map's entry point
         player = new Player(mapData.entryPoint.x, mapData.entryPoint.y);
@@ -88,16 +89,6 @@ public class GameScreen implements Screen {
             }
         }
 
-        if (mapData.enemies != null) {
-            for (GameObject obj : mapData.enemies) {
-                if (obj instanceof Enemy) {
-                    Enemy enemy = (Enemy) obj;
-                    enemy.setWalls(enemyObstacles);
-                    enemy.setPlayer(player);
-                }
-            }
-        }
-
         Gdx.app.log("GameScreen", "Map loaded. Player at: " + player.getPosition());
         Gdx.app.log("GameScreen", "Enemies: " + (mapData.enemies != null ? mapData.enemies.size() : 0));
 
@@ -112,53 +103,59 @@ public class GameScreen implements Screen {
 
         fullHeart = tiles[HEART_ROW][FULL_HEART_COL];
         emptyHeart = tiles[HEART_ROW][EMPTY_HEART_COL];
+    }
+
+    @Override
+    public void show() {
 
     }
 
     @Override
     public void render(float delta) {
 
-        // ESC -> menu
+        // ESC -> pause
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            game.goToMenu();
+            game.goToPauseMenu();
             return;
         }
 
-        // Update player logic (movement + collision)
-        if (player != null) {
-            player.update(delta);
+        if (!isPaused) {
+            // Update player logic (movement + collision)
+            if (player != null) {
+                player.update(delta);
 
-            // Camera follows player
-            camera.position.set(player.getPosition().x, player.getPosition().y, 0);
+                // Camera follows player
+                camera.position.set(player.getPosition().x, player.getPosition().y, 0);
 
-            // Clamp camera so we don't see outside the map
-            // NOTE: This assumes tile size = 16. Change if your tiles are different.
-            float tileSize = 16f;
+                // Clamp camera so we don't see outside the map
+                // NOTE: This assumes tile size = 16. Change if your tiles are different.
+                float tileSize = 16f;
 
-            float halfViewW = camera.viewportWidth * camera.zoom / 2f;
-            float halfViewH = camera.viewportHeight * camera.zoom / 2f;
+                float halfViewW = camera.viewportWidth * camera.zoom / 2f;
+                float halfViewH = camera.viewportHeight * camera.zoom / 2f;
 
-            float minX = halfViewW;
-            float minY = halfViewH;
-            float maxX = (mapData.gridWidth * tileSize) - halfViewW;
-            float maxY = (mapData.gridHeight * tileSize) - halfViewH;
+                float minX = halfViewW;
+                float minY = halfViewH;
+                float maxX = (mapData.gridWidth * tileSize) - halfViewW;
+                float maxY = (mapData.gridHeight * tileSize) - halfViewH;
 
-            if (maxX > minX) camera.position.x = MathUtils.clamp(camera.position.x, minX, maxX);
-            if (maxY > minY) camera.position.y = MathUtils.clamp(camera.position.y, minY, maxY);
-        }
-
-        // Update enemies here (NOT inside the draw loop)
-        // This keeps logic independent from rendering and avoids weird bugs.
-        if (mapData != null && mapData.enemies != null) {
-            for (GameObject enemy : mapData.enemies) {
-                enemy.update(delta);
+                if (maxX > minX) camera.position.x = MathUtils.clamp(camera.position.x, minX, maxX);
+                if (maxY > minY) camera.position.y = MathUtils.clamp(camera.position.y, minY, maxY);
             }
-        }
 
-        // Update traps (so their animation stateTime advances)
-        if (mapData != null && mapData.traps != null) {
-            for (GameObject trap : mapData.traps) {
-                trap.update(delta);
+            // Update enemies here (NOT inside the draw loop)
+            // This keeps logic independent from rendering and avoids weird bugs.
+            if (mapData != null && mapData.enemies != null) {
+                for (GameObject enemy : mapData.enemies) {
+                    enemy.update(delta);
+                }
+            }
+
+            // Update traps (so their animation stateTime advances)
+            if (mapData != null && mapData.traps != null) {
+                for (GameObject trap : mapData.traps) {
+                    trap.update(delta);
+                }
             }
         }
 
@@ -177,19 +174,6 @@ public class GameScreen implements Screen {
         if (mapData != null) {
             for (GameObject obj : mapData.getAllObjects()) {
                 obj.draw(batch);
-            }
-        }
-
-
-        if (mapData != null && mapData.traps != null) {
-            for (GameObject trap : mapData.traps) {
-                trap.draw(batch);
-            }
-        }
-
-        if (mapData != null && mapData.enemies != null) {
-            for (GameObject enemy : mapData.enemies) {
-                enemy.draw(batch);
             }
         }
 
@@ -234,8 +218,12 @@ public class GameScreen implements Screen {
         hudCamera.update();
     }
 
-    @Override public void pause() {}
-    @Override public void resume() {}
+    @Override public void pause() {
+        isPaused = true;
+    }
+    @Override public void resume() {
+        isPaused = false;
+    }
     @Override public void hide() {}
 
     @Override
