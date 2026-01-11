@@ -20,6 +20,10 @@ public class Enemy extends GameObject {
     private List<GameObject> walls;
     private GameObject player;
 
+    // Combat
+    private int hp = 3; // 3 hits to kill
+
+
     public Enemy(float x, float y) {
         this.position = new Vector2(x, y);
         // Collision box slightly smaller (14x14) to avoid getting stuck
@@ -30,6 +34,8 @@ public class Enemy extends GameObject {
 
         if (mobsTexture == null) {
             mobsTexture = new Texture(Gdx.files.internal("textures/mobs.png"));
+            mobsTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+
         }
 
         // INITIALIZE GHOST ANIMATOR
@@ -56,6 +62,13 @@ public class Enemy extends GameObject {
         this.player = player;
     }
 
+    public void takeHit() {
+        hp--;
+    }
+
+    public boolean isDead() {
+        return hp <= 0;
+    }
 
     @Override
     public void update(float delta) {
@@ -199,6 +212,8 @@ public class Enemy extends GameObject {
     public void draw(SpriteBatch batch) {
         // Draw the current frame from the animator
         // 16x16 matches your physics bounds (14x14) closely
+        float drawX = (float) Math.floor(position.x);
+        float drawY = (float) Math.floor(position.y);
         batch.draw(animator.getCurrentFrame(), position.x, position.y, 16, 16);
     }
 }

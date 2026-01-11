@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
+
 import java.util.List;
 
 public class Player extends GameObject {
@@ -21,21 +22,37 @@ public class Player extends GameObject {
     private boolean hasKey = false;
     private List<GameObject> walls;
 
+    // Facing direction used for attacks (even while standing still)
+    private CharacterAnimator.Direction facing = CharacterAnimator.Direction.DOWN;
+
     public Player(float x, float y) {
         this.position = new Vector2(x, y);
         this.bounds = new Rectangle(x + 3, y + 3, 10, 10);
 
         if (playerTexture == null) {
             playerTexture = new Texture(Gdx.files.internal("textures/character.png"));
+            // Pixel-art: avoid blurry / half-frame sampling
+            playerTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         }
 
-        // Initialize the helper
         // startRow = 0 because the player is at the top of the image
         this.animator = new CharacterAnimator(playerTexture, 0, 16, 32, 0.1f);
     }
 
     public void setWalls(List<GameObject> walls) {
         this.walls = walls;
+    }
+
+    /**
+     * Trigger the attack animation in the current facing direction.
+     * (Damage to enemies is handled in GameScreen.tryAttack()).
+     */
+    public void attack() {
+        animator.playAttack(facing);
+    }
+
+    public CharacterAnimator.Direction getFacing() {
+        return facing;
     }
 
     @Override
@@ -45,34 +62,44 @@ public class Player extends GameObject {
             currentSpeed *= sprintMultiplier;
         }
 
+        // ✅ If attacking: do not move, only advance attack animation
+        if (animator.isAttacking()) {
+            animator.update(delta, false);
+            return;
+        }
+
         float moveAmount = currentSpeed * delta;
         float dx = 0;
         float dy = 0;
         boolean isMoving = false;
 
-        // Check Input & Update Animation Direction
+        // Check Input & Update Animation Direction + facing
         if (Gdx.input.isKeyPressed(Input.Keys.LEFT) || Gdx.input.isKeyPressed(Input.Keys.A)) {
             dx -= moveAmount;
             animator.setDirection(CharacterAnimator.Direction.LEFT);
+            facing = CharacterAnimator.Direction.LEFT;
             isMoving = true;
         }
         if (Gdx.input.isKeyPressed(Input.Keys.RIGHT) || Gdx.input.isKeyPressed(Input.Keys.D)) {
             dx += moveAmount;
             animator.setDirection(CharacterAnimator.Direction.RIGHT);
+            facing = CharacterAnimator.Direction.RIGHT;
             isMoving = true;
         }
         if (Gdx.input.isKeyPressed(Input.Keys.UP) || Gdx.input.isKeyPressed(Input.Keys.W)) {
             dy += moveAmount;
             animator.setDirection(CharacterAnimator.Direction.UP);
+            facing = CharacterAnimator.Direction.UP;
             isMoving = true;
         }
         if (Gdx.input.isKeyPressed(Input.Keys.DOWN) || Gdx.input.isKeyPressed(Input.Keys.S)) {
             dy -= moveAmount;
             animator.setDirection(CharacterAnimator.Direction.DOWN);
+            facing = CharacterAnimator.Direction.DOWN;
             isMoving = true;
         }
 
-        // Update Animation State
+        // Update Animation State (walk)
         animator.update(delta, isMoving);
 
         // Movement & Collision Logic
@@ -104,9 +131,7 @@ public class Player extends GameObject {
     private boolean isCollidingWithWalls() {
         if (walls == null) return false;
         for (GameObject wall : walls) {
-            if (bounds.overlaps(wall.getBounds())) {
-                return true;
-            }
+            if (bounds.overlaps(wall.getBounds())) return true;
         }
         return false;
     }
@@ -118,11 +143,23 @@ public class Player extends GameObject {
 
     @Override
     public void draw(SpriteBatch batch) {
-        // Just ask the animator for the current frame!
-        batch.draw(animator.getCurrentFrame(), position.x, position.y, 16, 32);
+        // Pixel-art: draw on integer pixels (prevents half-frame bleeding)
+        float drawX = (float) Math.floor(position.x);
+        float drawY = (float) Math.floor(position.y);
+
+        // Optional small offset to reduce "jump" during sword swing
+        float ox = 0f;
+        if (animator.isAttacking()) {
+            if (facing == CharacterAnimator.Direction.LEFT) ox = -4f;
+        }
+
+        batch.draw(animator.getCurrentFrame(), drawX + ox, drawY, 16, 32);
     }
 
-    public void takeDamage() { lives--; }
+    public void takeDamage() {
+        if (lives > 0) lives--;
+    }
+
     public void collectKey() { hasKey = true; }
     public boolean hasKey() { return hasKey; }
     public int getLives() { return lives; }

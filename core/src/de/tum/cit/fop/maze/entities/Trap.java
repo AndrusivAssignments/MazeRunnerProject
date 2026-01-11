@@ -41,6 +41,8 @@ public class Trap extends GameObject {
         if (objectsTexture == null) {
             // Make sure the file is in: assets/textures/objects.png
             objectsTexture = new Texture(Gdx.files.internal("textures/objects.png"));
+            objectsTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+
         }
 
         if (fireAnim == null) {

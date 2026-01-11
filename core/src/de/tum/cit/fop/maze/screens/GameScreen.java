@@ -11,15 +11,17 @@ import com.badlogic.gdx.utils.ScreenUtils;
 
 import de.tum.cit.fop.maze.entities.GameObject;
 import de.tum.cit.fop.maze.entities.Player;
-import de.tum.cit.fop.maze.entities.Enemy; // import Enemy so we don't need the full path everywhere
+import de.tum.cit.fop.maze.entities.Enemy;
+import de.tum.cit.fop.maze.entities.CharacterAnimator;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
 import de.tum.cit.fop.maze.utils.MapLoader;
 
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-
+import com.badlogic.gdx.math.Rectangle;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 public class GameScreen implements Screen {
@@ -34,9 +36,8 @@ public class GameScreen implements Screen {
     // HUD hearts
     private Texture hudTexture;
     private TextureRegion fullHeart;
-    private TextureRegion emptyHeart; // optional
-    private int maxLives = 5;         // matches Player default
-
+    private TextureRegion emptyHeart;
+    private int maxLives = 5;
 
     private MapLoader.MapData mapData;
     private Player player;
@@ -44,91 +45,94 @@ public class GameScreen implements Screen {
 
     private String mapPath;
 
+    // --- Attack settings ---
+    private float attackCooldown = 0.25f; // seconds between attacks
+    private float attackTimer = 0f;
+
     public GameScreen(MazeRunnerGame game, String mapPath) {
         this.game = game;
         this.mapPath = mapPath;
 
         // Camera setup
         camera = new OrthographicCamera();
-        camera.setToOrtho(false); // y-axis points up
-        camera.zoom = 0.5f;// zoom in (smaller -> closer)
+        camera.setToOrtho(false);
+        camera.zoom = 0.5f;
 
         hudCamera = new OrthographicCamera();
         hudCamera.setToOrtho(false);
 
-
         font = game.getSkin().getFont("font");
 
-        // 1) Load map data (walls, enemies, exit, traps, entry point, etc.)
+        // Load map
         mapData = MapLoader.loadMap(mapPath);
 
-        // 2) Create player at the map's entry point
+        // Create player
         player = new Player(mapData.entryPoint.x, mapData.entryPoint.y);
-
-        // Player should collide with walls (only walls, not exits/traps unless you want that too)
         player.setWalls(mapData.walls);
 
-        // 3) Build a list of obstacles ENEMIES should not walk through
-        // (You can add/remove object types depending on your game rules)
+        // Enemy obstacles
         List<GameObject> enemyObstacles = new ArrayList<>();
         enemyObstacles.addAll(mapData.walls);
         enemyObstacles.addAll(mapData.exits);
         enemyObstacles.addAll(mapData.traps);
 
-        // 4) IMPORTANT: connect each enemy to:
-        //    - the obstacle list (for collision)
-        //    - the SAME player instance (so they can chase)
+        // Connect enemies to obstacles + player
         for (GameObject obj : mapData.enemies) {
             if (obj instanceof Enemy) {
                 Enemy enemy = (Enemy) obj;
-
                 enemy.setWalls(enemyObstacles);
-
-                // Without this, enemies have no target to chase.
                 enemy.setPlayer(player);
             }
         }
 
-        Gdx.app.log("GameScreen", "Map loaded. Player at: " + player.getPosition());
-        Gdx.app.log("GameScreen", "Enemies: " + (mapData.enemies != null ? mapData.enemies.size() : 0));
-
-        // Load HUD sprite sheet (same sheet you used for traps)
+        // HUD texture (pixel art)
         hudTexture = new Texture(Gdx.files.internal("textures/objects.png"));
-        TextureRegion[][] tiles = TextureRegion.split(hudTexture, 16, 16);
+        hudTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
 
-        // TODO: set correct heart tile coordinates (row/col)
-        int HEART_ROW = 0;        // <-- change if wrong
-        int FULL_HEART_COL = 4;   // <-- change if wrong
-        int EMPTY_HEART_COL = 8;  // <-- optional
+        TextureRegion[][] tiles = TextureRegion.split(hudTexture, 16, 16);
+        int HEART_ROW = 0;
+        int FULL_HEART_COL = 4;
+        int EMPTY_HEART_COL = 8;
 
         fullHeart = tiles[HEART_ROW][FULL_HEART_COL];
         emptyHeart = tiles[HEART_ROW][EMPTY_HEART_COL];
     }
 
     @Override
-    public void show() {
-
-    }
+    public void show() {}
 
     @Override
     public void render(float delta) {
 
-        // ESC -> pause
+        // ESC -> pause menu
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             game.goToPauseMenu();
             return;
         }
 
+        // Update attack timer
+        attackTimer -= delta;
+
+        // SPACE -> attack (one hit per press + cooldown)
+        if (!isPaused && Gdx.input.isKeyJustPressed(Input.Keys.SPACE) && attackTimer <= 0f) {
+            if (player != null) player.attack(); // play attack animation
+            tryAttack();                         // apply damage to enemy in range
+            attackTimer = attackCooldown;
+        }
+
         if (!isPaused) {
-            // Update player logic (movement + collision)
+            // Update player
             if (player != null) {
                 player.update(delta);
 
-                // Camera follows player
-                camera.position.set(player.getPosition().x, player.getPosition().y, 0);
+                // ✅ Round camera position for pixel-art stability
+                camera.position.set(
+                        (float) Math.floor(player.getPosition().x),
+                        (float) Math.floor(player.getPosition().y),
+                        0
+                );
 
-                // Clamp camera so we don't see outside the map
-                // NOTE: This assumes tile size = 16. Change if your tiles are different.
+                // Clamp camera to map boundaries
                 float tileSize = 16f;
 
                 float halfViewW = camera.viewportWidth * camera.zoom / 2f;
@@ -143,15 +147,14 @@ public class GameScreen implements Screen {
                 if (maxY > minY) camera.position.y = MathUtils.clamp(camera.position.y, minY, maxY);
             }
 
-            // Update enemies here (NOT inside the draw loop)
-            // This keeps logic independent from rendering and avoids weird bugs.
+            // Update enemies
             if (mapData != null && mapData.enemies != null) {
                 for (GameObject enemy : mapData.enemies) {
                     enemy.update(delta);
                 }
             }
 
-            // Update traps (so their animation stateTime advances)
+            // Update traps (animation)
             if (mapData != null && mapData.traps != null) {
                 for (GameObject trap : mapData.traps) {
                     trap.update(delta);
@@ -159,18 +162,17 @@ public class GameScreen implements Screen {
             }
         }
 
-
         camera.update();
 
+        // --- Render ---
         ScreenUtils.clear(0, 0, 0, 1);
 
         SpriteBatch batch = game.getSpriteBatch();
-        batch.setProjectionMatrix(camera.combined);
 
+        // Draw world
+        batch.setProjectionMatrix(camera.combined);
         batch.begin();
 
-        // Draw map objects (walls, traps, exits, etc.)
-        // IMPORTANT: do NOT call update() here anymore.
         if (mapData != null) {
             for (GameObject obj : mapData.getAllObjects()) {
                 obj.draw(batch);
@@ -182,30 +184,102 @@ public class GameScreen implements Screen {
             player.draw(batch);
         }
 
-        // --- Draw HUD (hearts) in screen space ---
+        // Draw HUD hearts in screen space
         batch.setProjectionMatrix(hudCamera.combined);
 
         if (player != null && fullHeart != null) {
             int lives = player.getLives();
-            int heartSize = 24; // draw bigger than 16 for UI
+            int heartSize = 24;
             int padding = 10;
 
             int startX = padding;
             int startY = (int) hudCamera.viewportHeight - heartSize - padding;
 
             for (int i = 0; i < maxLives; i++) {
-                TextureRegion icon = (i < lives) ? fullHeart : emptyHeart; // if emptyHeart exists
+                TextureRegion icon = (i < lives) ? fullHeart : emptyHeart;
                 if (icon != null) {
                     batch.draw(icon, startX + i * (heartSize + 6), startY, heartSize, heartSize);
                 }
             }
         }
 
-
-        // Example HUD (optional)
-        // font.draw(batch, "Lives: " + player.getLives(), camera.position.x - 100, camera.position.y + 100);
-
         batch.end();
+    }
+
+    /**
+     * Attack logic:
+     * - builds a small rectangle in front of the player based on facing
+     * - hits the closest enemy inside it
+     * - removes enemy when dead (3 hits) using an iterator
+     */
+    private void tryAttack() {
+        if (player == null || mapData == null || mapData.enemies == null) return;
+
+        Rectangle pb = player.getBounds();
+
+        float range = 18f;      // how far the hit reaches
+        float thickness = 18f;  // width of the hit area
+
+        Rectangle attackBox = new Rectangle();
+
+        CharacterAnimator.Direction facing = player.getFacing();
+
+        switch (facing) {
+            case LEFT:
+                attackBox.set(pb.x - range, pb.y - (thickness - pb.height) / 2f, range, thickness);
+                break;
+            case RIGHT:
+                attackBox.set(pb.x + pb.width, pb.y - (thickness - pb.height) / 2f, range, thickness);
+                break;
+            case UP:
+                attackBox.set(pb.x - (thickness - pb.width) / 2f, pb.y + pb.height, thickness, range);
+                break;
+            case DOWN:
+            default:
+                attackBox.set(pb.x - (thickness - pb.width) / 2f, pb.y - range, thickness, range);
+                break;
+        }
+
+        Enemy closest = null;
+        float bestDist2 = Float.MAX_VALUE;
+
+        for (GameObject obj : mapData.enemies) {
+            if (!(obj instanceof Enemy)) continue;
+
+            Enemy e = (Enemy) obj;
+            Rectangle eb = e.getBounds();
+
+            if (attackBox.overlaps(eb)) {
+                float ex = eb.x + eb.width / 2f;
+                float ey = eb.y + eb.height / 2f;
+                float px = pb.x + pb.width / 2f;
+                float py = pb.y + pb.height / 2f;
+
+                float dx = ex - px;
+                float dy = ey - py;
+                float dist2 = dx * dx + dy * dy;
+
+                if (dist2 < bestDist2) {
+                    bestDist2 = dist2;
+                    closest = e;
+                }
+            }
+        }
+
+        if (closest != null) {
+            closest.takeHit();
+
+            if (closest.isDead()) {
+                Iterator<GameObject> it = mapData.enemies.iterator();
+                while (it.hasNext()) {
+                    GameObject obj = it.next();
+                    if (obj == closest) {
+                        it.remove();
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     @Override
@@ -218,17 +292,12 @@ public class GameScreen implements Screen {
         hudCamera.update();
     }
 
-    @Override public void pause() {
-        isPaused = true;
-    }
-    @Override public void resume() {
-        isPaused = false;
-    }
+    @Override public void pause() { isPaused = true; }
+    @Override public void resume() { isPaused = false; }
     @Override public void hide() {}
 
     @Override
     public void dispose() {
-        // If you manage textures elsewhere, leave this empty.
-        // Don't dispose shared textures here if they're used in other screens.
+        // Avoid disposing shared textures here if used in other screens.
     }
 }
