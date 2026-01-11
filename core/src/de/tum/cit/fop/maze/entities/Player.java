@@ -143,17 +143,18 @@ public class Player extends GameObject {
 
     @Override
     public void draw(SpriteBatch batch) {
-        // Pixel-art: draw on integer pixels (prevents half-frame bleeding)
         float drawX = (float) Math.floor(position.x);
         float drawY = (float) Math.floor(position.y);
 
-        // Optional small offset to reduce "jump" during sword swing
-        float ox = 0f;
         if (animator.isAttacking()) {
-            if (facing == CharacterAnimator.Direction.LEFT) ox = -4f;
+            // Attack frames are 32x32, but your player base is 16x32.
+            // Shift left by 8 so the attack frame stays centered on the player.
+            float attackX = drawX - 8f;
+            float attackY = drawY; // same bottom alignment (both are 32 tall)
+            batch.draw(animator.getCurrentFrame(), attackX, attackY, 32, 32);
+        } else {
+            batch.draw(animator.getCurrentFrame(), drawX, drawY, 16, 32);
         }
-
-        batch.draw(animator.getCurrentFrame(), drawX + ox, drawY, 16, 32);
     }
 
     public void takeDamage() {
