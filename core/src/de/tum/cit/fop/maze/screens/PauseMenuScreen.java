@@ -34,7 +34,7 @@ public class PauseMenuScreen implements Screen {
         table.add(titleLabel).padBottom(40).row();
 
         TextButton resumeButton = new TextButton("Resume", game.getSkin());
-        table.add(resumeButton).width(200).height(50).padBottom(20).row();
+        table.add(resumeButton).width(250).height(50).padBottom(20).row();
         resumeButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
@@ -52,7 +52,7 @@ public class PauseMenuScreen implements Screen {
         });
 
         TextButton menuButton = new TextButton("Menu", game.getSkin());
-        table.add(menuButton).width(200).height(50).padBottom(20).row();
+        table.add(menuButton).width(250).height(50).padBottom(20).row();
         menuButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
