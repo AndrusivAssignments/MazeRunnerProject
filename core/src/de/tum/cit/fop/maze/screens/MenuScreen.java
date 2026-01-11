@@ -3,6 +3,7 @@ package de.tum.cit.fop.maze.screens;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.scenes.scene2d.Actor;
@@ -41,29 +42,56 @@ public class MenuScreen implements Screen {
 
         Viewport viewport = new ScreenViewport(camera); // Create a viewport with the camera
         stage = new Stage(viewport, game.getSpriteBatch()); // Create a stage for UI elements
-        backgroundTexture = new Texture(Gdx.files.internal("textures/Gemini_Generated_Image_chm37kchm37kchm3.png"));
+        backgroundTexture = new Texture(Gdx.files.internal("textures/home-screen.png"));
 
 
         Table table = new Table(); // Create a table for layout
-        table.setFillParent(true); // Make the table fill the stage
+        table.setFillParent(true);// Make the table fill the stage
+        table.center();//Ensures content is centered within the table
+        table.padBottom(70);
         stage.addActor(table); // Add the table to the stage
 
         // Add a label as a title
         Label title = new Label("Maze Runner", game.getSkin());
-        table.add(title).padBottom(80).row();
+        title.setColor(Color.GOLD);
+        table.add(title).padTop(15).row();
+
+
+
+
+
+        //3.Story Button
+        TextButton storyButton = new TextButton("Story",game.getSkin());
+        table.add(storyButton).width(225).height(60).padTop(15).row();
+        storyButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                game.goToStoryScreen();
+            }
+        });
+        //4.Rules Button
+        TextButton rulesButton = new TextButton("Rules",game.getSkin());
+        table.add(rulesButton).width(225).height(60).padTop(5).row();
+        rulesButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                game.goToRuleScreen();
+            }
+        });
+
+
 
         // Create and add a button to go to the level selection screen
         TextButton newGameButton = new TextButton("New Game", game.getSkin());
-        table.add(newGameButton).width(300).row();
+        table.add(newGameButton).width(225).height(60).padTop(5).row();
         newGameButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
                 game.goToLevelScreen(); // Change to the level selection screen when button is pressed
             }
         });
-
         loadGameButton = new TextButton("Load Game", game.getSkin());
-        table.add(loadGameButton).width(300).padTop(20).row();
+        table.add(loadGameButton).width(225).height(60).padTop(5).row();
         loadGameButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
@@ -73,19 +101,16 @@ public class MenuScreen implements Screen {
             }
         });
 
-        noSaveLabel = new Label("No saved progress found", game.getSkin(), "dim");
-        noSaveLabel.setVisible(false);
-        table.add(noSaveLabel).padTop(10).row();
-
-
         TextButton exitButton = new TextButton("Exit", game.getSkin());
-        table.add(exitButton).width(300).padTop(20);
+        table.add(exitButton).width(225).height(60).padTop(5).row();
         exitButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
                 Gdx.app.exit(); // Exit the application when button is pressed
             }
         });
+        noSaveLabel = new Label("No saved progress found", game.getSkin(), "dim");
+        table.add(noSaveLabel).padTop(10).row();
     }
 
     @Override

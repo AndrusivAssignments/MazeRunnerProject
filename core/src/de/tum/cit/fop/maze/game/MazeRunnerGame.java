@@ -14,6 +14,8 @@ import com.badlogic.gdx.utils.Json;
 import de.tum.cit.fop.maze.game.gamedata.GameState;
 import de.tum.cit.fop.maze.screens.GameScreen;
 import de.tum.cit.fop.maze.screens.MenuScreen;
+import de.tum.cit.fop.maze.screens.RulesScreen;
+import de.tum.cit.fop.maze.screens.StoryScreen;
 import games.spooky.gdx.nativefilechooser.NativeFileChooser;
 
 /**
@@ -73,6 +75,14 @@ public class MazeRunnerGame extends Game {
             gameScreen.dispose(); // Dispose the game screen if it exists
             gameScreen = null;
         }
+    }
+    public void goToStoryScreen()
+    {
+        setScreen(new StoryScreen(this));
+    }
+    public void goToRuleScreen()
+    {
+        setScreen(new RulesScreen(this));
     }
 
     /**

@@ -28,7 +28,7 @@ public class PauseMenuScreen implements Screen {
         this.game = game;
         this.stage = new Stage(new ScreenViewport());
         Gdx.input.setInputProcessor(stage);
-        this.backgroundTexture = new Texture(Gdx.files.internal("textures/Gemini_Generated_Image_chm37kchm37kchm3.png"));
+        this.backgroundTexture = new Texture(Gdx.files.internal("textures/story-screen.png"));
 
         Table table = new Table();
         table.setFillParent(true);

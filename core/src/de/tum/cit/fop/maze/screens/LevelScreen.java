@@ -3,6 +3,7 @@ package de.tum.cit.fop.maze.screens;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
@@ -24,7 +25,7 @@ public class LevelScreen implements Screen {
     public LevelScreen(MazeRunnerGame game) {
         this.game = game;
         this.stage = new Stage(new ScreenViewport());
-        this.backgroundTexture = new Texture(Gdx.files.internal("textures/Gemini_Generated_Image_chm37kchm37kchm3.png"));
+        this.backgroundTexture = new Texture(Gdx.files.internal("textures/story-screen.png"));
 
         Table table = new Table();
         table.setFillParent(true);
@@ -51,13 +52,14 @@ public class LevelScreen implements Screen {
                     game.goToGame(levelFile.path());
                 }
             });
-            levelButtonTable.add(levelButton).width(150).height(50).pad(10);
+            levelButtonTable.add(levelButton).width(300).pad(10).row();
         }
 
         table.add(levelButtonTable).row();
 
         TextButton backButton = new TextButton("Back", game.getSkin());
-        table.add(backButton).width(200).height(50).padTop(40).row();
+        backButton.setColor(Color.GOLD);
+        table.add(backButton).width(250).height(50).padTop(40).row();
         backButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
