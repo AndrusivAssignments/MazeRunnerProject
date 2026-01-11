@@ -3,6 +3,7 @@ package de.tum.cit.fop.maze.screens;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -38,6 +39,8 @@ public class GameScreen implements Screen {
     private TextureRegion fullHeart;
     private TextureRegion emptyHeart;
     private int maxLives = 5;
+
+    private int cheeseCount;
 
     private MapLoader.MapData mapData;
     private Player player;
@@ -156,7 +159,17 @@ public class GameScreen implements Screen {
             // Update player
             if (player != null) {
                 player.update(delta);
-
+                //Chessecount logic
+                Iterator<GameObject> cheese = mapData.keys.iterator();
+                while(cheese.hasNext())
+                {
+                    GameObject item = cheese.next();
+                    if(player.getBounds().overlaps(item.getBounds()))
+                    {
+                        cheeseCount++;
+                        cheese.remove();
+                    }
+                }
                 // ✅ Round camera position for pixel-art stability
                 camera.position.set(
                         (float) Math.floor(player.getPosition().x),
@@ -235,6 +248,11 @@ public class GameScreen implements Screen {
                     batch.draw(icon, startX + i * (heartSize + 6), startY, heartSize, heartSize);
                 }
             }
+            font.getData().setScale(1.2f);
+            font.setColor(Color.GOLD);
+            float cheeseX=hudCamera.viewportWidth/2f-50;
+            float cheeseY=hudCamera.viewportHeight-20;
+            font.draw(batch, "Cheese: "+cheeseCount,cheeseX,cheeseY);
         }
 
         batch.end();
