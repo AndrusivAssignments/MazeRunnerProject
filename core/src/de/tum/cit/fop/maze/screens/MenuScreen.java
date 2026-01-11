@@ -95,7 +95,7 @@ public class MenuScreen implements Screen {
         });
 
         TextButton settingsButton = new TextButton("Settings", game.getSkin());
-        table.add(settingsButton).width(300).padTop(20).row();
+        table.add(settingsButton).width(225).height(60).padTop(5).row();
         settingsButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
