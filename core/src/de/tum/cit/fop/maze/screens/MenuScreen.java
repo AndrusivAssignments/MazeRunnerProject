@@ -3,6 +3,7 @@ package de.tum.cit.fop.maze.screens;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -29,7 +30,7 @@ public class MenuScreen implements Screen {
     private Texture backgroundTexture;
     private TextButton loadGameButton; // Declare as member
     private Label noSaveLabel;
-
+    private Music entryMusic;
     /**
      * Constructor for MenuScreen. Sets up the camera, viewport, stage, and UI elements.
      *
@@ -43,7 +44,9 @@ public class MenuScreen implements Screen {
         Viewport viewport = new ScreenViewport(camera); // Create a viewport with the camera
         stage = new Stage(viewport, game.getSpriteBatch()); // Create a stage for UI elements
         backgroundTexture = new Texture(Gdx.files.internal("textures/home-screen.png"));
-
+        entryMusic=Gdx.audio.newMusic(Gdx.files.internal("music/entry.mp3"));
+        entryMusic.setLooping(true);
+        entryMusic.setVolume(0.4f);
 
         Table table = new Table(); // Create a table for layout
         table.setFillParent(true);// Make the table fill the stage
@@ -134,6 +137,11 @@ public class MenuScreen implements Screen {
         // Dispose of the stage when screen is disposed
         stage.dispose();
         backgroundTexture.dispose();
+
+        if(entryMusic!=null)
+        {
+            entryMusic.dispose();
+        }
     }
 
     @Override
@@ -149,6 +157,8 @@ public class MenuScreen implements Screen {
             loadGameButton.setDisabled(true);
             noSaveLabel.setVisible(true);
         }
+        //Entry music
+       game.playMenuMusic();
     }
 
     // The following methods are part of the Screen interface but are not used in this screen.
@@ -161,6 +171,11 @@ public class MenuScreen implements Screen {
     }
 
     @Override
-    public void hide() {
+    public void hide()
+    {
+        if(entryMusic!=null)
+        {
+            entryMusic.pause();
+        }
     }
 }

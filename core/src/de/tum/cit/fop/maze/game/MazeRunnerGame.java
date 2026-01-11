@@ -38,6 +38,8 @@ public class MazeRunnerGame extends Game {
     // Character animation downwards
     private Animation<TextureRegion> characterDownAnimation;
 
+    private Music backgroundMusic;
+
     /**
      * Constructor for MazeRunnerGame.
      *
@@ -58,11 +60,12 @@ public class MazeRunnerGame extends Game {
 
         // Play some background music
         // Background sound
-        Music backgroundMusic = Gdx.audio.newMusic(Gdx.files.internal("music/background.mp3"));
+         backgroundMusic = Gdx.audio.newMusic(Gdx.files.internal("music/entry.mp3"));
         //commenting out music for now its so annoying
-        /*backgroundMusic.setLooping(true);
+        backgroundMusic.setLooping(true);
         backgroundMusic.play();
-*/
+
+
         goToMenu(); // Navigate to the menu screen
     }
 
@@ -205,6 +208,21 @@ public class MazeRunnerGame extends Game {
 
         characterDownAnimation = new Animation<>(0.1f, walkFrames);
     }
+    //Music playing
+    public void stopMenuMusic()
+    {
+        if(backgroundMusic.isPlaying())
+        {
+            backgroundMusic.stop();
+        }
+    }
+    public void playMenuMusic()
+    {
+        if(!backgroundMusic.isPlaying())
+        {
+            backgroundMusic.play();
+        }
+    }
 
     /**
      * Cleans up resources when the game is disposed.
@@ -215,6 +233,10 @@ public class MazeRunnerGame extends Game {
         getScreen().dispose(); // Dispose the current screen
         spriteBatch.dispose(); // Dispose the spriteBatch
         skin.dispose(); // Dispose the skin
+        if(backgroundMusic!=null)
+        {
+            backgroundMusic.dispose();
+        }
     }
 
     // Getter methods

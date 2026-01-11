@@ -3,6 +3,7 @@ package de.tum.cit.fop.maze.screens;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
@@ -47,6 +48,8 @@ public class GameScreen implements Screen {
     private boolean isPaused = false;
 
     private String mapPath;
+
+    private Sound collectedSound;
 
     // --- Attack settings ---
     private float attackCooldown = 0.25f; // seconds between attacks
@@ -115,6 +118,10 @@ public class GameScreen implements Screen {
 
         fullHeart = tiles[HEART_ROW][FULL_HEART_COL];
         emptyHeart = tiles[HEART_ROW][EMPTY_HEART_COL];
+
+        //Sound
+        game.stopMenuMusic();
+        collectedSound=Gdx.audio.newSound(Gdx.files.internal("music/key_pickup.mp3"));
     }
 
     public Player getPlayer() {
@@ -167,6 +174,7 @@ public class GameScreen implements Screen {
                     if(player.getBounds().overlaps(item.getBounds()))
                     {
                         cheeseCount++;
+                        collectedSound.play(1.0f);
                         cheese.remove();
                     }
                 }
@@ -351,5 +359,9 @@ public class GameScreen implements Screen {
     @Override
     public void dispose() {
         // Avoid disposing shared textures here if used in other screens.
+        if(collectedSound!=null)
+        {
+            collectedSound.dispose();
+        }
     }
 }
