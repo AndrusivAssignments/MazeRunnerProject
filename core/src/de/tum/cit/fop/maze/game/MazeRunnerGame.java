@@ -28,6 +28,8 @@ public class MazeRunnerGame extends Game {
     private GameScreen gameScreen;
     private de.tum.cit.fop.maze.screens.PauseMenuScreen pauseMenuScreen;
     private de.tum.cit.fop.maze.screens.LevelScreen levelScreen;
+    private de.tum.cit.fop.maze.screens.SettingsScreen settingsScreen;
+
 
     // Sprite Batch for rendering
     private SpriteBatch spriteBatch;
@@ -73,7 +75,10 @@ public class MazeRunnerGame extends Game {
      * Switches to the menu screen.
      */
     public void goToMenu() {
-        this.setScreen(new MenuScreen(this)); // Set the current screen to MenuScreen
+        if (menuScreen == null) {
+            menuScreen = new MenuScreen(this);
+        }
+        this.setScreen(menuScreen); // Set the current screen to MenuScreen
         if (gameScreen != null) {
             gameScreen.dispose(); // Dispose the game screen if it exists
             gameScreen = null;
@@ -87,6 +92,21 @@ public class MazeRunnerGame extends Game {
     {
         setScreen(new RulesScreen(this));
     }
+
+    /**
+     * Switches to the settings screen.
+     */
+    public void goToSettings() {
+        if (settingsScreen == null) {
+            settingsScreen = new de.tum.cit.fop.maze.screens.SettingsScreen(this);
+        }
+        this.setScreen(settingsScreen);
+        if (menuScreen != null) {
+            menuScreen.dispose();
+            menuScreen = null;
+        }
+    }
+
 
     /**
      * Switches to the game screen.

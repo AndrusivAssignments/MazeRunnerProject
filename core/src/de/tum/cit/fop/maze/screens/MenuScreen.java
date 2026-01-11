@@ -93,6 +93,16 @@ public class MenuScreen implements Screen {
                 game.goToLevelScreen(); // Change to the level selection screen when button is pressed
             }
         });
+
+        TextButton settingsButton = new TextButton("Settings", game.getSkin());
+        table.add(settingsButton).width(300).padTop(20).row();
+        settingsButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                game.goToSettings(); // Change to the settings screen when button is pressed
+            }
+        });
+
         loadGameButton = new TextButton("Load Game", game.getSkin());
         table.add(loadGameButton).width(225).height(60).padTop(5).row();
         loadGameButton.addListener(new ChangeListener() {

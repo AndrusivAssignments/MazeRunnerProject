@@ -11,6 +11,8 @@ import java.util.Random;
 public class Enemy extends GameObject {
     private CharacterAnimator animator;
     private static Texture mobsTexture;
+    private List<Enemy> enemies; // all enemies in the level (including this one)
+
 
     private float speed = 50f;
     private Vector2 direction; // Stores the current X,Y movement direction
@@ -21,7 +23,42 @@ public class Enemy extends GameObject {
     private GameObject player;
 
     // Combat
-    private int hp = 3; // 3 hits to kill
+    private int hp = 3;// 3 hits to kill
+
+    private float stuckTimer = 0f;
+    private static final float STUCK_THRESHOLD = 0.15f;
+
+    private final int renderOffsetId = System.identityHashCode(this);
+    private static final float STOP_RADIUS = 10f;
+    private float turnCooldown = 0f;
+    private static final float TURN_COOLDOWN_TIME = 0.15f;// prevents flip-flop
+
+    // --- AI States ---
+    private enum AIState { PATROL, CHASE, ATTACK, EVADE }
+    private AIState state = AIState.PATROL;
+
+    // --- Ranges (tune these) ---
+    private static final float AGGRO_RANGE = 90f;       // start chasing if player within this
+    private static final float LOSE_RANGE  = 120f;      // stop chasing if player beyond this
+    private static final float ATTACK_RANGE = 18f;      // go to ATTACK if within this
+
+    // --- Attack behaviour ---
+    private float attackCooldown = 0.8f;
+    private float attackTimer = 0f;
+
+    // --- Patrol behaviour ---
+    private float patrolTurnTimer = 0f;
+    private static final float PATROL_TURN_INTERVAL = 1.2f;
+
+    // --- Decision frequency (prevents constant flip-flop) ---
+    private float thinkTimer = 0f;
+    private static final float THINK_INTERVAL = 0.15f;  // how often to re-evaluate direction/state
+
+    // --- Hit reaction (knockback) ---
+    private float knockbackTimer = 0f;
+    private final Vector2 knockbackVel = new Vector2();
+    private static final float KNOCKBACK_DURATION = 0.10f;
+    private static final float KNOCKBACK_SPEED = 120f; // pixels/sec
 
 
     public Enemy(float x, float y) {
@@ -62,6 +99,10 @@ public class Enemy extends GameObject {
         this.player = player;
     }
 
+    public void setEnemies(List<Enemy> enemies) {
+        this.enemies = enemies;
+    }
+
     public void takeHit() {
         hp--;
     }
@@ -72,43 +113,213 @@ public class Enemy extends GameObject {
 
     @Override
     public void update(float delta) {
-        // Decide direction towards player (avoid walls)
-        float moveDist = speed * delta + 1f;
-        if (player != null) {
-            pickBestChaseDirection(moveDist);
+
+        // --- Knockback takes priority over AI movement ---
+        if (knockbackTimer > 0f) {
+            knockbackTimer -= delta;
+
+            float oldX = position.x;
+            float oldY = position.y;
+
+            // move in small axis-separated steps
+            position.x += knockbackVel.x * delta;
+            bounds.setPosition(position.x, position.y);
+            if (isCollidingWithWalls() || isCollidingWithEnemies()) {
+                position.x = oldX;
+                bounds.setPosition(position.x, position.y);
+                knockbackVel.x = 0f;
+            }
+
+            position.y += knockbackVel.y * delta;
+            bounds.setPosition(position.x, position.y);
+            if (isCollidingWithWalls() || isCollidingWithEnemies()) {
+                position.y = oldY;
+                bounds.setPosition(position.x, position.y);
+                knockbackVel.y = 0f;
+            }
+
+            // Optional: don't walk animation during knockback
+            animator.update(delta, false);
+            return;
         }
 
-        // Move (axis separated avoids getting stuck)
+        // timers
+        if (turnCooldown > 0f) turnCooldown -= delta;
+        if (attackTimer > 0f) attackTimer -= delta;
+        thinkTimer -= delta;
+        patrolTurnTimer -= delta;
+
+        // If no player exists, just patrol
+        if (player == null) {
+            doPatrol(delta);
+            return;
+        }
+
+        // compute distance to player
+        Rectangle pb = player.getBounds();
+        float px = pb.x + pb.width / 2f;
+        float py = pb.y + pb.height / 2f;
+
+        float ex = bounds.x + bounds.width / 2f;
+        float ey = bounds.y + bounds.height / 2f;
+
+        float dxp = px - ex;
+        float dyp = py - ey;
+        float dist2 = dxp * dxp + dyp * dyp;
+
+        float aggro2  = AGGRO_RANGE * AGGRO_RANGE;
+        float lose2   = LOSE_RANGE * LOSE_RANGE;
+        float attack2 = ATTACK_RANGE * ATTACK_RANGE;
+
+        // --- State transitions (only every THINK_INTERVAL) ---
+        if (thinkTimer <= 0f) {
+            thinkTimer = THINK_INTERVAL;
+
+            // Optional: low HP -> evade instead of chase
+            if (hp <= 1 && dist2 < aggro2) {
+                state = AIState.EVADE;
+            } else {
+                switch (state) {
+                    case PATROL -> {
+                        if (dist2 <= aggro2) state = AIState.CHASE;
+                    }
+                    case CHASE -> {
+                        if (dist2 <= attack2) state = AIState.ATTACK;
+                        else if (dist2 >= lose2) state = AIState.PATROL;
+                    }
+                    case ATTACK -> {
+                        if (dist2 > attack2) state = AIState.CHASE;
+                    }
+                    case EVADE -> {
+                        // if far enough away, go back to patrol
+                        if (dist2 >= lose2) state = AIState.PATROL;
+                    }
+                }
+            }
+        }
+
+        // --- Run behaviour ---
+        switch (state) {
+            case PATROL -> doPatrol(delta);
+            case CHASE  -> doChase(delta);
+            case ATTACK -> doAttack(delta);   // IMPORTANT: no shoving jitter
+            case EVADE  -> doEvade(delta);
+        }
+    }
+
+    private void doPatrol(float delta) {
+        // choose a random direction occasionally
+        if (patrolTurnTimer <= 0f) {
+            patrolTurnTimer = PATROL_TURN_INTERVAL * (0.8f + new Random().nextFloat() * 0.6f);
+            pickNewDirection();
+        }
+        moveWithCollisions(delta);
+    }
+
+    private void doChase(float delta) {
         float moveAmount = speed * delta;
+        float probeDist = Math.max(4f, moveAmount);
+
+        // only re-pick when allowed (prevents jitter)
+        if (turnCooldown <= 0f) {
+            pickBestChaseDirection(probeDist);
+            turnCooldown = TURN_COOLDOWN_TIME;
+        }
+
+        moveWithCollisions(delta);
+    }
+
+    private void doAttack(float delta) {
+        // Face the player (so animation looks correct)
+        facePlayer();
+
+        // Don't move -> prevents collision jitter on top of player
+        animator.update(delta, false);
+
+        // Example: deal damage with cooldown (you can hook into Player.takeDamage())
+        if (attackTimer <= 0f) {
+            attackTimer = attackCooldown;
+
+            if (player instanceof Player p) {
+                p.takeDamage(); // simple example; or call a method in GameScreen
+            }
+        }
+    }
+
+    private void doEvade(float delta) {
+        float moveAmount = speed * 1.15f * delta;
+        float probeDist = Math.max(4f, moveAmount);
+
+        if (turnCooldown <= 0f) {
+            pickBestEvadeDirection(probeDist);
+            turnCooldown = TURN_COOLDOWN_TIME;
+        }
+
+        moveWithCollisions(delta);
+    }
+
+    private void facePlayer() {
+        if (player == null) return;
+        Rectangle pb = player.getBounds();
+
+        float px = pb.x + pb.width / 2f;
+        float py = pb.y + pb.height / 2f;
+
+        float ex = bounds.x + bounds.width / 2f;
+        float ey = bounds.y + bounds.height / 2f;
+
+        float dx = px - ex;
+        float dy = py - ey;
+
+        if (Math.abs(dx) > Math.abs(dy)) {
+            direction.set(Math.signum(dx), 0);
+        } else {
+            direction.set(0, Math.signum(dy));
+        }
+        updateAnimatorDirection();
+    }
+
+    private void moveWithCollisions(float delta) {
+        float moveAmount = speed * delta;
+
+        float oldX = position.x;
+        float oldY = position.y;
+
+        boolean movedX = false;
+        boolean movedY = false;
 
         // X
         if (direction.x != 0) {
-            float oldX = position.x;
             position.x += direction.x * moveAmount;
             bounds.setPosition(position.x, position.y);
-
-            if (isCollidingWithWalls()) {
+            if (isCollidingWithWalls() || isCollidingWithEnemies()) {
                 position.x = oldX;
                 bounds.setPosition(position.x, position.y);
-                if (player != null) pickBestChaseDirection(moveDist);
-            }
+            } else movedX = true;
         }
 
         // Y
         if (direction.y != 0) {
-            float oldY = position.y;
             position.y += direction.y * moveAmount;
             bounds.setPosition(position.x, position.y);
-
-            if (isCollidingWithWalls()) {
+            if (isCollidingWithWalls() || isCollidingWithEnemies()) {
                 position.y = oldY;
                 bounds.setPosition(position.x, position.y);
-                if (player != null) pickBestChaseDirection(moveDist);
-            }
+            } else movedY = true;
         }
 
-        animator.update(delta, true);
+        boolean moved = movedX || movedY;
+
+        // If blocked, pick a different direction (prevents wall jitter)
+        if (!moved && turnCooldown <= 0f) {
+            pickNewDirection();
+            turnCooldown = TURN_COOLDOWN_TIME;
+        }
+
+        animator.update(delta, moved);
     }
+
+
 
     private boolean isCollidingWithWalls() {
         if (walls == null) return false;
@@ -118,18 +329,38 @@ public class Enemy extends GameObject {
         return false;
     }
 
-
-    private boolean wouldCollide(Vector2 dir, float moveDist) {
-        if (walls == null) return false;
-
-        Rectangle next = new Rectangle(bounds);
-        next.setPosition(position.x + dir.x * moveDist, position.y + dir.y * moveDist);
-
-        for (GameObject wall : walls) {
-            if (next.overlaps(wall.getBounds())) return true;
+    private boolean isCollidingWithEnemies() {
+        if (enemies == null) return false;
+        for (Enemy e : enemies) {
+            if (e == this) continue;
+            if (bounds.overlaps(e.getBounds())) return true;
         }
         return false;
     }
+
+
+
+    private boolean wouldCollide(Vector2 dir, float moveDist) {
+        Rectangle next = new Rectangle(bounds);
+        next.setPosition(position.x + dir.x * moveDist, position.y + dir.y * moveDist);
+
+        if (walls != null) {
+            for (GameObject wall : walls) {
+                if (next.overlaps(wall.getBounds())) return true;
+            }
+        }
+
+        if (enemies != null) {
+            for (Enemy e : enemies) {
+                if (e == this) continue;
+                if (next.overlaps(e.getBounds())) return true;
+            }
+        }
+
+        return false;
+    }
+
+
 
     private void pickBestChaseDirection(float moveDist) {
         if (player == null) return;
@@ -174,6 +405,52 @@ public class Enemy extends GameObject {
         }
     }
 
+    private void pickBestEvadeDirection(float moveDist) {
+        if (player == null) return;
+
+        Rectangle pb = player.getBounds();
+        float targetX = pb.x + pb.width / 2f;
+        float targetY = pb.y + pb.height / 2f;
+
+        Vector2[] candidates = new Vector2[] {
+                new Vector2(1, 0),
+                new Vector2(-1, 0),
+                new Vector2(0, 1),
+                new Vector2(0, -1)
+        };
+
+        Vector2 best = null;
+        float bestScore = -Float.MAX_VALUE; // maximize
+
+        for (Vector2 cand : candidates) {
+            if (wouldCollide(cand, moveDist)) continue;
+
+            float nx = position.x + cand.x * moveDist;
+            float ny = position.y + cand.y * moveDist;
+
+            float dx = targetX - nx;
+            float dy = targetY - ny;
+            float dist2 = dx * dx + dy * dy;
+
+            // discourage reversing a little (optional)
+            float reversePenalty = (cand.dot(direction) < -0.5f) ? 5000f : 0f;
+
+            float score = dist2 - reversePenalty;
+            if (score > bestScore) {
+                bestScore = score;
+                best = cand;
+            }
+        }
+
+        if (best != null) {
+            direction.set(best);
+            updateAnimatorDirection();
+        } else {
+            pickNewDirection();
+        }
+    }
+
+
 
     private void pickNewDirection() {
         Random random = new Random();
@@ -203,6 +480,32 @@ public class Enemy extends GameObject {
         }
     }
 
+    public void applyKnockbackFrom(Rectangle sourceBounds) {
+        if (sourceBounds == null) return;
+
+        float sx = sourceBounds.x + sourceBounds.width / 2f;
+        float sy = sourceBounds.y + sourceBounds.height / 2f;
+
+        float ex = bounds.x + bounds.width / 2f;
+        float ey = bounds.y + bounds.height / 2f;
+
+        float dx = ex - sx;
+        float dy = ey - sy;
+
+        // Push away from source; pick a fallback if exactly centered
+        if (dx == 0 && dy == 0) dx = 1f;
+
+        // Prefer axis push like your movement style
+        if (Math.abs(dx) > Math.abs(dy)) {
+            knockbackVel.set(Math.signum(dx) * KNOCKBACK_SPEED, 0f);
+        } else {
+            knockbackVel.set(0f, Math.signum(dy) * KNOCKBACK_SPEED);
+        }
+
+        knockbackTimer = KNOCKBACK_DURATION;
+    }
+
+
     @Override
     public void render(SpriteBatch batch) {
         draw(batch);
@@ -210,10 +513,14 @@ public class Enemy extends GameObject {
 
     @Override
     public void draw(SpriteBatch batch) {
-        // Draw the current frame from the animator
-        // 16x16 matches your physics bounds (14x14) closely
         float drawX = (float) Math.floor(position.x);
         float drawY = (float) Math.floor(position.y);
-        batch.draw(animator.getCurrentFrame(), position.x, position.y, 16, 16);
+
+        // Small deterministic offset so stacked enemies are visible
+        float offX = (renderOffsetId % 3) * 2f;
+        float offY = ((renderOffsetId / 3) % 3) * 2f;
+
+        batch.draw(animator.getCurrentFrame(), drawX + offX, drawY + offY, 16, 16);
     }
+
 }
