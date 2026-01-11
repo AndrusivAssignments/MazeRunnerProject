@@ -2,6 +2,7 @@ package de.tum.cit.fop.maze.game;
 
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
@@ -9,6 +10,8 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.Json;
+import de.tum.cit.fop.maze.game.gamedata.GameState;
 import de.tum.cit.fop.maze.screens.GameScreen;
 import de.tum.cit.fop.maze.screens.MenuScreen;
 import games.spooky.gdx.nativefilechooser.NativeFileChooser;
@@ -80,7 +83,13 @@ public class MazeRunnerGame extends Game {
     }
 
     public void goToGame(String mapPath) {
-        this.gameScreen = new GameScreen(this, mapPath);
+        // Delete old save file when starting a new game
+        Preferences prefs = Gdx.app.getPreferences("MazeRunnerSave");
+        prefs.remove("gameState");
+        prefs.flush();
+        Gdx.app.log("Game", "Previous save file deleted.");
+
+        this.gameScreen = new GameScreen(this, mapPath, null);
         this.setScreen(this.gameScreen);
         if (menuScreen != null) {
             menuScreen.dispose(); // Dispose the menu screen if it exists
@@ -91,6 +100,20 @@ public class MazeRunnerGame extends Game {
             levelScreen = null;
         }
     }
+
+    public void goToGame(GameState state) {
+        this.gameScreen = new GameScreen(this, state.mapPath, state);
+        this.setScreen(this.gameScreen);
+        if (menuScreen != null) {
+            menuScreen.dispose();
+            menuScreen = null;
+        }
+        if (levelScreen != null) {
+            levelScreen.dispose();
+            levelScreen = null;
+        }
+    }
+
 
     public void goToLevelScreen() {
         this.setScreen(new de.tum.cit.fop.maze.screens.LevelScreen(this));
@@ -113,6 +136,42 @@ public class MazeRunnerGame extends Game {
             this.gameScreen.resume();
         } else {
             goToGame();
+        }
+    }
+
+    public void saveGame() {
+        if (gameScreen != null) {
+            GameState state = new GameState();
+            state.mapPath = gameScreen.getMapPath();
+            state.playerPositionX = gameScreen.getPlayer().getPosition().x;
+            state.playerPositionY = gameScreen.getPlayer().getPosition().y;
+            state.playerLives = gameScreen.getPlayer().getLives();
+            state.playerHasKey = gameScreen.getPlayer().hasKey();
+
+            Json json = new Json();
+            String gameStateJson = json.toJson(state);
+
+            Gdx.app.log("Game", "Saving game state: " + gameStateJson);
+
+            Preferences prefs = Gdx.app.getPreferences("MazeRunnerSave");
+            prefs.putString("gameState", gameStateJson);
+            prefs.flush();
+            Gdx.app.log("Game", "Game saved!");
+        }
+    }
+
+    public void loadGame() {
+        Preferences prefs = Gdx.app.getPreferences("MazeRunnerSave");
+        String gameStateJson = prefs.getString("gameState", null);
+
+        if (gameStateJson != null) {
+            Gdx.app.log("Game", "Loading game state: " + gameStateJson);
+            Json json = new Json();
+            GameState state = json.fromJson(GameState.class, gameStateJson);
+            goToGame(state);
+            Gdx.app.log("Game", "Game loaded!");
+        } else {
+            Gdx.app.log("Game", "No save file found.");
         }
     }
 

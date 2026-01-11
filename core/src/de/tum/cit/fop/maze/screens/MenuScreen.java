@@ -1,6 +1,7 @@
 package de.tum.cit.fop.maze.screens;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -25,6 +26,8 @@ public class MenuScreen implements Screen {
     private final Stage stage;
     private final MazeRunnerGame game;
     private Texture backgroundTexture;
+    private TextButton loadGameButton; // Declare as member
+    private Label noSaveLabel;
 
     /**
      * Constructor for MenuScreen. Sets up the camera, viewport, stage, and UI elements.
@@ -50,12 +53,37 @@ public class MenuScreen implements Screen {
         table.add(title).padBottom(80).row();
 
         // Create and add a button to go to the level selection screen
-        TextButton goToLevelScreenButton = new TextButton("Select Level", game.getSkin());
-        table.add(goToLevelScreenButton).width(300).row();
-        goToLevelScreenButton.addListener(new ChangeListener() {
+        TextButton newGameButton = new TextButton("New Game", game.getSkin());
+        table.add(newGameButton).width(300).row();
+        newGameButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
                 game.goToLevelScreen(); // Change to the level selection screen when button is pressed
+            }
+        });
+
+        loadGameButton = new TextButton("Load Game", game.getSkin());
+        table.add(loadGameButton).width(300).padTop(20).row();
+        loadGameButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                if (!loadGameButton.isDisabled()) {
+                    game.loadGame();
+                }
+            }
+        });
+
+        noSaveLabel = new Label("No saved progress found", game.getSkin(), "dim");
+        noSaveLabel.setVisible(false);
+        table.add(noSaveLabel).padTop(10).row();
+
+
+        TextButton exitButton = new TextButton("Exit", game.getSkin());
+        table.add(exitButton).width(300).padTop(20);
+        exitButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                Gdx.app.exit(); // Exit the application when button is pressed
             }
         });
     }
@@ -87,6 +115,15 @@ public class MenuScreen implements Screen {
     public void show() {
         // Set the input processor so the stage can receive input events
         Gdx.input.setInputProcessor(stage);
+        // Check if a save game exists and enable/disable the button accordingly
+        Preferences prefs = Gdx.app.getPreferences("MazeRunnerSave");
+        if (prefs.contains("gameState")) {
+            loadGameButton.setDisabled(false);
+            noSaveLabel.setVisible(false);
+        } else {
+            loadGameButton.setDisabled(true);
+            noSaveLabel.setVisible(true);
+        }
     }
 
     // The following methods are part of the Screen interface but are not used in this screen.

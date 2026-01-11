@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
@@ -14,11 +15,14 @@ import de.tum.cit.fop.maze.game.MazeRunnerGame;
 
 import com.badlogic.gdx.graphics.Texture;
 
+import static com.badlogic.gdx.scenes.scene2d.actions.Actions.*;
+
 public class PauseMenuScreen implements Screen {
 
     private final MazeRunnerGame game;
     private final Stage stage;
     private Texture backgroundTexture;
+    private Label saveNotification;
 
     public PauseMenuScreen(MazeRunnerGame game) {
         this.game = game;
@@ -51,6 +55,17 @@ public class PauseMenuScreen implements Screen {
             }
         });
 
+        TextButton saveButton = new TextButton("Save Game", game.getSkin());
+        table.add(saveButton).width(250).height(50).padBottom(20).row();
+        saveButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                game.saveGame();
+                saveNotification.setVisible(true);
+                saveNotification.addAction(sequence(alpha(1), delay(2f), fadeOut(0.5f), run(() -> saveNotification.setVisible(false))));
+            }
+        });
+
         TextButton menuButton = new TextButton("Menu", game.getSkin());
         table.add(menuButton).width(250).height(50).padBottom(20).row();
         menuButton.addListener(new ChangeListener() {
@@ -59,6 +74,10 @@ public class PauseMenuScreen implements Screen {
                 game.goToMenu();
             }
         });
+
+        saveNotification = new Label("Game Saved!", game.getSkin());
+        saveNotification.setVisible(false);
+        table.add(saveNotification).padTop(20).row();
     }
 
     @Override

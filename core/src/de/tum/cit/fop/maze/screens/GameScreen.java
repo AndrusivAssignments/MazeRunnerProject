@@ -50,8 +50,12 @@ public class GameScreen implements Screen {
     private float attackTimer = 0f;
 
     public GameScreen(MazeRunnerGame game, String mapPath) {
+        this(game, mapPath, null);
+    }
+
+    public GameScreen(MazeRunnerGame game, String mapPath, de.tum.cit.fop.maze.game.gamedata.GameState state) {
         this.game = game;
-        this.mapPath = mapPath;
+
 
         // Camera setup
         camera = new OrthographicCamera();
@@ -64,10 +68,21 @@ public class GameScreen implements Screen {
         font = game.getSkin().getFont("font");
 
         // Load map
-        mapData = MapLoader.loadMap(mapPath);
+        if (state != null) {
+            this.mapPath = state.mapPath;
+        } else {
+            this.mapPath = mapPath;
+        }
+        mapData = MapLoader.loadMap(this.mapPath);
 
         // Create player
-        player = new Player(mapData.entryPoint.x, mapData.entryPoint.y);
+        if (state == null) {
+            player = new Player(mapData.entryPoint.x, mapData.entryPoint.y);
+        } else {
+            player = new Player(state.playerPositionX, state.playerPositionY);
+            player.setLives(state.playerLives);
+            player.setHasKey(state.playerHasKey);
+        }
         player.setWalls(mapData.walls);
 
         // Enemy obstacles
@@ -75,6 +90,7 @@ public class GameScreen implements Screen {
         enemyObstacles.addAll(mapData.walls);
         enemyObstacles.addAll(mapData.exits);
         enemyObstacles.addAll(mapData.traps);
+        enemyObstacles.addAll(mapData.entries);
 
         // Connect enemies to obstacles + player
         for (GameObject obj : mapData.enemies) {
@@ -98,11 +114,27 @@ public class GameScreen implements Screen {
         emptyHeart = tiles[HEART_ROW][EMPTY_HEART_COL];
     }
 
+    public Player getPlayer() {
+        return player;
+    }
+
+    public String getMapPath() {
+        return mapPath;
+    }
+
     @Override
     public void show() {}
 
     @Override
     public void render(float delta) {
+        // Zoom in/out with I/O keys
+        if (Gdx.input.isKeyPressed(Input.Keys.I)) {
+            camera.zoom -= 0.01f;
+        }
+        if (Gdx.input.isKeyPressed(Input.Keys.O)) {
+            camera.zoom += 0.01f;
+        }
+        camera.zoom = MathUtils.clamp(camera.zoom, 0.3f, 1.0f);
 
         // ESC -> pause menu
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
@@ -163,6 +195,8 @@ public class GameScreen implements Screen {
         }
 
         camera.update();
+        camera.position.x = (int) camera.position.x;
+        camera.position.y = (int) camera.position.y;
 
         // --- Render ---
         ScreenUtils.clear(0, 0, 0, 1);
