@@ -3,11 +3,13 @@ package de.tum.cit.fop.maze.entities;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 
 public class Key extends GameObject {
     private static Texture keyTexture;
+    private static TextureRegion keyTextureRegion;
     private boolean isCollected = false;
 
     public Key(float x, float y) {
@@ -15,9 +17,15 @@ public class Key extends GameObject {
         this.bounds = new Rectangle(x, y, 16, 16);
 
         if (keyTexture == null) {
-            keyTexture = new Texture(Gdx.files.internal("textures/things.png"));
+            keyTexture = new Texture(Gdx.files.internal("textures/objects.png"));
+
+            // 1. Split the image into 16x16 tiles
+            TextureRegion[][] tmp = TextureRegion.split(keyTexture, 16, 16);
+
+            // 2. Select the Coin
+            // Row 3 (4th from top), Column 0 (1st from left)
+            keyTextureRegion = tmp[5][0];
         }
-        this.texture = keyTexture;
     }
 
     public void collect() {
@@ -40,8 +48,7 @@ public class Key extends GameObject {
     @Override
     public void draw(SpriteBatch batch) {
         if (!isCollected) {
-            batch.draw(texture, position.x, position.y, 16, 16);
+            batch.draw(keyTextureRegion, position.x, position.y, 16, 16);
         }
     }
-
 }
