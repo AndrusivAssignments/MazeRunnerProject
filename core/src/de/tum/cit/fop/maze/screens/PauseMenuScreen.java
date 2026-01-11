@@ -42,6 +42,15 @@ public class PauseMenuScreen implements Screen {
             }
         });
 
+        TextButton levelSelectButton = new TextButton("Select Level", game.getSkin());
+        table.add(levelSelectButton).width(250).height(50).padBottom(20).row();
+        levelSelectButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                game.goToLevelScreen();
+            }
+        });
+
         TextButton menuButton = new TextButton("Menu", game.getSkin());
         table.add(menuButton).width(200).height(50).padBottom(20).row();
         menuButton.addListener(new ChangeListener() {
