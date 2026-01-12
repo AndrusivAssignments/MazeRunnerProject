@@ -210,6 +210,17 @@ public class GameScreen implements Screen {
                 checkEnemyContactDamage();
                 checkKeyPickup();
 
+                //Logic for ending game
+                if(cheeseCount>=5)
+                {
+                    game.showVictory();
+                    return;
+                }
+                if(player.getLives()<=0)
+                {
+                    game.showGameOver();
+                    return;
+                }
 
                 // ✅ Round camera position for pixel-art stability
                 camera.position.set(
@@ -366,7 +377,7 @@ public class GameScreen implements Screen {
             if (kb != null && pb.overlaps(kb) && !key.isCollected()) {
                 key.collect();        // key disappears (draw() won’t render it)
                 player.collectKey();  // player now has the key
-                it.remove();          // remove from list so hitbox/debug also disappears
+                it.remove();// remove from list so hitbox/debug also disappears
                 break;
             }
         }

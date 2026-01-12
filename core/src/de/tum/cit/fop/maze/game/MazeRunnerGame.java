@@ -12,10 +12,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Json;
 import de.tum.cit.fop.maze.game.gamedata.GameState;
-import de.tum.cit.fop.maze.screens.GameScreen;
-import de.tum.cit.fop.maze.screens.MenuScreen;
-import de.tum.cit.fop.maze.screens.RulesScreen;
-import de.tum.cit.fop.maze.screens.StoryScreen;
+import de.tum.cit.fop.maze.screens.*;
 import games.spooky.gdx.nativefilechooser.NativeFileChooser;
 
 /**
@@ -207,7 +204,16 @@ public class MazeRunnerGame extends Game {
             Gdx.app.log("Game", "No save file found.");
         }
     }
+     //Victory and Game over
 
+    public void showVictory()
+    {
+        setScreen(new VictoryScreen(this));
+    }
+    public void showGameOver()
+    {
+        setScreen(new GameOverScreen(this));
+    }
     /**
      * Loads the character animation from the character.png file.
      */
