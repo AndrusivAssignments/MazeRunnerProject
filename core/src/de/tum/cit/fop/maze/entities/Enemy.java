@@ -1,6 +1,7 @@
 package de.tum.cit.fop.maze.entities;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
@@ -43,7 +44,7 @@ public class Enemy extends GameObject {
     private static final float ATTACK_RANGE = 18f;      // go to ATTACK if within this
 
     // --- Attack behaviour ---
-    private float attackCooldown = 0.8f;
+    private float attackCooldown = 1.8f;
     private float attackTimer = 0f;
 
     // --- Patrol behaviour ---
@@ -59,6 +60,11 @@ public class Enemy extends GameObject {
     private final Vector2 knockbackVel = new Vector2();
     private static final float KNOCKBACK_DURATION = 0.10f;
     private static final float KNOCKBACK_SPEED = 120f; // pixels/sec
+
+    // --- Damage flash ---
+    private boolean isHit = false;
+    private float hitTimer = 0f;
+    private static final float HIT_DURATION = 0.25f;
 
 
     public Enemy(float x, float y) {
@@ -105,6 +111,8 @@ public class Enemy extends GameObject {
 
     public void takeHit() {
         hp--;
+        isHit = true;
+        hitTimer = HIT_DURATION;
     }
 
     public boolean isDead() {
@@ -146,6 +154,12 @@ public class Enemy extends GameObject {
         // timers
         if (turnCooldown > 0f) turnCooldown -= delta;
         if (attackTimer > 0f) attackTimer -= delta;
+        if (hitTimer > 0f) {
+            hitTimer -= delta;
+            if (hitTimer <= 0f) {
+                isHit = false;
+            }
+        }
         thinkTimer -= delta;
         patrolTurnTimer -= delta;
 
@@ -520,7 +534,17 @@ public class Enemy extends GameObject {
         float offX = (renderOffsetId % 3) * 2f;
         float offY = ((renderOffsetId / 3) % 3) * 2f;
 
+        // Correctly save the batch's color by creating a new Color object
+        Color oldColor = new Color(batch.getColor());
+
+        if (isHit) {
+            batch.setColor(Color.BLUE);
+        }
+
         batch.draw(animator.getCurrentFrame(), drawX + offX, drawY + offY, 16, 16);
+
+        // Restore the old color
+        batch.setColor(oldColor);
     }
 
 }

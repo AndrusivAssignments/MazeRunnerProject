@@ -174,7 +174,7 @@ public class GameScreen implements Screen {
 
 
         // SPACE -> attack (one hit per press + cooldown)
-        if (!isPaused && Gdx.input.isKeyJustPressed(Input.Keys.SPACE) && attackTimer <= 0f) {
+        if (!isPaused && (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)||Gdx.input.isKeyJustPressed(Input.Keys.J) ) && attackTimer <= 0f) {
             if (player != null) player.attack(); // play attack animation
             tryAttack();                         // apply damage to enemy in range
             attackTimer = attackCooldown;
