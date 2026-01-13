@@ -211,10 +211,16 @@ public class GameScreen implements Screen {
                 checkKeyPickup();
 
                 //Logic for ending game
-                if(cheeseCount>=5)
-                {
-                    game.showVictory();
-                    return;
+                if (mapData != null && mapData.exits != null) {
+                    for (GameObject exitObj : mapData.exits) {
+                        if (player.getBounds().overlaps(exitObj.getBounds())) {
+                            // Only win if Jerry has collected 5 cheeses
+                            if (cheeseCount >= 5) {
+                                game.showVictory();
+                                return;
+                            }
+                        }
+                    }
                 }
                 if(player.getLives()<=0)
                 {

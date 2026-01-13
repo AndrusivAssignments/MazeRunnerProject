@@ -1,6 +1,7 @@
 package de.tum.cit.fop.maze.entities;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -35,9 +36,13 @@ public class Exit extends GameObject {
     }
 
     @Override
-    public void draw(SpriteBatch batch) {
-        if (exitRegion != null) {
+    public void draw(SpriteBatch batch)
+    {
+
+        if (exitRegion != null)
+        {
             batch.draw(exitRegion, position.x, position.y, 16, 16);
         }
+
     }
 }
