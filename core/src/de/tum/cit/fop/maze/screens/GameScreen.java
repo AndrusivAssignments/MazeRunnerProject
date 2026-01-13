@@ -220,6 +220,11 @@ public class GameScreen implements Screen {
 
                         if (player != null)
                         {
+                            List<GameObject> currentObstacles = new ArrayList<>(mapData.walls);
+                            if (cheeseCount < 5) {
+                                currentObstacles.addAll(mapData.exits);
+                            }
+                            player.setWalls(currentObstacles);
                                 player.update(delta);
                                 checkFreezeTraps();
 
