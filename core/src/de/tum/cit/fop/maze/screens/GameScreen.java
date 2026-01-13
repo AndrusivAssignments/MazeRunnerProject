@@ -45,6 +45,9 @@ public class GameScreen implements Screen {
     private int maxLives = 5;
 
     private int cheeseCount;
+    private boolean isFrozen;
+    private float freezeTime;
+    private Texture clockTexture;
 
     private MapLoader.MapData mapData;
     private Player player;
@@ -57,11 +60,13 @@ public class GameScreen implements Screen {
     // --- Attack settings ---
     private float attackCooldown = 0.25f; // seconds between attacks
     private float attackTimer = 0f;
+    private float trapTriggerCooldown = 0f;
 
     private ShapeRenderer debugRenderer = new ShapeRenderer();
 
     //Trap damage
-    private float trapDamageCooldown = 0.8f; // seconds between damage ticks
+    private float trapDamageCooldown = 0.8f;// seconds between damage ticks
+    private float freezeTriggerGuard;
     private float trapDamageTimer = 0f;
 
     private float enemyDamageCooldown = 0.8f;
@@ -142,7 +147,8 @@ public class GameScreen implements Screen {
 
         fullHeart = tiles[HEART_ROW][FULL_HEART_COL];
         emptyHeart = tiles[HEART_ROW][EMPTY_HEART_COL];
-
+        //Texture clock
+        clockTexture= new Texture(Gdx.files.internal("textures/clock.png"));
         //Sound
         game.stopMenuMusic();
         collectedSound=Gdx.audio.newSound(Gdx.files.internal("music/key_pickup.mp3"));
@@ -190,72 +196,97 @@ public class GameScreen implements Screen {
             attackTimer = attackCooldown;
         }
 
-        if (!isPaused) {
-            // Update player
-            if (player != null) {
-                player.update(delta);
-                //Chessecount logic
-                Iterator<GameObject> cheese = mapData.keys.iterator();
-                while(cheese.hasNext())
-                {
-                    GameObject item = cheese.next();
-                    if(player.getBounds().overlaps(item.getBounds()))
-                    {
-                        cheeseCount++;
-                        collectedSound.play(1.0f);
-                        cheese.remove();
-                    }
-                }
-                checkTrapDamage();
-                checkEnemyContactDamage();
-                checkKeyPickup();
+        if (!isPaused)
+        {
+            if(freezeTriggerGuard>0)
+            {
+                freezeTriggerGuard-=delta;
+            }
+                    if(isFrozen)
+                   {
+                     freezeTime -= delta;
+                     if (freezeTime <= 0)
+                     {
+                         player.getPosition().x-=20;
+                         trapDamageTimer=trapDamageCooldown;
+                        isFrozen = false;
+                        freezeTime=0;
+                        freezeTriggerGuard=1.5f;
 
-                //Logic for ending game
-                if (mapData != null && mapData.exits != null) {
-                    for (GameObject exitObj : mapData.exits) {
-                        if (player.getBounds().overlaps(exitObj.getBounds())) {
-                            // Only win if Jerry has collected 5 cheeses
-                            if (cheeseCount >= 5) {
-                                game.showVictory();
+                     }
+                   }
+                    else {
+
+
+                        if (player != null)
+                        {
+                                player.update(delta);
+                                checkFreezeTraps();
+
+                            //Chessecount logic
+                            Iterator<GameObject> cheese = mapData.keys.iterator();
+                            while (cheese.hasNext()) {
+                                GameObject item = cheese.next();
+                                if (player.getBounds().overlaps(item.getBounds())) {
+                                    cheeseCount++;
+                                    collectedSound.play(1.0f);
+                                    cheese.remove();
+                                }
+                            }
+                            checkTrapDamage();
+                            checkEnemyContactDamage();
+                            checkKeyPickup();
+
+                            //Logic for ending game
+                            if (mapData != null && mapData.exits != null) {
+                                for (GameObject exitObj : mapData.exits) {
+                                    if (player.getBounds().overlaps(exitObj.getBounds())) {
+                                        // Only win if Jerry has collected 5 cheeses
+                                        if (cheeseCount >= 5) {
+                                            game.showVictory();
+                                            return;
+                                        }
+                                    }
+                                }
+                            }
+                            if (player.getLives() <= 0) {
+                                game.showGameOver();
                                 return;
                             }
+                            //Move enemies only if not frozen
+                            if(mapData!=null &&mapData.enemies!=null)
+                            {
+                                for(GameObject enemy:mapData.enemies)
+                                {
+                                    enemy.update(delta);
+                                }
+                            }
+
+
                         }
                     }
-                }
-                if(player.getLives()<=0)
-                {
-                    game.showGameOver();
-                    return;
-                }
+            // ✅ Round camera position for pixel-art stability
+            camera.position.set(
+                    (float) Math.floor(player.getPosition().x),
+                    (float) Math.floor(player.getPosition().y),
+                    0
+            );
 
-                // ✅ Round camera position for pixel-art stability
-                camera.position.set(
-                        (float) Math.floor(player.getPosition().x),
-                        (float) Math.floor(player.getPosition().y),
-                        0
-                );
+            // Clamp camera to map boundaries
+            float tileSize = 16f;
 
-                // Clamp camera to map boundaries
-                float tileSize = 16f;
+            float halfViewW = camera.viewportWidth * camera.zoom / 2f;
+            float halfViewH = camera.viewportHeight * camera.zoom / 2f;
 
-                float halfViewW = camera.viewportWidth * camera.zoom / 2f;
-                float halfViewH = camera.viewportHeight * camera.zoom / 2f;
+            float minX = halfViewW;
+            float minY = halfViewH;
+            float maxX = (mapData.gridWidth * tileSize) - halfViewW;
+            float maxY = (mapData.gridHeight * tileSize) - halfViewH;
 
-                float minX = halfViewW;
-                float minY = halfViewH;
-                float maxX = (mapData.gridWidth * tileSize) - halfViewW;
-                float maxY = (mapData.gridHeight * tileSize) - halfViewH;
+            if (maxX > minX) camera.position.x = MathUtils.clamp(camera.position.x, minX, maxX);
+            if (maxY > minY) camera.position.y = MathUtils.clamp(camera.position.y, minY, maxY);
 
-                if (maxX > minX) camera.position.x = MathUtils.clamp(camera.position.x, minX, maxX);
-                if (maxY > minY) camera.position.y = MathUtils.clamp(camera.position.y, minY, maxY);
-            }
 
-            // Update enemies
-            if (mapData != null && mapData.enemies != null) {
-                for (GameObject enemy : mapData.enemies) {
-                    enemy.update(delta);
-                }
-            }
 
             // Update traps (animation)
             if (mapData != null && mapData.traps != null) {
@@ -309,6 +340,21 @@ public class GameScreen implements Screen {
                 if (icon != null) {
                     batch.draw(icon, startX + i * (heartSize + 6), startY, heartSize, heartSize);
                 }
+            }
+            if (isFrozen)
+            {
+                float clockSize=120f;
+                float centerX=hudCamera.viewportWidth/2f;
+                float centerY=hudCamera.viewportHeight/2f;
+                batch.setColor(Color.WHITE);
+                batch.draw(clockTexture,centerX-160,centerY-(clockSize/2),clockSize,clockSize);
+                //Draw countdown text
+                font.setColor(Color.GOLD); // Blue/Cyan fits a "freeze" theme
+                font.getData().setScale(2.5f);
+
+                // Display "6", "5", etc. using Math.ceil
+                font.draw(batch, "FROZEN: " + (int)Math.ceil(freezeTime), centerX-30, centerY+15);
+                font.getData().setScale(1.2f); //Reset scale so your other HUD elements don't break
             }
             font.getData().setScale(1.2f);
             font.setColor(Color.GOLD);
@@ -406,7 +452,7 @@ public class GameScreen implements Screen {
         }
     }
     private void checkTrapDamage() {
-        if (player == null || mapData == null || mapData.traps == null) return;
+        if (player == null || mapData == null || mapData.traps == null||isFrozen||freezeTriggerGuard>0) return;
         if (trapDamageTimer > 0f) return;
 
         Rectangle pb = player.getBounds();
@@ -418,6 +464,23 @@ public class GameScreen implements Screen {
                 break; // only take 1 tick per cooldown
             }
         }
+    }
+    private void checkFreezeTraps()
+    {
+        if(isFrozen||freezeTriggerGuard>0) return;
+
+            Rectangle pb= player.getBounds();
+            for(GameObject trap:mapData.traps)
+            {
+                if(pb.overlaps(trap.getBounds()))
+                {
+                    isFrozen=true;
+                    freezeTime=5.0f;
+                    break;
+                }
+            }
+
+
     }
 
 
@@ -521,6 +584,10 @@ public class GameScreen implements Screen {
         if(collectedSound!=null)
         {
             collectedSound.dispose();
+        }
+        if(clockTexture!=null)
+        {
+            clockTexture.dispose();
         }
     }
 }
