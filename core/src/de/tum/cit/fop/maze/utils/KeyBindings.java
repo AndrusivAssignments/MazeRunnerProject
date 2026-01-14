@@ -35,10 +35,10 @@ public class KeyBindings {
     }
 
     public void setDefaults() {
-        keymap.put(Action.UP, Input.Keys.W);
-        keymap.put(Action.DOWN, Input.Keys.S);
-        keymap.put(Action.LEFT, Input.Keys.A);
-        keymap.put(Action.RIGHT, Input.Keys.D);
+        keymap.put(Action.UP, Input.Keys.UP);
+        keymap.put(Action.DOWN, Input.Keys.DOWN);
+        keymap.put(Action.LEFT, Input.Keys.LEFT);
+        keymap.put(Action.RIGHT, Input.Keys.RIGHT);
         keymap.put(Action.SPRINT, Input.Keys.SHIFT_LEFT);
         keymap.put(Action.ATTACK, Input.Keys.SPACE);
     }

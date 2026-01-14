@@ -13,18 +13,20 @@ import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Json;
 import de.tum.cit.fop.maze.game.gamedata.GameState;
-import de.tum.cit.fop.maze.screens.GameScreen;
-import games.spooky.gdx.nativefilechooser.NativeFileChooser;
+import de.tum.cit.fop.maze.screens.*;
 import de.tum.cit.fop.maze.utils.KeyBindings;
+import games.spooky.gdx.nativefilechooser.NativeFileChooser;
 
 public class MazeRunnerGame extends Game {
     private ScreenManager screenManager;
-    private Screen previousScreen;
     private KeyBindings keyBindings;
+    private Screen previousScreen;
 
     private SpriteBatch spriteBatch;
     private Skin skin;
     private Animation<TextureRegion> characterDownAnimation;
+
+    private Music backgroundMusic;
 
     public MazeRunnerGame(NativeFileChooser fileChooser) {
         super();
@@ -38,19 +40,47 @@ public class MazeRunnerGame extends Game {
         keyBindings = new KeyBindings();
         screenManager = new ScreenManager(this);
 
-        Music backgroundMusic = Gdx.audio.newMusic(Gdx.files.internal("music/background.mp3"));
-        /*backgroundMusic.setLooping(true);
-        backgroundMusic.play();*/
+        backgroundMusic = Gdx.audio.newMusic(Gdx.files.internal("music/background.mp3"));
+        backgroundMusic.setLooping(true);
+        //backgroundMusic.play();
 
         screenManager.showMenuScreen();
+    }
+
+    public KeyBindings getKeyBindings() {
+        return keyBindings;
+    }
+
+    public Screen getPreviousScreen() {
+        return previousScreen;
     }
 
     public void goToMenu() {
         screenManager.showMenuScreen();
     }
 
+        public void goToStoryScreen()
+
+        {
+
+            // setScreen(new StoryScreen(this));
+
+        }
+
+        public void goToRuleScreen()
+
+        {
+
+            // setScreen(new RulesScreen(this));
+
+        }
+
     public void goToSettings() {
         screenManager.showSettingsScreen();
+    }
+
+    public void goToGame() {
+        goToGame("maps/level-1.properties");
     }
 
     public void goToGame(String mapPath) {
@@ -58,12 +88,11 @@ public class MazeRunnerGame extends Game {
         prefs.remove("gameState");
         prefs.flush();
         Gdx.app.log("Game", "Previous save file deleted.");
-
-        screenManager.showGameScreen(mapPath);
+        screenManager.showGameScreen(mapPath, null);
     }
 
     public void goToGame(GameState state) {
-        screenManager.showGameScreen(state.mapPath);
+        screenManager.showGameScreen(state.mapPath, state);
     }
 
     public void goToLevelScreen() {
@@ -83,7 +112,7 @@ public class MazeRunnerGame extends Game {
             setScreen(previousScreen);
             previousScreen = null;
         } else {
-            screenManager.showGameScreen("maps/level-1.properties");
+            screenManager.showGameScreen("maps/level-1.properties", null);
         }
     }
 
@@ -124,33 +153,57 @@ public class MazeRunnerGame extends Game {
         }
     }
 
+        public void showVictory()
+
+        {
+
+            // setScreen(new VictoryScreen(this));
+
+        }
+
+        public void showGameOver()
+
+        {
+
+            // setScreen(new GameOverScreen(this));
+
+        }
+
     private void loadCharacterAnimation() {
         Texture walkSheet = new Texture(Gdx.files.internal("textures/character.png"));
-
         int frameWidth = 16;
         int frameHeight = 32;
         int animationFrames = 4;
-
         Array<TextureRegion> walkFrames = new Array<>(TextureRegion.class);
-
         for (int col = 0; col < animationFrames; col++) {
             walkFrames.add(new TextureRegion(walkSheet, col * frameWidth, 0, frameWidth, frameHeight));
         }
-
         characterDownAnimation = new Animation<>(0.1f, walkFrames);
+    }
+
+    public void stopMenuMusic() {
+        if (backgroundMusic.isPlaying()) {
+            backgroundMusic.stop();
+        }
+    }
+
+    public void playMenuMusic() {
+        if (!backgroundMusic.isPlaying()) {
+            backgroundMusic.play();
+        }
     }
 
     @Override
     public void dispose() {
-        if (getScreen() != null) {
-            getScreen().hide();
-            getScreen().dispose();
-        }
+        getScreen().hide();
+        getScreen().dispose();
         spriteBatch.dispose();
         skin.dispose();
+        if (backgroundMusic != null) {
+            backgroundMusic.dispose();
+        }
     }
 
-    // Getter methods
     public Skin getSkin() {
         return skin;
     }
@@ -161,14 +214,6 @@ public class MazeRunnerGame extends Game {
 
     public SpriteBatch getSpriteBatch() {
         return spriteBatch;
-    }
-
-    public Screen getPreviousScreen() {
-        return previousScreen;
-    }
-
-    public KeyBindings getKeyBindings() {
-        return keyBindings;
     }
 }
 

@@ -50,6 +50,15 @@ public class PauseMenuScreen extends BaseScreen {
             }
         });
 
+        TextButton settingsButton = new TextButton("Settings", game.getSkin());
+        table.add(settingsButton).width(250).height(50).padBottom(20).row();
+        settingsButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                game.goToSettings();
+            }
+        });
+
         TextButton menuButton = new TextButton("Menu", game.getSkin());
         table.add(menuButton).width(250).height(50).padBottom(20).row();
         menuButton.addListener(new ChangeListener() {

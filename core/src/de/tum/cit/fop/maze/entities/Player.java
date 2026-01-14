@@ -135,25 +135,25 @@ public class Player extends GameObject {
         boolean isMoving = false;
 
         // Check Input & Update Animation Direction + facing
-        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.LEFT))) {
+        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.LEFT)) || Gdx.input.isKeyPressed(Input.Keys.LEFT)) {
             dx -= moveAmount;
             animator.setDirection(CharacterAnimator.Direction.LEFT);
             facing = CharacterAnimator.Direction.LEFT;
             isMoving = true;
         }
-        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.RIGHT))) {
+        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.RIGHT)) || Gdx.input.isKeyPressed(Input.Keys.RIGHT)) {
             dx += moveAmount;
             animator.setDirection(CharacterAnimator.Direction.RIGHT);
             facing = CharacterAnimator.Direction.RIGHT;
             isMoving = true;
         }
-        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.UP))) {
+        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.UP)) || Gdx.input.isKeyPressed(Input.Keys.UP)) {
             dy += moveAmount;
             animator.setDirection(CharacterAnimator.Direction.UP);
             facing = CharacterAnimator.Direction.UP;
             isMoving = true;
         }
-        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.DOWN))) {
+        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.DOWN)) || Gdx.input.isKeyPressed(Input.Keys.DOWN)) {
             dy -= moveAmount;
             animator.setDirection(CharacterAnimator.Direction.DOWN);
             facing = CharacterAnimator.Direction.DOWN;

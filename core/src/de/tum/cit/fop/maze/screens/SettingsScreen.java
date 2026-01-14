@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
@@ -33,34 +34,33 @@ public class SettingsScreen implements Screen {
 
     private void rebuildUI() {
         stage.clear();
-        Table table = new Table();
-        table.setFillParent(true);
-        stage.addActor(table);
+        Table container = new Table();
+        container.setFillParent(true);
+        stage.addActor(container);
 
-        table.add(new Label("Settings", game.getSkin())).padBottom(50).row();
+        container.center();
+
+        Table table = new Table();
+        final ScrollPane scroll = new ScrollPane(table, game.getSkin());
+        scroll.setFadeScrollBars(false);
+
+        container.add(new Label("Settings", game.getSkin())).padBottom(20).row();
+        container.add(scroll).expand().fill().padBottom(20);
+        container.row();
 
         for (KeyBindings.Action action : KeyBindings.Action.values()) {
-            TextButton keyButton = new TextButton(Input.Keys.toString(keyBindings.get(action)), game.getSkin());
+            String keyString = (waitingForInput == action) ? "Press any key..." : Input.Keys.toString(keyBindings.get(action));
+            TextButton keyButton = new TextButton(keyString, game.getSkin());
             keyButton.addListener(new ChangeListener() {
                 @Override
                 public void changed(ChangeEvent event, Actor actor) {
                     waitingForInput = action;
-                    keyButton.setText("...");
+                    rebuildUI();
                 }
             });
             table.add(new Label(action.name(), game.getSkin())).padRight(20);
             table.add(keyButton).width(200).row();
         }
-
-        TextButton saveButton = new TextButton("Save", game.getSkin());
-        saveButton.addListener(new ChangeListener() {
-            @Override
-            public void changed(ChangeEvent event, Actor actor) {
-                keyBindings.save();
-                game.goToMenu();
-            }
-        });
-        table.add(saveButton).padTop(50).row();
 
         TextButton resetButton = new TextButton("Reset to Defaults", game.getSkin());
         resetButton.addListener(new ChangeListener() {
@@ -71,7 +71,7 @@ public class SettingsScreen implements Screen {
                 rebuildUI();
             }
         });
-        table.add(resetButton).padTop(20).row();
+        container.add(resetButton).padTop(20).row();
 
         TextButton backButton = new TextButton("Back", game.getSkin());
         backButton.addListener(new ChangeListener() {
@@ -80,7 +80,7 @@ public class SettingsScreen implements Screen {
                 game.goToMenu();
             }
         });
-        table.add(backButton).padTop(20).row();
+        container.add(backButton).padTop(20).row();
     }
 
     @Override
@@ -104,6 +104,7 @@ public class SettingsScreen implements Screen {
             public boolean keyDown(int keycode) {
                 if (waitingForInput != null) {
                     keyBindings.set(waitingForInput, keycode);
+                    keyBindings.save();
                     waitingForInput = null;
                     rebuildUI();
                     return true;

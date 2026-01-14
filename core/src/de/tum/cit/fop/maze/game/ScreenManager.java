@@ -15,8 +15,8 @@ public class ScreenManager {
         setScreen(new MenuScreen(game));
     }
 
-    public void showGameScreen(String mapPath) {
-        setScreen(new GameScreen(game, mapPath, null));
+    public void showGameScreen(String mapPath, de.tum.cit.fop.maze.game.gamedata.GameState state) {
+        setScreen(new GameScreen(game, mapPath, state));
     }
 
     public void showLevelScreen() {
