@@ -76,7 +76,7 @@ public class SettingsScreen implements Screen {
                 }
             });
             table.add(new Label(action.name(), game.getSkin())).padRight(20);
-            table.add(keyButton).width(200).row();
+            table.add(keyButton).width(300).row();
         }
 
         TextButton resetButton = new TextButton("Reset to Defaults", game.getSkin());

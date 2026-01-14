@@ -95,7 +95,7 @@ public class MazeRunnerGame extends Game {
     }
 
     public void goToGame() {
-        goToGame("maps/level-1.properties");
+        screenManager.showLevelScreen();
     }
 
     public void goToGame(String mapPath) {
@@ -197,21 +197,13 @@ public class MazeRunnerGame extends Game {
         }
     }
 
-        public void showVictory()
+    public void showVictory() {
+        screenManager.showVictoryScreen();
+    }
 
-        {
-
-            // setScreen(new VictoryScreen(this));
-
-        }
-
-        public void showGameOver()
-
-        {
-
-            // setScreen(new GameOverScreen(this));
-
-        }
+    public void showGameOver() {
+        screenManager.showGameOverScreen();
+    }
 
     private void loadCharacterAnimation() {
         walkSheet = new Texture(Gdx.files.internal("textures/character.png"));

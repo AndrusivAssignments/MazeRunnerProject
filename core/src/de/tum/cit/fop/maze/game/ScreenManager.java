@@ -31,6 +31,14 @@ public class ScreenManager {
         setScreen(new SettingsScreen(game));
     }
 
+    public void showVictoryScreen() {
+        setScreen(new VictoryScreen(game));
+    }
+
+    public void showGameOverScreen() {
+        setScreen(new GameOverScreen(game));
+    }
+
     private void setScreen(Screen screen) {
         Screen oldScreen = game.getScreen();
         game.setScreen(screen);

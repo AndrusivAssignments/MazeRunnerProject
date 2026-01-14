@@ -15,7 +15,7 @@ public abstract class BaseScreen implements Screen {
 
     protected final MazeRunnerGame game;
     protected final Stage stage;
-    protected final Texture backgroundTexture;
+    protected Texture backgroundTexture;
     protected final Table table;
 
     public BaseScreen(MazeRunnerGame game) {

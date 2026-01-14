@@ -21,6 +21,22 @@ public class Player extends GameObject {
     private float speed = 100f;
     private float sprintMultiplier = 2.0f;
 
+    // Stamina settings
+    private float maxStamina = 100f;
+    private float currentStamina = 100f;
+    private float staminaRegenTimer = 0f;
+    private float staminaRegenDelay = 1.0f; // delay before regen starts
+    
+    // Discrete stamina drain settings
+    private float sprintTickTimer = 0f;
+    private float sprintTickInterval = 0.2f; // Time between drains
+    private float staminaDrainChunk = 6f; // Amount drained per tick
+
+    // Discrete stamina regen settings
+    private float regenTickTimer = 0f;
+    private float regenTickInterval = 0.2f; // Time between regens
+    private float staminaRegenChunk = 3f; // Amount recharged per tick
+
     // Game State
     private int lives = 5;
     private boolean hasKey = false;
@@ -28,13 +44,14 @@ public class Player extends GameObject {
     private List<GameObject> enemies;
     private List<GameObject> keys;
     private List<GameObject> traps;
+    private List<GameObject> exits;
 
     // --- Attack settings ---
     private float attackCooldown = 0.25f; // seconds between attacks
     private float attackTimer = 0f;
 
     //Trap damage
-    private float trapDamageCooldown = 0.8f; // seconds between damage ticks
+    private float trapDamageCooldown = 1.7f; // seconds between damage ticks
     private float trapDamageTimer = 0f;
 
     //Enemy damage
@@ -85,6 +102,18 @@ public class Player extends GameObject {
         this.traps = traps;
     }
 
+    public void setExits(List<GameObject> exits) {
+        this.exits = exits;
+    }
+
+    public boolean isFinished() {
+        if (!hasKey || exits == null) return false;
+        for (GameObject exit : exits) {
+            if (bounds.overlaps(exit.getBounds())) return true;
+        }
+        return false;
+    }
+
     /**
      * Trigger the attack animation in the current facing direction.
      * (Damage to enemies is handled in GameScreen.tryAttack()).
@@ -119,8 +148,44 @@ public class Player extends GameObject {
         checkEnemyContactDamage();
 
         float currentSpeed = speed;
-        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.SPRINT)) || Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT)) {
+        boolean isSprinting = false;
+        
+        // Determine if player intends to move
+        boolean isMovingInput = Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.LEFT)) || Gdx.input.isKeyPressed(Input.Keys.LEFT) ||
+                                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.RIGHT)) || Gdx.input.isKeyPressed(Input.Keys.RIGHT) ||
+                                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.UP)) || Gdx.input.isKeyPressed(Input.Keys.UP) ||
+                                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.DOWN)) || Gdx.input.isKeyPressed(Input.Keys.DOWN);
+
+        if (isMovingInput && (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.SPRINT)) || Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT)) && currentStamina > 0) {
             currentSpeed *= sprintMultiplier;
+            isSprinting = true;
+            
+            // Discrete stamina drain
+            sprintTickTimer += delta;
+            if (sprintTickTimer >= sprintTickInterval) {
+                currentStamina -= staminaDrainChunk;
+                if (currentStamina < 0) currentStamina = 0;
+                sprintTickTimer = 0f; // Reset timer for next chunk
+            }
+            
+            staminaRegenTimer = 0f; // Reset regen timer
+        } else {
+            // Reset sprint tick timer so next sprint starts with a delay (or set to interval for instant start)
+            // Setting to 0 means you get a small grace period before the first chunk drops
+            sprintTickTimer = 0f; 
+            
+            staminaRegenTimer += delta;
+            if (staminaRegenTimer >= staminaRegenDelay) {
+                // Discrete stamina regen
+                regenTickTimer += delta;
+                if (regenTickTimer >= regenTickInterval) {
+                    currentStamina += staminaRegenChunk;
+                    if (currentStamina > maxStamina) currentStamina = maxStamina;
+                    regenTickTimer = 0f;
+                }
+            } else {
+                regenTickTimer = 0f; // Reset tick timer while waiting for delay
+            }
         }
 
         // ✅ If attacking: do not move, only advance attack animation
@@ -316,9 +381,15 @@ public class Player extends GameObject {
     }
 
     private boolean isCollidingWithWalls() {
-        if (walls == null) return false;
-        for (GameObject wall : walls) {
-            if (bounds.overlaps(wall.getBounds())) return true;
+        if (walls != null) {
+            for (GameObject wall : walls) {
+                if (bounds.overlaps(wall.getBounds())) return true;
+            }
+        }
+        if (!hasKey && exits != null) {
+            for (GameObject exit : exits) {
+                if (bounds.overlaps(exit.getBounds())) return true;
+            }
         }
         return false;
     }
@@ -365,6 +436,8 @@ public class Player extends GameObject {
     public void collectKey() { hasKey = true; }
     public boolean hasKey() { return hasKey; }
     public int getLives() { return lives; }
+    public float getCurrentStamina() { return currentStamina; }
+    public float getMaxStamina() { return maxStamina; }
     public void setLives(int lives) { this.lives = lives; }
     public void setHasKey(boolean hasKey) { this.hasKey = hasKey; }
 }

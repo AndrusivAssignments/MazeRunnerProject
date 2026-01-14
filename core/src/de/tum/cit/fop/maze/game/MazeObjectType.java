@@ -8,6 +8,7 @@ public enum MazeObjectType {
     ENEMY(4),
     KEY(5);
 
+
     private final int id;
 
     MazeObjectType(int id) {

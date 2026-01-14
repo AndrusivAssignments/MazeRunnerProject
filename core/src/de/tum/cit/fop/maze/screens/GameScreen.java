@@ -13,6 +13,7 @@ import de.tum.cit.fop.maze.entities.GameObject;
 import de.tum.cit.fop.maze.entities.Player;
 import de.tum.cit.fop.maze.entities.Enemy;
 import de.tum.cit.fop.maze.components.CharacterAnimator;
+import de.tum.cit.fop.maze.game.HUD;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
 import de.tum.cit.fop.maze.utils.KeyBindings;
 import de.tum.cit.fop.maze.utils.MapLoader;
@@ -35,14 +36,7 @@ public class GameScreen implements Screen {
     private final BitmapFont font;
     private final KeyBindings keyBindings;
 
-    // HUD camera (screen-space)
-    private OrthographicCamera hudCamera;
-
-    // HUD hearts
-    private Texture hudTexture;
-    private TextureRegion fullHeart;
-    private TextureRegion emptyHeart;
-    private int maxLives = 5;
+    private HUD hud;
 
     private MapLoader.MapData mapData;
     private Player player;
@@ -63,9 +57,6 @@ public class GameScreen implements Screen {
         camera = new OrthographicCamera();
         camera.setToOrtho(false);
         camera.zoom = 0.5f;
-
-        hudCamera = new OrthographicCamera();
-        hudCamera.setToOrtho(false);
 
         font = game.getSkin().getFont("font");
 
@@ -90,6 +81,7 @@ public class GameScreen implements Screen {
         player.setEnemies(mapData.enemies);
         player.setKeys(mapData.keys);
         player.setTraps(mapData.traps);
+        player.setExits(mapData.exits);
 
         // Enemy obstacles
         List<GameObject> enemyObstacles = new ArrayList<>();
@@ -116,18 +108,7 @@ public class GameScreen implements Screen {
             }
         }
 
-
-        // HUD texture (pixel art)
-        hudTexture = new Texture(Gdx.files.internal("textures/objects.png"));
-        hudTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-
-        TextureRegion[][] tiles = TextureRegion.split(hudTexture, 16, 16);
-        int HEART_ROW = 0;
-        int FULL_HEART_COL = 4;
-        int EMPTY_HEART_COL = 8;
-
-        fullHeart = tiles[HEART_ROW][FULL_HEART_COL];
-        emptyHeart = tiles[HEART_ROW][EMPTY_HEART_COL];
+        hud = new HUD(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), font);
     }
 
     public Player getPlayer() {
@@ -166,6 +147,13 @@ public class GameScreen implements Screen {
             // Update player
             if (player != null) {
                 player.update(delta);
+
+                if (player.getLives() <= 0) {
+                    game.showGameOver();
+                }
+                if (player.isFinished()) {
+                    game.showVictory();
+                }
 
 
                 // ✅ Round camera position for pixel-art stability
@@ -232,28 +220,8 @@ public class GameScreen implements Screen {
 
         batch.end();
 
-// --- Draw HUD (screen space) ---
-        batch.setProjectionMatrix(hudCamera.combined);
-        batch.begin();
-
-        if (player != null && fullHeart != null) {
-            int lives = player.getLives();
-            int heartSize = 24;
-            int padding = 10;
-
-            int startX = padding;
-            int startY = (int) hudCamera.viewportHeight - heartSize - padding;
-
-            for (int i = 0; i < maxLives; i++) {
-                TextureRegion icon = (i < lives) ? fullHeart : emptyHeart;
-                if (icon != null) {
-                    batch.draw(icon, startX + i * (heartSize + 6), startY, heartSize, heartSize);
-                }
-            }
-        }
-
-        batch.end();
-
+        // --- Draw HUD ---
+        hud.render(batch, player, delta, isPaused);
 
         // --- DEBUG: draw hitboxes for EVERYTHING ---
         debugRenderer.setProjectionMatrix(camera.combined);
@@ -296,9 +264,7 @@ public class GameScreen implements Screen {
                 if (r != null) debugRenderer.rect(r.x, r.y, r.width, r.height);
             }
         }
-
         debugRenderer.end();
-
 
     }
     @Override
@@ -307,8 +273,7 @@ public class GameScreen implements Screen {
         camera.viewportHeight = height;
         camera.update();
 
-        hudCamera.setToOrtho(false, width, height);
-        hudCamera.update();
+        hud.resize(width, height);
     }
 
     @Override public void pause() { isPaused = true; }
@@ -317,6 +282,6 @@ public class GameScreen implements Screen {
 
     @Override
     public void dispose() {
-        // Avoid disposing shared textures here if used in other screens.
+        hud.dispose();
     }
 }
