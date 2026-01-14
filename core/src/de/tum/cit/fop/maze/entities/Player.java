@@ -119,7 +119,7 @@ public class Player extends GameObject {
         checkEnemyContactDamage();
 
         float currentSpeed = speed;
-        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.SPRINT))) {
+        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.SPRINT)) || Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT)) {
             currentSpeed *= sprintMultiplier;
         }
 

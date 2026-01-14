@@ -31,15 +31,6 @@ public class ScreenManager {
         setScreen(new SettingsScreen(game));
     }
 
-    public void resumeGame() {
-        if (game.getScreen() instanceof GameScreen) {
-            ((GameScreen) game.getScreen()).resume();
-        } else if (game.getScreen() instanceof PauseMenuScreen) {
-            game.setScreen(game.getPreviousScreen());
-        }
-    }
-
-
     private void setScreen(Screen screen) {
         Screen oldScreen = game.getScreen();
         game.setScreen(screen);

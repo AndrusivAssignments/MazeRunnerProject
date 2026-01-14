@@ -25,6 +25,7 @@ public class MazeRunnerGame extends Game {
     private SpriteBatch spriteBatch;
     private Skin skin;
     private Animation<TextureRegion> characterDownAnimation;
+    private Texture walkSheet;
 
     private Music backgroundMusic;
 
@@ -42,10 +43,24 @@ public class MazeRunnerGame extends Game {
 
         backgroundMusic = Gdx.audio.newMusic(Gdx.files.internal("music/background.mp3"));
         backgroundMusic.setLooping(true);
-        //backgroundMusic.play();
+        if (isMusicEnabled()) {
+            backgroundMusic.play();
+        }
 
         screenManager.showMenuScreen();
     }
+
+    public boolean isMusicEnabled() {
+        Preferences prefs = Gdx.app.getPreferences("MazeRunnerSettings");
+        return prefs.getBoolean("music.enabled", true);
+    }
+
+    public void setMusicEnabled(boolean enabled) {
+        Preferences prefs = Gdx.app.getPreferences("MazeRunnerSettings");
+        prefs.putBoolean("music.enabled", enabled);
+        prefs.flush();
+    }
+
 
     public KeyBindings getKeyBindings() {
         return keyBindings;
@@ -84,10 +99,6 @@ public class MazeRunnerGame extends Game {
     }
 
     public void goToGame(String mapPath) {
-        Preferences prefs = Gdx.app.getPreferences("MazeRunnerSave");
-        prefs.remove("gameState");
-        prefs.flush();
-        Gdx.app.log("Game", "Previous save file deleted.");
         screenManager.showGameScreen(mapPath, null);
     }
 
@@ -104,12 +115,16 @@ public class MazeRunnerGame extends Game {
             previousScreen = getScreen();
             ((GameScreen) getScreen()).pause();
         }
-        screenManager.showPauseMenuScreen();
+        setScreen(new PauseMenuScreen(this));
     }
 
     public void resumeGame() {
         if (previousScreen != null) {
+            Screen oldScreen = getScreen();
             setScreen(previousScreen);
+            if (oldScreen != null) {
+                oldScreen.dispose();
+            }
             previousScreen = null;
         } else {
             screenManager.showGameScreen("maps/level-1.properties", null);
@@ -117,8 +132,14 @@ public class MazeRunnerGame extends Game {
     }
 
     public void saveGame() {
+        GameScreen gameScreen = null;
         if (getScreen() instanceof GameScreen) {
-            GameScreen gameScreen = (GameScreen) getScreen();
+            gameScreen = (GameScreen) getScreen();
+        } else if (getScreen() instanceof PauseMenuScreen && previousScreen instanceof GameScreen) {
+            gameScreen = (GameScreen) previousScreen;
+        }
+
+        if (gameScreen != null) {
             GameState state = new GameState();
             state.mapPath = gameScreen.getMapPath();
             state.playerPositionX = gameScreen.getPlayer().getPosition().x;
@@ -130,24 +151,47 @@ public class MazeRunnerGame extends Game {
             String gameStateJson = json.toJson(state);
 
             Gdx.app.log("Game", "Saving game state: " + gameStateJson);
+            Gdx.app.log("Game", "Player position: (" + state.playerPositionX + ", " + state.playerPositionY + ")");
+            Gdx.app.log("Game", "Player lives: " + state.playerLives);
+            Gdx.app.log("Game", "Player has key: " + state.playerHasKey);
 
             Preferences prefs = Gdx.app.getPreferences("MazeRunnerSave");
             prefs.putString("gameState", gameStateJson);
             prefs.flush();
             Gdx.app.log("Game", "Game saved!");
+        } else {
+            Gdx.app.log("Game", "Unable to save game: GameScreen not found.");
         }
     }
 
     public void loadGame() {
+        Gdx.app.log("Game", "Attempting to load game...");
         Preferences prefs = Gdx.app.getPreferences("MazeRunnerSave");
         String gameStateJson = prefs.getString("gameState", null);
 
         if (gameStateJson != null) {
-            Gdx.app.log("Game", "Loading game state: " + gameStateJson);
+            Gdx.app.log("Game", "Found save file. Contents: " + gameStateJson);
             Json json = new Json();
-            GameState state = json.fromJson(GameState.class, gameStateJson);
-            goToGame(state);
-            Gdx.app.log("Game", "Game loaded!");
+            GameState state = null;
+            try {
+                state = json.fromJson(GameState.class, gameStateJson);
+                Gdx.app.log("Game", "Successfully deserialized game state.");
+            } catch (Exception e) {
+                Gdx.app.log("Game", "Error deserializing game state: " + e.getMessage());
+                return;
+            }
+
+            if (state != null) {
+                Gdx.app.log("Game", "Loaded player position: (" + state.playerPositionX + ", " + state.playerPositionY + ")");
+                Gdx.app.log("Game", "Loaded player lives: " + state.playerLives);
+                Gdx.app.log("Game", "Loaded player has key: " + state.playerHasKey);
+                Gdx.app.log("Game", "Loaded map path: " + state.mapPath);
+
+                goToGame(state);
+                Gdx.app.log("Game", "Game loaded!");
+            } else {
+                Gdx.app.log("Game", "Deserialized game state is null.");
+            }
         } else {
             Gdx.app.log("Game", "No save file found.");
         }
@@ -170,7 +214,7 @@ public class MazeRunnerGame extends Game {
         }
 
     private void loadCharacterAnimation() {
-        Texture walkSheet = new Texture(Gdx.files.internal("textures/character.png"));
+        walkSheet = new Texture(Gdx.files.internal("textures/character.png"));
         int frameWidth = 16;
         int frameHeight = 32;
         int animationFrames = 4;
@@ -201,6 +245,9 @@ public class MazeRunnerGame extends Game {
         skin.dispose();
         if (backgroundMusic != null) {
             backgroundMusic.dispose();
+        }
+        if (walkSheet != null) {
+            walkSheet.dispose();
         }
     }
 

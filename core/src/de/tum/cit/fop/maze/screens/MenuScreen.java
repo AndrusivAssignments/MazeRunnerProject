@@ -31,6 +31,10 @@ public class MenuScreen extends BaseScreen {
         newGameButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
+                Preferences prefs = Gdx.app.getPreferences("MazeRunnerSave");
+                prefs.remove("gameState");
+                prefs.flush();
+                Gdx.app.log("Game", "Previous save file deleted.");
                 game.goToLevelScreen();
             }
         });

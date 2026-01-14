@@ -35,7 +35,39 @@ public class LevelScreen implements Screen {
 
         Table levelButtonTable = new Table(game.getSkin());
 
-        FileHandle[] levelFiles = Gdx.files.internal("maps/").list(".properties");
+        FileHandle mapsDir = Gdx.files.internal("maps");
+        Gdx.app.log("LevelScreen", "Checking maps directory: " + mapsDir.file().getAbsolutePath() + ", exists: " + mapsDir.exists() + ", isDirectory: " + mapsDir.isDirectory());
+        
+        if (!mapsDir.exists() || !mapsDir.isDirectory()) {
+            mapsDir = Gdx.files.internal("assets/maps");
+             Gdx.app.log("LevelScreen", "Checking assets/maps directory: " + mapsDir.file().getAbsolutePath() + ", exists: " + mapsDir.exists() + ", isDirectory: " + mapsDir.isDirectory());
+        }
+
+        FileHandle[] levelFiles = mapsDir.list(".properties");
+        if (levelFiles == null || levelFiles.length == 0) {
+            Gdx.app.log("LevelScreen", "No files found via list(). Attempting fallback...");
+            java.util.List<FileHandle> fallbackFiles = new java.util.ArrayList<>();
+            String[] prefixes = {"maps/", "assets/maps/"};
+            
+            for (String prefix : prefixes) {
+                for (int i = 1; i <= 5; i++) {
+                    String filename = "level-" + i + ".properties";
+                    FileHandle f = Gdx.files.internal(prefix + filename);
+                    if (f.exists()) {
+                        fallbackFiles.add(f);
+                        Gdx.app.log("LevelScreen", "Fallback found: " + f.path());
+                    }
+                }
+                if (!fallbackFiles.isEmpty()) break; // If we found files in this prefix, stop checking others
+            }
+            levelFiles = fallbackFiles.toArray(new FileHandle[0]);
+        } else {
+             Gdx.app.log("LevelScreen", "Found " + levelFiles.length + " files.");
+             for (FileHandle file : levelFiles) {
+                 Gdx.app.log("LevelScreen", " - " + file.name());
+             }
+        }
+
         java.util.Arrays.sort(levelFiles, new java.util.Comparator<FileHandle>() {
             @Override
             public int compare(FileHandle f1, FileHandle f2) {

@@ -59,6 +59,23 @@ public class PauseMenuScreen extends BaseScreen {
             }
         });
 
+        TextButton musicButton = new TextButton(game.isMusicEnabled() ? "Mute Music" : "Unmute Music", game.getSkin());
+        table.add(musicButton).width(250).height(50).padBottom(20).row();
+        musicButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                boolean isMusicEnabled = !game.isMusicEnabled();
+                game.setMusicEnabled(isMusicEnabled);
+                if (isMusicEnabled) {
+                    game.playMenuMusic();
+                    musicButton.setText("Mute Music");
+                } else {
+                    game.stopMenuMusic();
+                    musicButton.setText("Unmute Music");
+                }
+            }
+        });
+
         TextButton menuButton = new TextButton("Menu", game.getSkin());
         table.add(menuButton).width(250).height(50).padBottom(20).row();
         menuButton.addListener(new ChangeListener() {

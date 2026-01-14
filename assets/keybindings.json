@@ -1,0 +1,27 @@
+
+{
+UP: {
+	class: java.lang.Integer
+	value: 19
+}
+DOWN: {
+	class: java.lang.Integer
+	value: 20
+}
+ATTACK: {
+	class: java.lang.Integer
+	value: 62
+}
+LEFT: {
+	class: java.lang.Integer
+	value: 21
+}
+SPRINT: {
+	class: java.lang.Integer
+	value: 59
+}
+RIGHT: {
+	class: java.lang.Integer
+	value: 22
+}
+}

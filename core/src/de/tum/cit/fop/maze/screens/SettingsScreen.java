@@ -27,7 +27,7 @@ public class SettingsScreen implements Screen {
 
     public SettingsScreen(MazeRunnerGame game) {
         this.game = game;
-        this.keyBindings = new KeyBindings();
+        this.keyBindings = game.getKeyBindings();
         stage = new Stage(new ScreenViewport());
         rebuildUI();
     }
@@ -47,6 +47,23 @@ public class SettingsScreen implements Screen {
         container.add(new Label("Settings", game.getSkin())).padBottom(20).row();
         container.add(scroll).expand().fill().padBottom(20);
         container.row();
+
+        TextButton musicButton = new TextButton(game.isMusicEnabled() ? "Mute Music" : "Unmute Music", game.getSkin());
+        musicButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                boolean isMusicEnabled = !game.isMusicEnabled();
+                game.setMusicEnabled(isMusicEnabled);
+                if (isMusicEnabled) {
+                    game.playMenuMusic();
+                    musicButton.setText("Mute Music");
+                } else {
+                    game.stopMenuMusic();
+                    musicButton.setText("Unmute Music");
+                }
+            }
+        });
+        container.add(musicButton).padTop(20).row();
 
         for (KeyBindings.Action action : KeyBindings.Action.values()) {
             String keyString = (waitingForInput == action) ? "Press any key..." : Input.Keys.toString(keyBindings.get(action));
