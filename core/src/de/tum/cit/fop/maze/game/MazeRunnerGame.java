@@ -3,6 +3,7 @@ package de.tum.cit.fop.maze.game;
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Preferences;
+import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
@@ -13,154 +14,82 @@ import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Json;
 import de.tum.cit.fop.maze.game.gamedata.GameState;
 import de.tum.cit.fop.maze.screens.GameScreen;
-import de.tum.cit.fop.maze.screens.MenuScreen;
 import games.spooky.gdx.nativefilechooser.NativeFileChooser;
+import de.tum.cit.fop.maze.utils.KeyBindings;
 
-/**
- * The MazeRunnerGame class represents the core of the Maze Runner game.
- * It manages the screens and global resources like SpriteBatch and Skin.
- */
 public class MazeRunnerGame extends Game {
-    // Screens
-    private MenuScreen menuScreen;
-    private GameScreen gameScreen;
-    private de.tum.cit.fop.maze.screens.PauseMenuScreen pauseMenuScreen;
-    private de.tum.cit.fop.maze.screens.LevelScreen levelScreen;
-    private de.tum.cit.fop.maze.screens.SettingsScreen settingsScreen;
+    private ScreenManager screenManager;
+    private Screen previousScreen;
+    private KeyBindings keyBindings;
 
-
-    // Sprite Batch for rendering
     private SpriteBatch spriteBatch;
-
-    // UI Skin
     private Skin skin;
-
-    // Character animation downwards
     private Animation<TextureRegion> characterDownAnimation;
 
-    /**
-     * Constructor for MazeRunnerGame.
-     *
-     * @param fileChooser The file chooser for the game, typically used in desktop environment.
-     */
     public MazeRunnerGame(NativeFileChooser fileChooser) {
         super();
     }
 
-    /**
-     * Called when the game is created. Initializes the SpriteBatch and Skin.
-     */
     @Override
     public void create() {
-        spriteBatch = new SpriteBatch(); // Create SpriteBatch
-        skin = new Skin(Gdx.files.internal("craft/craftacular-ui.json")); // Load UI skin
-        this.loadCharacterAnimation(); // Load character animation
+        spriteBatch = new SpriteBatch();
+        skin = new Skin(Gdx.files.internal("craft/craftacular-ui.json"));
+        this.loadCharacterAnimation();
+        keyBindings = new KeyBindings();
+        screenManager = new ScreenManager(this);
 
-        // Play some background music
-        // Background sound
         Music backgroundMusic = Gdx.audio.newMusic(Gdx.files.internal("music/background.mp3"));
-        //commenting out music for now its so annoying
         /*backgroundMusic.setLooping(true);
-        backgroundMusic.play();
-*/
-        goToMenu(); // Navigate to the menu screen
+        backgroundMusic.play();*/
+
+        screenManager.showMenuScreen();
     }
 
-    /**
-     * Switches to the menu screen.
-     */
     public void goToMenu() {
-        if (menuScreen == null) {
-            menuScreen = new MenuScreen(this);
-        }
-        this.setScreen(menuScreen); // Set the current screen to MenuScreen
-        if (gameScreen != null) {
-            gameScreen.dispose(); // Dispose the game screen if it exists
-            gameScreen = null;
-        }
+        screenManager.showMenuScreen();
     }
 
-    /**
-     * Switches to the settings screen.
-     */
     public void goToSettings() {
-        if (settingsScreen == null) {
-            settingsScreen = new de.tum.cit.fop.maze.screens.SettingsScreen(this);
-        }
-        this.setScreen(settingsScreen);
-        if (menuScreen != null) {
-            menuScreen.dispose();
-            menuScreen = null;
-        }
-    }
-
-
-    /**
-     * Switches to the game screen.
-     */
-    public void goToGame() {
-        goToGame("maps/level-1.properties"); // Default level
+        screenManager.showSettingsScreen();
     }
 
     public void goToGame(String mapPath) {
-        // Delete old save file when starting a new game
         Preferences prefs = Gdx.app.getPreferences("MazeRunnerSave");
         prefs.remove("gameState");
         prefs.flush();
         Gdx.app.log("Game", "Previous save file deleted.");
 
-        this.gameScreen = new GameScreen(this, mapPath, null);
-        this.setScreen(this.gameScreen);
-        if (menuScreen != null) {
-            menuScreen.dispose(); // Dispose the menu screen if it exists
-            menuScreen = null;
-        }
-        if (levelScreen != null) {
-            levelScreen.dispose();
-            levelScreen = null;
-        }
+        screenManager.showGameScreen(mapPath);
     }
 
     public void goToGame(GameState state) {
-        this.gameScreen = new GameScreen(this, state.mapPath, state);
-        this.setScreen(this.gameScreen);
-        if (menuScreen != null) {
-            menuScreen.dispose();
-            menuScreen = null;
-        }
-        if (levelScreen != null) {
-            levelScreen.dispose();
-            levelScreen = null;
-        }
+        screenManager.showGameScreen(state.mapPath);
     }
 
-
     public void goToLevelScreen() {
-        this.setScreen(new de.tum.cit.fop.maze.screens.LevelScreen(this));
-        if (menuScreen != null) {
-            menuScreen.dispose();
-            menuScreen = null;
-        }
+        screenManager.showLevelScreen();
     }
 
     public void goToPauseMenu() {
-        if (this.gameScreen != null) {
-            this.gameScreen.pause();
+        if (getScreen() instanceof GameScreen) {
+            previousScreen = getScreen();
+            ((GameScreen) getScreen()).pause();
         }
-        this.setScreen(new de.tum.cit.fop.maze.screens.PauseMenuScreen(this));
+        screenManager.showPauseMenuScreen();
     }
 
     public void resumeGame() {
-        if (this.gameScreen != null) {
-            this.setScreen(this.gameScreen);
-            this.gameScreen.resume();
+        if (previousScreen != null) {
+            setScreen(previousScreen);
+            previousScreen = null;
         } else {
-            goToGame();
+            screenManager.showGameScreen("maps/level-1.properties");
         }
     }
 
     public void saveGame() {
-        if (gameScreen != null) {
+        if (getScreen() instanceof GameScreen) {
+            GameScreen gameScreen = (GameScreen) getScreen();
             GameState state = new GameState();
             state.mapPath = gameScreen.getMapPath();
             state.playerPositionX = gameScreen.getPlayer().getPosition().x;
@@ -195,9 +124,6 @@ public class MazeRunnerGame extends Game {
         }
     }
 
-    /**
-     * Loads the character animation from the character.png file.
-     */
     private void loadCharacterAnimation() {
         Texture walkSheet = new Texture(Gdx.files.internal("textures/character.png"));
 
@@ -205,10 +131,8 @@ public class MazeRunnerGame extends Game {
         int frameHeight = 32;
         int animationFrames = 4;
 
-        // libGDX internal Array instead of ArrayList because of performance
         Array<TextureRegion> walkFrames = new Array<>(TextureRegion.class);
 
-        // Add all frames to the animation
         for (int col = 0; col < animationFrames; col++) {
             walkFrames.add(new TextureRegion(walkSheet, col * frameWidth, 0, frameWidth, frameHeight));
         }
@@ -216,15 +140,14 @@ public class MazeRunnerGame extends Game {
         characterDownAnimation = new Animation<>(0.1f, walkFrames);
     }
 
-    /**
-     * Cleans up resources when the game is disposed.
-     */
     @Override
     public void dispose() {
-        getScreen().hide(); // Hide the current screen
-        getScreen().dispose(); // Dispose the current screen
-        spriteBatch.dispose(); // Dispose the spriteBatch
-        skin.dispose(); // Dispose the skin
+        if (getScreen() != null) {
+            getScreen().hide();
+            getScreen().dispose();
+        }
+        spriteBatch.dispose();
+        skin.dispose();
     }
 
     // Getter methods
@@ -239,4 +162,13 @@ public class MazeRunnerGame extends Game {
     public SpriteBatch getSpriteBatch() {
         return spriteBatch;
     }
+
+    public Screen getPreviousScreen() {
+        return previousScreen;
+    }
+
+    public KeyBindings getKeyBindings() {
+        return keyBindings;
+    }
 }
+

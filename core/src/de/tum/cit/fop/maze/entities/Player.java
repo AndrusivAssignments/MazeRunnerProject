@@ -6,12 +6,16 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
+import de.tum.cit.fop.maze.components.CharacterAnimator;
+import de.tum.cit.fop.maze.utils.KeyBindings;
 
+import java.util.Iterator;
 import java.util.List;
 
 public class Player extends GameObject {
     private CharacterAnimator animator;
     private static Texture playerTexture;
+    private KeyBindings keyBindings;
 
     // Movement settings
     private float speed = 100f;
@@ -21,9 +25,25 @@ public class Player extends GameObject {
     private int lives = 5;
     private boolean hasKey = false;
     private List<GameObject> walls;
+    private List<GameObject> enemies;
+    private List<GameObject> keys;
+    private List<GameObject> traps;
+
+    // --- Attack settings ---
+    private float attackCooldown = 0.25f; // seconds between attacks
+    private float attackTimer = 0f;
+
+    //Trap damage
+    private float trapDamageCooldown = 0.8f; // seconds between damage ticks
+    private float trapDamageTimer = 0f;
+
+    //Enemy damage
+    private float enemyDamageCooldown = 0.8f;
+    private float enemyDamageTimer = 0f;
 
     // Facing direction used for attacks (even while standing still)
     private CharacterAnimator.Direction facing = CharacterAnimator.Direction.DOWN;
+
 
     // --- Damage flash ---
     private boolean isRed = false;
@@ -45,8 +65,24 @@ public class Player extends GameObject {
         this.animator = new CharacterAnimator(playerTexture, 0, 16, 32, 0.1f);
     }
 
+    public void setKeyBindings(KeyBindings keyBindings) {
+        this.keyBindings = keyBindings;
+    }
+
     public void setWalls(List<GameObject> walls) {
         this.walls = walls;
+    }
+
+    public void setEnemies(List<GameObject> enemies) {
+        this.enemies = enemies;
+    }
+
+    public void setKeys(List<GameObject> keys) {
+        this.keys = keys;
+    }
+
+    public void setTraps(List<GameObject> traps) {
+        this.traps = traps;
     }
 
     /**
@@ -54,7 +90,11 @@ public class Player extends GameObject {
      * (Damage to enemies is handled in GameScreen.tryAttack()).
      */
     public void attack() {
-        animator.playAttack(facing);
+        if (attackTimer <= 0f) {
+            animator.playAttack(facing);
+            tryAttack();
+            attackTimer = attackCooldown;
+        }
     }
 
     public CharacterAnimator.Direction getFacing() {
@@ -63,6 +103,9 @@ public class Player extends GameObject {
 
     @Override
     public void update(float delta) {
+        attackTimer -= delta;
+        trapDamageTimer -= delta;
+        enemyDamageTimer -= delta;
         if (isRed) {
             redTimer -= delta;
             if (redTimer <= 0f) {
@@ -71,8 +114,12 @@ public class Player extends GameObject {
             }
         }
 
+        checkKeyPickup();
+        checkTrapDamage();
+        checkEnemyContactDamage();
+
         float currentSpeed = speed;
-        if (Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT) || Gdx.input.isKeyPressed(Input.Keys.SHIFT_RIGHT)) {
+        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.SPRINT))) {
             currentSpeed *= sprintMultiplier;
         }
 
@@ -88,25 +135,25 @@ public class Player extends GameObject {
         boolean isMoving = false;
 
         // Check Input & Update Animation Direction + facing
-        if (Gdx.input.isKeyPressed(Input.Keys.LEFT) || Gdx.input.isKeyPressed(Input.Keys.A)) {
+        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.LEFT))) {
             dx -= moveAmount;
             animator.setDirection(CharacterAnimator.Direction.LEFT);
             facing = CharacterAnimator.Direction.LEFT;
             isMoving = true;
         }
-        if (Gdx.input.isKeyPressed(Input.Keys.RIGHT) || Gdx.input.isKeyPressed(Input.Keys.D)) {
+        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.RIGHT))) {
             dx += moveAmount;
             animator.setDirection(CharacterAnimator.Direction.RIGHT);
             facing = CharacterAnimator.Direction.RIGHT;
             isMoving = true;
         }
-        if (Gdx.input.isKeyPressed(Input.Keys.UP) || Gdx.input.isKeyPressed(Input.Keys.W)) {
+        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.UP))) {
             dy += moveAmount;
             animator.setDirection(CharacterAnimator.Direction.UP);
             facing = CharacterAnimator.Direction.UP;
             isMoving = true;
         }
-        if (Gdx.input.isKeyPressed(Input.Keys.DOWN) || Gdx.input.isKeyPressed(Input.Keys.S)) {
+        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.DOWN))) {
             dy -= moveAmount;
             animator.setDirection(CharacterAnimator.Direction.DOWN);
             facing = CharacterAnimator.Direction.DOWN;
@@ -123,6 +170,7 @@ public class Player extends GameObject {
             updateBounds();
             if (isCollidingWithWalls()) {
                 position.x = oldX;
+
                 updateBounds();
             }
         }
@@ -134,6 +182,131 @@ public class Player extends GameObject {
             if (isCollidingWithWalls()) {
                 position.y = oldY;
                 updateBounds();
+            }
+        }
+    }
+
+    private void checkEnemyContactDamage() {
+        if (enemies == null) return;
+        if (enemyDamageTimer > 0f) return;
+
+        Rectangle pb = getBounds();
+        for (GameObject obj : enemies) {
+            if (!(obj instanceof Enemy)) continue;
+            Rectangle eb = obj.getBounds();
+            if (eb != null && pb.overlaps(eb)) {
+                takeDamage();
+                enemyDamageTimer = enemyDamageCooldown;
+                break;
+            }
+        }
+    }
+
+    private void checkTrapDamage() {
+        if (traps == null) return;
+        if (trapDamageTimer > 0f) return;
+
+        Rectangle pb = getBounds();
+        for (GameObject obj : traps) {
+            Rectangle tb = obj.getBounds();
+            if (tb != null && pb.overlaps(tb)) {
+                takeDamage();
+                trapDamageTimer = trapDamageCooldown;
+                break; // only take 1 tick per cooldown
+            }
+        }
+    }
+
+    private void checkKeyPickup() {
+        if (keys == null) return;
+
+        Rectangle pb = getBounds();
+
+        Iterator<GameObject> it = keys.iterator();
+        while (it.hasNext()) {
+            GameObject obj = it.next();
+            if (!(obj instanceof de.tum.cit.fop.maze.entities.Key)) continue;
+
+            de.tum.cit.fop.maze.entities.Key key = (de.tum.cit.fop.maze.entities.Key) obj;
+            Rectangle kb = key.getBounds();
+
+            if (kb != null && pb.overlaps(kb) && !key.isCollected()) {
+                key.collect();        // key disappears (draw() won’t render it)
+                collectKey();  // player now has the key
+                it.remove();          // remove from list so hitbox/debug also disappears
+                break;
+            }
+        }
+    }
+
+    private void tryAttack() {
+        if (enemies == null) return;
+
+        // Use the player's sprite position (NOT the tiny 10x10 bounds)
+        float pX = getPosition().x;
+        float pY = getPosition().y;
+
+        // Your player is drawn as 16x32
+        float pW = 16f;
+        float pH = 32f;
+
+        float centerX = pX + pW / 2f;
+        float centerY = pY + pH / 2f;
+
+        // Tune these
+        float range = 22f;       // how far forward the hit reaches
+        float thickness = 24f;   // width of hit area
+        float closeRadius = 10f; // catches enemies that are basically touching you
+
+        Rectangle attackBox = new Rectangle();
+        CharacterAnimator.Direction facing = getFacing();
+
+        switch (facing) {
+            case LEFT -> attackBox.set(centerX - range - closeRadius, centerY - thickness / 2f, range + closeRadius, thickness);
+            case RIGHT -> attackBox.set(centerX, centerY - thickness / 2f, range + closeRadius, thickness);
+            case UP -> attackBox.set(centerX - thickness / 2f, centerY, thickness, range + closeRadius);
+            case DOWN -> attackBox.set(centerX - thickness / 2f, centerY - range - closeRadius, thickness, range + closeRadius);
+        }
+
+        Enemy closest = null;
+        float bestDist2 = Float.MAX_VALUE;
+
+        for (GameObject obj : enemies) {
+            if (!(obj instanceof Enemy)) continue;
+
+            Enemy e = (Enemy) obj;
+            Rectangle eb = e.getBounds();
+            if (eb == null) continue;
+
+            // If enemy overlaps attack box, it's a hit
+            if (attackBox.overlaps(eb)) {
+                float ex = eb.x + eb.width / 2f;
+                float ey = eb.y + eb.height / 2f;
+
+                float dx = ex - centerX;
+                float dy = ey - centerY;
+                float dist2 = dx * dx + dy * dy;
+
+                if (dist2 < bestDist2) {
+                    bestDist2 = dist2;
+                    closest = e;
+                }
+            }
+        }
+
+        if (closest != null) {
+            closest.takeHit();
+            closest.applyKnockbackFrom(getBounds());
+
+            if (closest.isDead()) {
+                Iterator<GameObject> it = enemies.iterator();
+                while (it.hasNext()) {
+                    GameObject obj = it.next();
+                    if (obj == closest) {
+                        it.remove();
+                        break;
+                    }
+                }
             }
         }
     }
@@ -195,3 +368,4 @@ public class Player extends GameObject {
     public void setLives(int lives) { this.lives = lives; }
     public void setHasKey(boolean hasKey) { this.hasKey = hasKey; }
 }
+

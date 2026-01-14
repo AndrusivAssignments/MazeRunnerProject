@@ -1,0 +1,38 @@
+{
+SPRINT: {
+	class: java.lang.Integer
+	value: 59
+}
+LEFT: {
+	class: java.lang.Integer
+	value: 51
+}
+DOWN: {
+	class: java.lang.Integer
+	value: 47
+}
+DOWN: {
+	class: java.lang.Integer
+	value: 60
+}
+RIGHT: {
+	class: java.lang.Integer
+	value: 32
+}
+UP: {
+	class: java.lang.Integer
+	value: 51
+}
+LEFT: {
+	class: java.lang.Integer
+	value: 29
+}
+UP: {
+	class: java.lang.Integer
+	value: 51
+}
+ATTACK: {
+	class: java.lang.Integer
+	value: 62
+}
+}

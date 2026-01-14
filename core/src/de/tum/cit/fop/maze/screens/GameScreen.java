@@ -12,8 +12,9 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import de.tum.cit.fop.maze.entities.GameObject;
 import de.tum.cit.fop.maze.entities.Player;
 import de.tum.cit.fop.maze.entities.Enemy;
-import de.tum.cit.fop.maze.entities.CharacterAnimator;
+import de.tum.cit.fop.maze.components.CharacterAnimator;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
+import de.tum.cit.fop.maze.utils.KeyBindings;
 import de.tum.cit.fop.maze.utils.MapLoader;
 
 import com.badlogic.gdx.graphics.Texture;
@@ -32,6 +33,7 @@ public class GameScreen implements Screen {
     private final MazeRunnerGame game;
     private final OrthographicCamera camera;
     private final BitmapFont font;
+    private final KeyBindings keyBindings;
 
     // HUD camera (screen-space)
     private OrthographicCamera hudCamera;
@@ -48,27 +50,13 @@ public class GameScreen implements Screen {
 
     private String mapPath;
 
-    // --- Attack settings ---
-    private float attackCooldown = 0.25f; // seconds between attacks
-    private float attackTimer = 0f;
-
     private ShapeRenderer debugRenderer = new ShapeRenderer();
 
-    //Trap damage
-    private float trapDamageCooldown = 0.8f; // seconds between damage ticks
-    private float trapDamageTimer = 0f;
 
-    private float enemyDamageCooldown = 0.8f;
-    private float enemyDamageTimer = 0f;
-
-
-
-    public GameScreen(MazeRunnerGame game, String mapPath) {
-        this(game, mapPath, null);
-    }
 
     public GameScreen(MazeRunnerGame game, String mapPath, de.tum.cit.fop.maze.game.gamedata.GameState state) {
         this.game = game;
+        this.keyBindings = game.getKeyBindings();
 
 
         // Camera setup
@@ -97,7 +85,11 @@ public class GameScreen implements Screen {
             player.setLives(state.playerLives);
             player.setHasKey(state.playerHasKey);
         }
+        player.setKeyBindings(keyBindings);
         player.setWalls(mapData.walls);
+        player.setEnemies(mapData.enemies);
+        player.setKeys(mapData.keys);
+        player.setTraps(mapData.traps);
 
         // Enemy obstacles
         List<GameObject> enemyObstacles = new ArrayList<>();
@@ -166,27 +158,14 @@ public class GameScreen implements Screen {
             return;
         }
 
-        // Update attack timer
-        attackTimer -= delta;
-        trapDamageTimer -= delta;
-        enemyDamageTimer -= delta;
-
-
-
-        // SPACE -> attack (one hit per press + cooldown)
-        if (!isPaused && (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)||Gdx.input.isKeyJustPressed(Input.Keys.J) ) && attackTimer <= 0f) {
-            if (player != null) player.attack(); // play attack animation
-            tryAttack();                         // apply damage to enemy in range
-            attackTimer = attackCooldown;
+        if (!isPaused && Gdx.input.isKeyJustPressed(keyBindings.get(KeyBindings.Action.ATTACK))) {
+            if (player != null) player.attack();
         }
 
         if (!isPaused) {
             // Update player
             if (player != null) {
                 player.update(delta);
-                checkTrapDamage();
-                checkEnemyContactDamage();
-                checkKeyPickup();
 
 
                 // ✅ Round camera position for pixel-art stability
@@ -322,141 +301,6 @@ public class GameScreen implements Screen {
 
 
     }
-
-    private void checkKeyPickup() {
-        if (player == null || mapData == null || mapData.keys == null) return;
-
-        Rectangle pb = player.getBounds();
-
-        Iterator<GameObject> it = mapData.keys.iterator();
-        while (it.hasNext()) {
-            GameObject obj = it.next();
-            if (!(obj instanceof de.tum.cit.fop.maze.entities.Key)) continue;
-
-            de.tum.cit.fop.maze.entities.Key key = (de.tum.cit.fop.maze.entities.Key) obj;
-            Rectangle kb = key.getBounds();
-
-            if (kb != null && pb.overlaps(kb) && !key.isCollected()) {
-                key.collect();        // key disappears (draw() won’t render it)
-                player.collectKey();  // player now has the key
-                it.remove();          // remove from list so hitbox/debug also disappears
-                break;
-            }
-        }
-    }
-
-
-    private void checkEnemyContactDamage() {
-        if (player == null || mapData == null || mapData.enemies == null) return;
-        if (enemyDamageTimer > 0f) return;
-
-        Rectangle pb = player.getBounds();
-        for (GameObject obj : mapData.enemies) {
-            if (!(obj instanceof Enemy)) continue;
-            Rectangle eb = obj.getBounds();
-            if (eb != null && pb.overlaps(eb)) {
-                player.takeDamage();
-                enemyDamageTimer = enemyDamageCooldown;
-                break;
-            }
-        }
-    }
-    private void checkTrapDamage() {
-        if (player == null || mapData == null || mapData.traps == null) return;
-        if (trapDamageTimer > 0f) return;
-
-        Rectangle pb = player.getBounds();
-        for (GameObject obj : mapData.traps) {
-            Rectangle tb = obj.getBounds();
-            if (tb != null && pb.overlaps(tb)) {
-                player.takeDamage();
-                trapDamageTimer = trapDamageCooldown;
-                break; // only take 1 tick per cooldown
-            }
-        }
-    }
-
-
-    /**
-     * Attack logic:
-     * - builds a small rectangle in front of the player based on facing
-     * - hits the closest enemy inside it
-     * - removes enemy when dead (3 hits) using an iterator
-     */
-    private void tryAttack() {
-        if (player == null || mapData == null || mapData.enemies == null) return;
-
-        // Use the player's sprite position (NOT the tiny 10x10 bounds)
-        float pX = player.getPosition().x;
-        float pY = player.getPosition().y;
-
-        // Your player is drawn as 16x32
-        float pW = 16f;
-        float pH = 32f;
-
-        float centerX = pX + pW / 2f;
-        float centerY = pY + pH / 2f;
-
-        // Tune these
-        float range = 22f;       // how far forward the hit reaches
-        float thickness = 24f;   // width of hit area
-        float closeRadius = 10f; // catches enemies that are basically touching you
-
-        Rectangle attackBox = new Rectangle();
-        CharacterAnimator.Direction facing = player.getFacing();
-
-        switch (facing) {
-            case LEFT -> attackBox.set(centerX - range - closeRadius, centerY - thickness / 2f, range + closeRadius, thickness);
-            case RIGHT -> attackBox.set(centerX, centerY - thickness / 2f, range + closeRadius, thickness);
-            case UP -> attackBox.set(centerX - thickness / 2f, centerY, thickness, range + closeRadius);
-            case DOWN -> attackBox.set(centerX - thickness / 2f, centerY - range - closeRadius, thickness, range + closeRadius);
-        }
-
-        Enemy closest = null;
-        float bestDist2 = Float.MAX_VALUE;
-
-        for (GameObject obj : mapData.enemies) {
-            if (!(obj instanceof Enemy)) continue;
-
-            Enemy e = (Enemy) obj;
-            Rectangle eb = e.getBounds();
-            if (eb == null) continue;
-
-            // If enemy overlaps attack box, it's a hit
-            if (attackBox.overlaps(eb)) {
-                float ex = eb.x + eb.width / 2f;
-                float ey = eb.y + eb.height / 2f;
-
-                float dx = ex - centerX;
-                float dy = ey - centerY;
-                float dist2 = dx * dx + dy * dy;
-
-                if (dist2 < bestDist2) {
-                    bestDist2 = dist2;
-                    closest = e;
-                }
-            }
-        }
-
-        if (closest != null) {
-            closest.takeHit();
-            closest.applyKnockbackFrom(player.getBounds());
-
-
-            if (closest.isDead()) {
-                Iterator<GameObject> it = mapData.enemies.iterator();
-                while (it.hasNext()) {
-                    GameObject obj = it.next();
-                    if (obj == closest) {
-                        it.remove();
-                        break;
-                    }
-                }
-            }
-        }
-    }
-
-
     @Override
     public void resize(int width, int height) {
         camera.viewportWidth = width;

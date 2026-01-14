@@ -1,9 +1,11 @@
 package de.tum.cit.fop.maze.screens;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
+import com.badlogic.gdx.InputAdapter;
+import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.GL20;
-import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
@@ -11,69 +13,80 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
-import com.badlogic.gdx.utils.viewport.Viewport;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
+import de.tum.cit.fop.maze.utils.KeyBindings;
 
 public class SettingsScreen implements Screen {
 
     private final Stage stage;
     private final MazeRunnerGame game;
+    private final KeyBindings keyBindings;
+
+    private KeyBindings.Action waitingForInput = null;
 
     public SettingsScreen(MazeRunnerGame game) {
         this.game = game;
-        var camera = new OrthographicCamera();
-        camera.zoom = 1.0f;
+        this.keyBindings = new KeyBindings();
+        stage = new Stage(new ScreenViewport());
+        rebuildUI();
+    }
 
-        Viewport viewport = new ScreenViewport(camera);
-        stage = new Stage(viewport, game.getSpriteBatch());
-
+    private void rebuildUI() {
+        stage.clear();
         Table table = new Table();
         table.setFillParent(true);
         stage.addActor(table);
 
-        Label title = new Label("Settings", game.getSkin());
-        table.add(title).padBottom(50).row();
+        table.add(new Label("Settings", game.getSkin())).padBottom(50).row();
 
-        // Keybindings explanation
-        table.add(new Label("--- Key Bindings ---", game.getSkin())).row();
-        table.add(new Label("Move Up: W / Up Arrow", game.getSkin())).row();
-        table.add(new Label("Move Down: S / Down Arrow", game.getSkin())).row();
-        table.add(new Label("Move Left: A / Left Arrow", game.getSkin())).row();
-        table.add(new Label("Move Right: D / Right Arrow", game.getSkin())).padBottom(30).row();
-        table.add(new Label("Interact: Space", game.getSkin())).row();
-        table.add(new Label("Zoom In: I", game.getSkin())).row();
-        table.add(new Label("Zoom Out: O", game.getSkin())).row();
+        for (KeyBindings.Action action : KeyBindings.Action.values()) {
+            TextButton keyButton = new TextButton(Input.Keys.toString(keyBindings.get(action)), game.getSkin());
+            keyButton.addListener(new ChangeListener() {
+                @Override
+                public void changed(ChangeEvent event, Actor actor) {
+                    waitingForInput = action;
+                    keyButton.setText("...");
+                }
+            });
+            table.add(new Label(action.name(), game.getSkin())).padRight(20);
+            table.add(keyButton).width(200).row();
+        }
 
-        table.add(new Label("Pause Game: Escape", game.getSkin())).padBottom(50).row();
-
-
-
-        // Custom Key Binding Button
-        TextButton customKeyButton = new TextButton("Custom Key Binding", game.getSkin());
-        table.add(customKeyButton).width(350).padBottom(20).row();
-        // No functionality for now as requested
-        customKeyButton.addListener(new ChangeListener() {
+        TextButton saveButton = new TextButton("Save", game.getSkin());
+        saveButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
-                Gdx.app.log("SettingsScreen", "Custom Key Binding button pressed (no functionality yet)");
+                keyBindings.save();
+                game.goToMenu();
             }
         });
+        table.add(saveButton).padTop(50).row();
 
-        // Return to Menu Button
-        TextButton menuButton = new TextButton("Return to Menu", game.getSkin());
-        table.add(menuButton).width(350).row();
-        menuButton.addListener(new ChangeListener() {
+        TextButton resetButton = new TextButton("Reset to Defaults", game.getSkin());
+        resetButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                keyBindings.setDefaults();
+                keyBindings.save();
+                rebuildUI();
+            }
+        });
+        table.add(resetButton).padTop(20).row();
+
+        TextButton backButton = new TextButton("Back", game.getSkin());
+        backButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
                 game.goToMenu();
             }
         });
+        table.add(backButton).padTop(20).row();
     }
 
     @Override
     public void render(float delta) {
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-        stage.act(Math.min(Gdx.graphics.getDeltaTime(), 1 / 30f));
+        stage.act(delta);
         stage.draw();
     }
 
@@ -84,7 +97,26 @@ public class SettingsScreen implements Screen {
 
     @Override
     public void show() {
-        Gdx.input.setInputProcessor(stage);
+        InputMultiplexer multiplexer = new InputMultiplexer();
+        multiplexer.addProcessor(stage);
+        multiplexer.addProcessor(new InputAdapter() {
+            @Override
+            public boolean keyDown(int keycode) {
+                if (waitingForInput != null) {
+                    keyBindings.set(waitingForInput, keycode);
+                    waitingForInput = null;
+                    rebuildUI();
+                    return true;
+                }
+                return false;
+            }
+        });
+        Gdx.input.setInputProcessor(multiplexer);
+    }
+
+    @Override
+    public void hide() {
+        Gdx.input.setInputProcessor(null);
     }
 
     @Override
@@ -99,8 +131,5 @@ public class SettingsScreen implements Screen {
     @Override
     public void resume() {
     }
-
-    @Override
-    public void hide() {
-    }
 }
+
