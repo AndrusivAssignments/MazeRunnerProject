@@ -119,7 +119,9 @@ public class Player extends GameObject {
      * (Damage to enemies is handled in GameScreen.tryAttack()).
      */
     public void attack() {
+        Gdx.app.log("Player", "Attempting attack. Timer: " + attackTimer);
         if (attackTimer <= 0f) {
+            Gdx.app.log("Player", "Attack triggering animation");
             animator.playAttack(facing);
             tryAttack();
             attackTimer = attackCooldown;

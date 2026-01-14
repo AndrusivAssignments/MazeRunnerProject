@@ -1,47 +1,23 @@
 {
+LEFT: {
+	class: java.lang.Integer
+	value: 29
+}
 SPRINT: {
 	class: java.lang.Integer
 	value: 59
-}
-DOWN: {
-	class: java.lang.Integer
-	value: 20
-}
-ATTACK: {
-	class: java.lang.Integer
-	value: 62
-}
-RIGHT: {
-	class: java.lang.Integer
-	value: 22
 }
 DOWN: {
 	class: java.lang.Integer
 	value: 47
 }
-RIGHT: {
-	class: java.lang.Integer
-	value: 22
-}
-UP: {
-	class: java.lang.Integer
-	value: 19
-}
-SPRINT: {
-	class: java.lang.Integer
-	value: 59
-}
-LEFT: {
-	class: java.lang.Integer
-	value: 21
-}
-LEFT: {
-	class: java.lang.Integer
-	value: 21
-}
 ATTACK: {
 	class: java.lang.Integer
-	value: 62
+	value: 38
+}
+RIGHT: {
+	class: java.lang.Integer
+	value: 32
 }
 UP: {
 	class: java.lang.Integer

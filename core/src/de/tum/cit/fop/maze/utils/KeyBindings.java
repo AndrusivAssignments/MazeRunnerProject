@@ -21,12 +21,30 @@ public class KeyBindings {
     public void load() {
         if (Gdx.files.local(PREFS_FILE).exists()) {
             Json json = new Json();
-            keymap = json.fromJson(ObjectMap.class, Gdx.files.local(PREFS_FILE));
+            try {
+                keymap = json.fromJson(ObjectMap.class, Gdx.files.local(PREFS_FILE));
+            } catch (Exception e) {
+                Gdx.app.error("KeyBindings", "Error loading keybindings, using defaults", e);
+                keymap = new ObjectMap<>();
+            }
         } else {
             keymap = new ObjectMap<>();
-            setDefaults();
-            save();
         }
+        
+        // Ensure all keys are present
+        validateAndFillDefaults();
+        save(); // Save back any corrections or defaults
+    }
+
+    private void validateAndFillDefaults() {
+        if (keymap == null) keymap = new ObjectMap<>();
+        
+        if (!keymap.containsKey(Action.UP)) keymap.put(Action.UP, Input.Keys.UP);
+        if (!keymap.containsKey(Action.DOWN)) keymap.put(Action.DOWN, Input.Keys.DOWN);
+        if (!keymap.containsKey(Action.LEFT)) keymap.put(Action.LEFT, Input.Keys.LEFT);
+        if (!keymap.containsKey(Action.RIGHT)) keymap.put(Action.RIGHT, Input.Keys.RIGHT);
+        if (!keymap.containsKey(Action.SPRINT)) keymap.put(Action.SPRINT, Input.Keys.SHIFT_LEFT);
+        if (!keymap.containsKey(Action.ATTACK)) keymap.put(Action.ATTACK, Input.Keys.SPACE);
     }
 
     public void save() {

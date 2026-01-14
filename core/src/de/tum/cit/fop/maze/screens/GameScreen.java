@@ -140,6 +140,7 @@ public class GameScreen implements Screen {
         }
 
         if (!isPaused && Gdx.input.isKeyJustPressed(keyBindings.get(KeyBindings.Action.ATTACK))) {
+            Gdx.app.log("GameScreen", "Attack key pressed");
             if (player != null) player.attack();
         }
 
