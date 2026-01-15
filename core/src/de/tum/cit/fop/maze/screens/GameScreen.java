@@ -207,11 +207,11 @@ public class GameScreen implements Screen {
                      freezeTime -= delta;
                      if (freezeTime <= 0)
                      {
-                         player.getPosition().x-=20;
+                         isFrozen = false;
+                         freezeTime=0;
+                         freezeTriggerGuard=2f;
                          trapDamageTimer=trapDamageCooldown;
-                        isFrozen = false;
-                        freezeTime=0;
-                        freezeTriggerGuard=1.5f;
+
 
                      }
                    }
@@ -226,8 +226,10 @@ public class GameScreen implements Screen {
                             }
                             player.setWalls(currentObstacles);
                                 player.update(delta);
-                                checkFreezeTraps();
-
+                                if(freezeTriggerGuard<=0)
+                                {
+                                    checkFreezeTraps();
+                                }
                             //Chessecount logic
                             Iterator<GameObject> cheese = mapData.keys.iterator();
                             while (cheese.hasNext()) {
