@@ -49,6 +49,9 @@ public class GameScreen implements Screen {
     private float freezeTime;
     private Texture clockTexture;
 
+    private float gameTimer;
+    private boolean gameActive=true;
+
     private MapLoader.MapData mapData;
     private Player player;
     private boolean isPaused = false;
@@ -73,7 +76,14 @@ public class GameScreen implements Screen {
     private float enemyDamageTimer = 0f;
 
 
-
+    public float getGameTimer()
+    {
+        return this.gameTimer;
+    }
+    public int getCheeseCount()
+    {
+        return this.cheeseCount;
+    }
     public GameScreen(MazeRunnerGame game, String mapPath) {
         this(game, mapPath, null);
     }
@@ -95,18 +105,24 @@ public class GameScreen implements Screen {
         // Load map
         if (state != null) {
             this.mapPath = state.mapPath;
+            this.gameTimer=state.elapsedTimer;
+            this.cheeseCount=state.cheeseCount;
         } else {
             this.mapPath = mapPath;
+            this.gameTimer=0f;
+            this.cheeseCount=0;
         }
         mapData = MapLoader.loadMap(this.mapPath);
 
         // Create player
         if (state == null) {
             player = new Player(mapData.entryPoint.x, mapData.entryPoint.y);
+
         } else {
             player = new Player(state.playerPositionX, state.playerPositionY);
             player.setLives(state.playerLives);
             player.setHasKey(state.playerHasKey);
+
         }
         player.setWalls(mapData.walls);
 
@@ -196,8 +212,9 @@ public class GameScreen implements Screen {
             attackTimer = attackCooldown;
         }
 
-        if (!isPaused)
+        if (!isPaused&&gameActive)
         {
+            gameTimer+=delta;
             if(freezeTriggerGuard>0)
             {
                 freezeTriggerGuard-=delta;
@@ -249,14 +266,18 @@ public class GameScreen implements Screen {
                                 for (GameObject exitObj : mapData.exits) {
                                     if (player.getBounds().overlaps(exitObj.getBounds())) {
                                         // Only win if Jerry has collected 5 cheeses
-                                        if (cheeseCount >= 5) {
+                                        if (cheeseCount >= 5)
+                                        {
+                                            gameActive=false;
                                             game.showVictory();
                                             return;
                                         }
                                     }
                                 }
                             }
-                            if (player.getLives() <= 0) {
+                            if (player.getLives() <= 0)
+                            {
+                                gameActive=false;
                                 game.showGameOver();
                                 return;
                             }
@@ -369,6 +390,16 @@ public class GameScreen implements Screen {
             float cheeseY=hudCamera.viewportHeight-20;
             font.draw(batch, "Cheese: "+cheeseCount,cheeseX,cheeseY);
         }
+        //Formatting the timer
+        int minutes =(int)(gameTimer/60);
+        int seconds=(int)(gameTimer%60);
+        String timeString=String.format("Time: %02d:%02d",minutes,seconds);
+        font.getData().setScale(1.2f);
+        font.setColor(Color.WHITE);
+        //Position it at the top right
+        float timerX=hudCamera.viewportWidth-250;
+        float timerY=hudCamera.viewportHeight-20;
+        font.draw(batch,timeString,timerX,timerY);
 
         batch.end();
 

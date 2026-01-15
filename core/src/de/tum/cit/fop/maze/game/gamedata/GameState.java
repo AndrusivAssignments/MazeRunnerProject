@@ -6,6 +6,8 @@ public class GameState {
     public float playerPositionY;
     public int playerLives;
     public boolean playerHasKey;
+    public float elapsedTimer;
+    public int cheeseCount;
 
     // Default constructor for JSON deserialization
     public GameState() {}

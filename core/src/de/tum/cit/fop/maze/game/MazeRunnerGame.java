@@ -177,6 +177,8 @@ public class MazeRunnerGame extends Game {
             state.playerPositionY = gameScreen.getPlayer().getPosition().y;
             state.playerLives = gameScreen.getPlayer().getLives();
             state.playerHasKey = gameScreen.getPlayer().hasKey();
+            state.elapsedTimer=gameScreen.getGameTimer();
+            state.cheeseCount=gameScreen.getCheeseCount();
 
             Json json = new Json();
             String gameStateJson = json.toJson(state);
