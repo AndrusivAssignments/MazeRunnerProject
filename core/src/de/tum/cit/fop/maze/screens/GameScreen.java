@@ -16,6 +16,7 @@ import de.tum.cit.fop.maze.entities.Player;
 import de.tum.cit.fop.maze.entities.Enemy;
 import de.tum.cit.fop.maze.entities.CharacterAnimator;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
+import de.tum.cit.fop.maze.game.gamedata.AchievementManager;
 import de.tum.cit.fop.maze.utils.MapLoader;
 
 import com.badlogic.gdx.graphics.Texture;
@@ -255,6 +256,7 @@ public class GameScreen implements Screen {
                                     cheeseCount++;
                                     collectedSound.play(1.0f);
                                     cheese.remove();
+
                                 }
                             }
                             checkTrapDamage();
@@ -269,6 +271,7 @@ public class GameScreen implements Screen {
                                         if (cheeseCount >= 5)
                                         {
                                             gameActive=false;
+                                            AchievementManager.getInstance().trigger("COLLECT_CHEESE");
                                             game.showVictory();
                                             return;
                                         }
@@ -278,6 +281,7 @@ public class GameScreen implements Screen {
                             if (player.getLives() <= 0)
                             {
                                 gameActive=false;
+                                AchievementManager.getInstance().trigger("FIRST_DEATH");
                                 game.showGameOver();
                                 return;
                             }
@@ -513,6 +517,7 @@ public class GameScreen implements Screen {
                 if(pb.overlaps(trap.getBounds()))
                 {
                     isFrozen=true;
+                    AchievementManager.getInstance().trigger("GET_FROZEN");
                     freezeTime=5.0f;
                     break;
                 }
@@ -528,7 +533,8 @@ public class GameScreen implements Screen {
      * - hits the closest enemy inside it
      * - removes enemy when dead (3 hits) using an iterator
      */
-    private void tryAttack() {
+    private void tryAttack()
+    {
         if (player == null || mapData == null || mapData.enemies == null) return;
 
         // Use the player's sprite position (NOT the tiny 10x10 bounds)
@@ -588,7 +594,9 @@ public class GameScreen implements Screen {
             closest.applyKnockbackFrom(player.getBounds());
 
 
-            if (closest.isDead()) {
+            if (closest.isDead())
+            {
+                AchievementManager.getInstance().trigger("KILL_ENEMY");
                 Iterator<GameObject> it = mapData.enemies.iterator();
                 while (it.hasNext()) {
                     GameObject obj = it.next();

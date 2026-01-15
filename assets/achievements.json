@@ -1,0 +1,6 @@
+[
+  { "id": "KILL_ENEMY", "title": "Exterminator", "description": "Defeated your first ghost!" },
+  { "id": "GET_FROZEN", "title": "Ice Ice Jerry", "description": "Got stuck in a freeze trap." },
+  { "id": "COLLECT_CHEESE", "title": "Cheese Lover", "description": "Collected all 5 pieces of cheese." },
+  { "id": "FIRST_DEATH", "title": "Try Again", "description": "Died for the first time." }
+]

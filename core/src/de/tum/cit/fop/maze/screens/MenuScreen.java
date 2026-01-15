@@ -51,7 +51,7 @@ public class MenuScreen implements Screen {
         Table table = new Table(); // Create a table for layout
         table.setFillParent(true);// Make the table fill the stage
         table.center();//Ensures content is centered within the table
-        table.padBottom(70);
+        table.padBottom(50);
         stage.addActor(table); // Add the table to the stage
 
         // Add a label as a title
@@ -103,6 +103,7 @@ public class MenuScreen implements Screen {
             }
         });
 
+
         loadGameButton = new TextButton("Load Game", game.getSkin());
         table.add(loadGameButton).width(225).height(60).padTop(5).row();
         loadGameButton.addListener(new ChangeListener() {
@@ -111,6 +112,14 @@ public class MenuScreen implements Screen {
                 if (!loadGameButton.isDisabled()) {
                     game.loadGame();
                 }
+            }
+        });
+        TextButton achievementButton = new TextButton("Achievements", game.getSkin());
+        table.add(achievementButton).width(245).height(60).padTop(5).row();
+        achievementButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                game.setScreen(new AchievementScreen(game));
             }
         });
 
