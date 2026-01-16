@@ -46,6 +46,7 @@ public class GameScreen implements Screen {
     private int maxLives = 5;
 
     private int cheeseCount;
+    private int score;
     private boolean isFrozen;
     private float freezeTime;
     private Texture clockTexture;
@@ -85,6 +86,9 @@ public class GameScreen implements Screen {
     {
         return this.cheeseCount;
     }
+    public int getScore() {
+        return this.score;
+    }
     public GameScreen(MazeRunnerGame game, String mapPath) {
         this(game, mapPath, null);
     }
@@ -108,10 +112,12 @@ public class GameScreen implements Screen {
             this.mapPath = state.mapPath;
             this.gameTimer=state.elapsedTimer;
             this.cheeseCount=state.cheeseCount;
+            this.score = state.score;
         } else {
             this.mapPath = mapPath;
             this.gameTimer=0f;
             this.cheeseCount=0;
+            this.score = 0;
         }
         mapData = MapLoader.loadMap(this.mapPath);
 
@@ -254,6 +260,7 @@ public class GameScreen implements Screen {
                                 GameObject item = cheese.next();
                                 if (player.getBounds().overlaps(item.getBounds())) {
                                     cheeseCount++;
+                                    score += 100;
                                     collectedSound.play(1.0f);
                                     cheese.remove();
 
@@ -404,6 +411,12 @@ public class GameScreen implements Screen {
         float timerX=hudCamera.viewportWidth-250;
         float timerY=hudCamera.viewportHeight-20;
         font.draw(batch,timeString,timerX,timerY);
+
+        // Display Score
+        String scoreString = "Score: " + score;
+        float scoreX = hudCamera.viewportWidth - 250;
+        float scoreY = hudCamera.viewportHeight - 50; // 30 pixels below timer
+        font.draw(batch, scoreString, scoreX, scoreY);
 
         batch.end();
 
