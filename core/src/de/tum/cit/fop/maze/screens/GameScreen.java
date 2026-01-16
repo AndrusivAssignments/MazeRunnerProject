@@ -297,7 +297,7 @@ public class GameScreen implements Screen {
 
                         }
                     }
-            // ✅ Round camera position for pixel-art stability
+            // Round camera position for pixel-art stability
             camera.position.set(
                     (float) Math.floor(player.getPosition().x),
                     (float) Math.floor(player.getPosition().y),
