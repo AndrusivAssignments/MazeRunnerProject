@@ -9,37 +9,33 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.Disposable;
 import de.tum.cit.fop.maze.entities.Player;
 
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
+
 public class HUD implements Disposable {
     private final OrthographicCamera camera;
     private final Texture objectsTexture;
-    private final Texture whitePixel;
     private final TextureRegion fullHeart;
     private final TextureRegion emptyHeart;
     private final TextureRegion keyIcon;
     private final BitmapFont font;
+    private final ShapeRenderer shapeRenderer;
 
     private float elapsedTime = 0f;
 
     private static final int HEART_SIZE = 24;
     private static final int KEY_SIZE = 24;
     private static final int PADDING = 10;
-    private static final int STAMINA_BAR_WIDTH = 100;
-    private static final int STAMINA_BAR_HEIGHT = 10;
 
     public HUD(float viewportWidth, float viewportHeight, BitmapFont font) {
         this.camera = new OrthographicCamera();
         this.camera.setToOrtho(false, viewportWidth, viewportHeight);
         this.font = font;
+        this.shapeRenderer = new ShapeRenderer();
 
         objectsTexture = new Texture(Gdx.files.internal("textures/objects.png"));
         objectsTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-
-        // Create a 1x1 white pixel texture for the stamina bar
-        com.badlogic.gdx.graphics.Pixmap pixmap = new com.badlogic.gdx.graphics.Pixmap(1, 1, com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888);
-        pixmap.setColor(com.badlogic.gdx.graphics.Color.WHITE);
-        pixmap.fill();
-        whitePixel = new Texture(pixmap);
-        pixmap.dispose();
 
         TextureRegion[][] tiles = TextureRegion.split(objectsTexture, 16, 16);
 
@@ -57,61 +53,72 @@ public class HUD implements Disposable {
     }
 
     /**
-     * Renders floating status bars (Health, Stamina) above the player in WORLD coordinates.
-     * Must be called within the main game world SpriteBatch (between begin/end).
-     */
-    public void renderStatusBars(SpriteBatch batch, Player player) {
-        if (player == null) return;
-
-        float playerX = player.getPosition().x;
-        float playerY = player.getPosition().y;
-        float playerWidth = 16f; // Assuming 16 world units width
-        float playerHeight = 32f; // Assuming 32 world units height
-
-        float barWidth = 24f;
-        float barHeight = 3f;
-        float padding = 1f;
-        float startY = playerY + playerHeight + 2f; // Just above player
-
-        // --- Stamina Bar (Bottom) ---
-        float staminaPercentage = player.getCurrentStamina() / player.getMaxStamina();
-        
-        // Background
-        batch.setColor(0.2f, 0.2f, 0.2f, 1f);
-        batch.draw(whitePixel, playerX + (playerWidth - barWidth) / 2f, startY, barWidth, barHeight);
-        
-        // Foreground (Yellow)
-        batch.setColor(1f, 1f, 0f, 1f);
-        batch.draw(whitePixel, playerX + (playerWidth - barWidth) / 2f, startY, barWidth * staminaPercentage, barHeight);
-
-        // --- Health Bar (Top) ---
-        float healthPercentage = Math.max(0, (float) player.getLives() / 5f); // Assuming max lives is 5
-        float healthY = startY + barHeight + padding;
-
-        // Background
-        batch.setColor(0.2f, 0.2f, 0.2f, 1f);
-        batch.draw(whitePixel, playerX + (playerWidth - barWidth) / 2f, healthY, barWidth, barHeight);
-
-        // Foreground (Red)
-        batch.setColor(1f, 0f, 0f, 1f);
-        batch.draw(whitePixel, playerX + (playerWidth - barWidth) / 2f, healthY, barWidth * healthPercentage, barHeight);
-
-        // Reset color
-        batch.setColor(1f, 1f, 1f, 1f);
-    }
-
-    /**
      * Renders fixed UI elements (Timer, Keys) in SCREEN coordinates.
      */
-    public void renderUI(SpriteBatch batch, Player player, float delta, boolean isPaused) {
+    public void renderUI(SpriteBatch batch, Player player, float delta, boolean isPaused, int score) {
         if (player == null) return;
 
         if (!isPaused) {
             elapsedTime += delta;
         }
 
+        float barHeight = 70f;
+        float barWidth = camera.viewportWidth / 2f;
+
+        // --- Draw Translucent Top Bar Background ---
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        
+        shapeRenderer.setProjectionMatrix(camera.combined);
+        
+        // Background Fill
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        shapeRenderer.rect(
+            0, camera.viewportHeight - barHeight, 
+            barWidth, barHeight,
+            new Color(0f, 0f, 0.5f, 0f),  // Bottom Left
+            new Color(0f, 0f, 0.5f, 0f),  // Bottom Right
+            new Color(0f, 0f, 0.5f, 0.8f), // Top Right
+            new Color(0f, 0f, 0.5f, 0.8f)  // Top Left
+        );
+        shapeRenderer.end();
+        
+        // White Frame
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
+        shapeRenderer.setColor(Color.WHITE);
+        shapeRenderer.rect(0, camera.viewportHeight - barHeight, barWidth, barHeight);
+        shapeRenderer.end();
+        
+        Gdx.gl.glDisable(GL20.GL_BLEND);
+
+
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
+
+        // Scale Font Down
+        float originalScaleX = font.getData().scaleX;
+        float originalScaleY = font.getData().scaleY;
+        font.getData().setScale(0.5f);
+
+        // Stats Text (Vertical)
+        float startX = 20;
+        float startY = camera.viewportHeight - 15;
+        float gap = 18;
+        
+        // HP
+        int hp = player.getLives() * 20;
+        font.draw(batch, "HP: " + hp + "/100", startX, startY);
+        
+        // Stamina
+        int stamina = (int) ((player.getCurrentStamina() / player.getMaxStamina()) * 100);
+        font.draw(batch, "Stamina: " + stamina + "/100", startX, startY - gap);
+        
+        // Points
+        font.draw(batch, "Points: " + score, startX, startY - gap * 2);
+
+        // Reset Font Scale
+        font.getData().setScale(originalScaleX, originalScaleY);
+
 
         // 2. Draw Timer (Top Right)
         int minutes = (int) (elapsedTime / 60);
@@ -136,7 +143,7 @@ public class HUD implements Disposable {
     @Override
     public void dispose() {
         objectsTexture.dispose();
-        whitePixel.dispose();
+        shapeRenderer.dispose();
         // Font is owned by GameScreen/Skin, so we don't dispose it here if passed in.
     }
     

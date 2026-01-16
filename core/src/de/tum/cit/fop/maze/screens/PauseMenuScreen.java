@@ -30,7 +30,7 @@ public class PauseMenuScreen extends BaseScreen {
             }
         });
 
-        TextButton levelSelectButton = new TextButton("Select Level", game.getSkin());
+        TextButton levelSelectButton = new TextButton("Select Day", game.getSkin());
         table.add(levelSelectButton).width(250).height(50).padBottom(20).row();
         levelSelectButton.addListener(new ChangeListener() {
             @Override

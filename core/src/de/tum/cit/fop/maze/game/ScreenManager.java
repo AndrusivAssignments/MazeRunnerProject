@@ -35,8 +35,12 @@ public class ScreenManager {
         setScreen(new EndlessSurvivalScreen(game));
     }
 
-    public void showVictoryScreen(String mapPath) {
-        setScreen(new VictoryScreen(game, mapPath));
+    public void showDebugScreen() {
+        setScreen(new DebugScreen(game));
+    }
+
+    public void showVictoryScreen(String mapPath, int score, float timeTaken) {
+        setScreen(new VictoryScreen(game, mapPath, score, timeTaken));
     }
 
     public void showGameOverScreen(String mapPath) {

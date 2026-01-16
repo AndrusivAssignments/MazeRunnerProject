@@ -10,27 +10,33 @@ import de.tum.cit.fop.maze.game.MazeRunnerGame;
 
 public class VictoryScreen extends BaseScreen {
     private String nextMapPath;
+    private int score;
+    private float timeTaken;
+    private com.badlogic.gdx.scenes.scene2d.ui.Table statsTable;
 
-    public VictoryScreen(MazeRunnerGame game, String currentMapPath) {
-        super(game); // This calls createUI(), but nextMapPath is null here!
+    public VictoryScreen(MazeRunnerGame game, String currentMapPath, int score, float timeTaken) {
+        super(game);
+        this.score = score;
+        this.timeTaken = timeTaken;
+
         if (backgroundTexture != null) backgroundTexture.dispose();
         backgroundTexture = new Texture(Gdx.files.internal("textures/victory.jpg"));
-        
+
         // Calculate next level using FileHandle for safety
         if (currentMapPath != null) {
             try {
                 com.badlogic.gdx.files.FileHandle currentFile = Gdx.files.internal(currentMapPath);
                 String filename = currentFile.name();
-                
+
                 if (filename.startsWith("level-") && filename.endsWith(".properties")) {
                     String numberPart = filename.substring(6, filename.indexOf(".properties"));
                     int currentLevel = Integer.parseInt(numberPart);
                     int nextLevel = currentLevel + 1;
                     String nextFilename = "level-" + nextLevel + ".properties";
-                    
+
                     // Check in the same directory as the current map
                     com.badlogic.gdx.files.FileHandle nextFile = currentFile.parent().child(nextFilename);
-                    
+
                     if (nextFile.exists()) {
                         nextMapPath = nextFile.path();
                         Gdx.app.log("VictoryScreen", "Next level found: " + nextMapPath);
@@ -47,24 +53,42 @@ public class VictoryScreen extends BaseScreen {
                 Gdx.app.error("VictoryScreen", "Error calculating next level path", e);
             }
         }
-        
-        // Rebuild UI now that nextMapPath is calculated
+
+        // Rebuild UI now that nextMapPath and score are available
         table.clear();
         createUI();
     }
 
     @Override
     protected void createUI() {
-        Label title = new Label("VICTORY!", game.getSkin());
-        title.setFontScale(2.0f);
-        table.add(title).padBottom(50).row();
+        // Main container (already 'table' from BaseScreen)
+        table.pad(50);
 
-        Label message = new Label("You escaped the maze!", game.getSkin());
-        table.add(message).padBottom(30).row();
-        
+        // --- Left Side: Stats Block ---
+        statsTable = new com.badlogic.gdx.scenes.scene2d.ui.Table();
+        statsTable.pad(40);
+
+
+        Label message = new Label("You found the Way!", game.getSkin());
+        statsTable.add(message).padBottom(20).row();
+
+        Label enemiesLabel = new Label("Enemies Killed: " + game.getScoreManager().getEnemiesKilled(), game.getSkin());
+        statsTable.add(enemiesLabel).padBottom(10).row();
+
+        int minutes = (int) (timeTaken / 60);
+        int seconds = (int) (timeTaken % 60);
+        Label timeLabel = new Label(String.format("Time: %02d:%02d", minutes, seconds), game.getSkin());
+        statsTable.add(timeLabel).padBottom(10).row();
+
+        Label scoreLabel = new Label("Total Score: " + score, game.getSkin());
+        statsTable.add(scoreLabel).row();
+
+        // --- Right Side: Buttons ---
+        com.badlogic.gdx.scenes.scene2d.ui.Table buttonsTable = new com.badlogic.gdx.scenes.scene2d.ui.Table();
+
         if (nextMapPath != null) {
             TextButton nextLevelButton = new TextButton("Next Day", game.getSkin());
-            table.add(nextLevelButton).width(300).padBottom(20).row();
+            buttonsTable.add(nextLevelButton).width(250).padBottom(20).row();
             nextLevelButton.addListener(new ChangeListener() {
                 @Override
                 public void changed(ChangeEvent event, Actor actor) {
@@ -74,7 +98,7 @@ public class VictoryScreen extends BaseScreen {
         }
 
         TextButton selectLevelButton = new TextButton("Select Level", game.getSkin());
-        table.add(selectLevelButton).width(300).padBottom(20).row();
+        buttonsTable.add(selectLevelButton).width(250).padBottom(20).row();
         selectLevelButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
@@ -83,12 +107,16 @@ public class VictoryScreen extends BaseScreen {
         });
 
         TextButton menuButton = new TextButton("Main Menu", game.getSkin());
-        table.add(menuButton).width(300).row();
+        buttonsTable.add(menuButton).width(250).row();
         menuButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
                 game.goToMenu();
             }
         });
+
+        // Add both blocks to the main table
+        table.add(statsTable).width(500).height(400).padRight(50);
+        table.add(buttonsTable).top().padTop(50);
     }
 }

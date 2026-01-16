@@ -23,6 +23,7 @@ public class MazeRunnerGame extends Game {
     private KeyBindings keyBindings;
     private Screen previousScreen;
     private AchievementManager achievementManager;
+    private ScoreManager scoreManager;
 
     private SpriteBatch spriteBatch;
     private Skin skin;
@@ -43,7 +44,8 @@ public class MazeRunnerGame extends Game {
         keyBindings = new KeyBindings();
         screenManager = new ScreenManager(this);
         achievementManager = new AchievementManager();
-
+        scoreManager = new ScoreManager();
+        //music/Menu_Dusk_in_Mondstadt_spotdown.org.mp3
         backgroundMusic = Gdx.audio.newMusic(Gdx.files.internal("music/Menu_Dusk_in_Mondstadt_spotdown.org.mp3"));
         backgroundMusic.setLooping(true);
         if (isMusicEnabled()) {
@@ -52,6 +54,10 @@ public class MazeRunnerGame extends Game {
 
         // screenManager.showMenuScreen();
         setScreen(new EntryScreen(this));
+    }
+
+    public ScoreManager getScoreManager() {
+        return scoreManager;
     }
 
     public boolean isMusicEnabled() {
@@ -107,6 +113,10 @@ public class MazeRunnerGame extends Game {
         screenManager.showEndlessSurvivalScreen();
     }
 
+    public void goToDebug() {
+        screenManager.showDebugScreen();
+    }
+
     public void goToGame() {
         screenManager.showLevelScreen();
     }
@@ -159,6 +169,8 @@ public class MazeRunnerGame extends Game {
             state.playerPositionY = gameScreen.getPlayer().getPosition().y;
             state.playerLives = gameScreen.getPlayer().getLives();
             state.playerHasKey = gameScreen.getPlayer().hasKey();
+            state.enemiesKilled = scoreManager.getEnemiesKilled();
+            state.keysCollected = scoreManager.getKeysCollected();
 
             Json json = new Json();
             String gameStateJson = json.toJson(state);
@@ -210,8 +222,8 @@ public class MazeRunnerGame extends Game {
         }
     }
 
-    public void showVictory(String mapPath) {
-        screenManager.showVictoryScreen(mapPath);
+    public void showVictory(String mapPath, int score, float timeTaken) {
+        screenManager.showVictoryScreen(mapPath, score, timeTaken);
     }
 
     public void showGameOver(String mapPath) {

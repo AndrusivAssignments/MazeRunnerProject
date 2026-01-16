@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import de.tum.cit.fop.maze.components.CharacterAnimator;
+import de.tum.cit.fop.maze.components.DamageVisualEffect;
 import de.tum.cit.fop.maze.utils.KeyBindings;
 
 import java.util.Iterator;
@@ -65,10 +66,8 @@ public class Player extends GameObject {
     private boolean hasRunOutOfStamina = false;
 
 
-    // --- Damage flash ---
-    private boolean isRed = false;
-    private float redTimer = 0f;
-    private static final float RED_DURATION = 0.25f;
+    // --- Damage visual effect ---
+    private DamageVisualEffect damageEffect;
 
 
     public Player(float x, float y) {
@@ -83,6 +82,7 @@ public class Player extends GameObject {
 
         // startRow = 0 because the player is at the top of the image
         this.animator = new CharacterAnimator(playerTexture, 0, 16, 32, 0.1f);
+        this.damageEffect = new DamageVisualEffect(0.25f);
     }
 
     public void setKeyBindings(KeyBindings keyBindings) {
@@ -140,13 +140,8 @@ public class Player extends GameObject {
         attackTimer -= delta;
         trapDamageTimer -= delta;
         enemyDamageTimer -= delta;
-        if (isRed) {
-            redTimer -= delta;
-            if (redTimer <= 0f) {
-                isRed = false;
-                redTimer = 0f;
-            }
-        }
+        
+        damageEffect.update(delta);
 
         checkKeyPickup();
         checkTrapDamage();
@@ -304,6 +299,9 @@ public class Player extends GameObject {
             if (kb != null && pb.overlaps(kb) && !key.isCollected()) {
                 key.collect();        // key disappears (draw() won’t render it)
                 collectKey();  // player now has the key
+                if (game != null) {
+                    game.getScoreManager().keyCollected();
+                }
                 it.remove();          // remove from list so hitbox/debug also disappears
                 break;
             }
@@ -368,10 +366,16 @@ public class Player extends GameObject {
         if (closest != null) {
             closest.takeHit();
             closest.applyKnockbackFrom(getBounds());
+            
+            // Show damage text
+            if (game != null && game.getScreen() instanceof de.tum.cit.fop.maze.screens.GameScreen) {
+                ((de.tum.cit.fop.maze.screens.GameScreen) game.getScreen()).spawnDamageText(closest.getPosition().x, closest.getPosition().y, 1);
+            }
 
             if (closest.isDead()) {
                 if (game != null) {
                     game.getAchievementManager().notifyEvent(de.tum.cit.fop.maze.game.achievements.AchievementManager.EventType.ENEMY_DEFEATED, null);
+                    game.getScoreManager().enemyKilled();
                 }
                 Iterator<GameObject> it = enemies.iterator();
                 while (it.hasNext()) {
@@ -418,7 +422,7 @@ public class Player extends GameObject {
         // Copy it, because batch.getColor() returns a reference
         old = new com.badlogic.gdx.graphics.Color(old);
 
-        if (isRed) {
+        if (damageEffect.isActive()) {
             batch.setColor(1f, 0f, 0f, 1f);
         }
 
@@ -438,8 +442,7 @@ public class Player extends GameObject {
 
     public void takeDamage() {
         if (lives > 0) lives--;
-        isRed = true;
-        redTimer = RED_DURATION;
+        damageEffect.trigger();
     }
 
     public void collectKey() { hasKey = true; }

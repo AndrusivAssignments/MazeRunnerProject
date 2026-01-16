@@ -25,6 +25,9 @@ import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
 
+import de.tum.cit.fop.maze.components.DamageVisualEffect;
+import de.tum.cit.fop.maze.components.FloatingText; // Import FloatingText
+
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -46,6 +49,8 @@ public class GameScreen implements Screen {
     private String mapPath;
 
     private ShapeRenderer debugRenderer = new ShapeRenderer();
+    
+    private List<FloatingText> floatingTexts = new ArrayList<>();
 
 
 
@@ -113,6 +118,14 @@ public class GameScreen implements Screen {
         }
 
         hud = new HUD(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), font);
+        
+        // Initialize score
+        if (state == null) {
+            game.getScoreManager().reset();
+        } else {
+            game.getScoreManager().setEnemiesKilled(state.enemiesKilled);
+            game.getScoreManager().setKeysCollected(state.keysCollected);
+        }
     }
 
     public Player getPlayer() {
@@ -155,6 +168,7 @@ public class GameScreen implements Screen {
 
                 if (player.getLives() <= 0) {
                     game.showGameOver(mapPath);
+                    return;
                 }
                 if (player.isFinished()) {
                     int currentEnemies = mapData.enemies.size();
@@ -176,7 +190,9 @@ public class GameScreen implements Screen {
                     );
                     
                     Gdx.app.log("GameScreen", "Player finished level. Calling showVictory with mapPath: " + mapPath);
-                    game.showVictory(mapPath);
+                    int score = game.getScoreManager().calculateFinalScore(hud.getElapsedTime());
+                    game.showVictory(mapPath, score, hud.getElapsedTime());
+                    return;
                 }
 
 
@@ -217,6 +233,15 @@ public class GameScreen implements Screen {
                     trap.update(delta);
                 }
             }
+            
+            // Update floating texts
+            Iterator<FloatingText> it = floatingTexts.iterator();
+            while (it.hasNext()) {
+                FloatingText text = it.next();
+                if (text.update(delta)) {
+                    it.remove();
+                }
+            }
         }
 
         camera.update();
@@ -240,16 +265,25 @@ public class GameScreen implements Screen {
         }
         if (player != null) {
             player.draw(batch);
-            // Render floating status bars (Health, Stamina) above player
-            hud.renderStatusBars(batch, player);
         }
+        
+        // Draw floating texts
+        // Use a smaller font scale for damage text if needed
+        float oldScaleX = font.getData().scaleX;
+        float oldScaleY = font.getData().scaleY;
+        font.getData().setScale(0.5f);
+        for (FloatingText text : floatingTexts) {
+            text.draw(batch, font);
+        }
+        font.getData().setScale(oldScaleX, oldScaleY);
 
         batch.setColor(1f, 1f, 1f, 1f);
 
         batch.end();
 
         // --- Draw HUD ---
-        hud.renderUI(batch, player, delta, isPaused);
+        int baseScore = (int) game.getScoreManager().getBaseScore();
+        hud.renderUI(batch, player, delta, isPaused, baseScore);
 
         // --- DEBUG: draw hitboxes for EVERYTHING ---
         debugRenderer.setProjectionMatrix(camera.combined);
@@ -295,6 +329,11 @@ public class GameScreen implements Screen {
         debugRenderer.end();
 
     }
+    public void spawnDamageText(float x, float y, int damage) {
+        // Offset y slightly to appear above enemy
+        floatingTexts.add(new FloatingText(x, y + 16, "-" + damage + " HP", 1.0f, 20f));
+    }
+
     @Override
     public void resize(int width, int height) {
         camera.viewportWidth = width;

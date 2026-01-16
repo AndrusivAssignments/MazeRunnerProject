@@ -81,6 +81,15 @@ public class MenuScreen extends BaseScreen {
         noSaveLabel.setVisible(false);
         table.add(noSaveLabel).padTop(10).row();
 
+        TextButton debugButton = new TextButton("Debug Screens", game.getSkin());
+        table.add(debugButton).width(300).padTop(20).row();
+        debugButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                game.goToDebug();
+            }
+        });
+
         TextButton exitButton = new TextButton("Exit", game.getSkin());
         table.add(exitButton).width(300).padTop(20);
         exitButton.addListener(new ChangeListener() {
