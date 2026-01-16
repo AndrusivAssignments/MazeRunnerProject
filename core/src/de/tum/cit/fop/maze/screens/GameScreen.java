@@ -46,6 +46,7 @@ public class GameScreen implements Screen {
     private int maxLives = 5;
 
     private int cheeseCount;
+    private int score;
     private boolean isFrozen;
     private float freezeTime;
     private Texture clockTexture;
@@ -85,6 +86,9 @@ public class GameScreen implements Screen {
     {
         return this.cheeseCount;
     }
+    public int getScore() {
+        return this.score;
+    }
     public GameScreen(MazeRunnerGame game, String mapPath) {
         this(game, mapPath, null);
     }
@@ -108,10 +112,12 @@ public class GameScreen implements Screen {
             this.mapPath = state.mapPath;
             this.gameTimer=state.elapsedTimer;
             this.cheeseCount=state.cheeseCount;
+            this.score = state.score;
         } else {
             this.mapPath = mapPath;
             this.gameTimer=0f;
             this.cheeseCount=0;
+            this.score = 0;
         }
         mapData = MapLoader.loadMap(this.mapPath);
 
@@ -248,18 +254,6 @@ public class GameScreen implements Screen {
                                 {
                                     checkFreezeTraps();
                                 }
-                            //Chessecount logic
-                            Iterator<GameObject> cheese = mapData.keys.iterator();
-                            while (cheese.hasNext()) {
-                                GameObject item = cheese.next();
-                                if (player.getBounds().overlaps(item.getBounds())) {
-                                    cheeseCount++;
-                                    AchievementManager.getInstance().trigger("COLLECT_CHEESE", 1);
-                                    collectedSound.play(1.0f);
-                                    cheese.remove();
-
-                                }
-                            }
                             checkTrapDamage();
                             checkEnemyContactDamage();
                             checkKeyPickup();
@@ -272,6 +266,7 @@ public class GameScreen implements Screen {
                                         if (cheeseCount >= 5)
                                         {
                                             gameActive=false;
+                                            AchievementManager.getInstance().trigger("COLLECT_CHEESE", 1);
                                             game.showVictory();
                                             return;
                                         }
@@ -281,7 +276,7 @@ public class GameScreen implements Screen {
                             if (player.getLives() <= 0)
                             {
                                 gameActive=false;
-                                AchievementManager.getInstance().trigger("FIRST_DEATH",1);
+                                AchievementManager.getInstance().trigger("FIRST_DEATH", 1);
                                 game.showGameOver();
                                 return;
                             }
@@ -405,6 +400,12 @@ public class GameScreen implements Screen {
         float timerY=hudCamera.viewportHeight-20;
         font.draw(batch,timeString,timerX,timerY);
 
+        // Display Score
+        String scoreString = "Score: " + score;
+        float scoreX = hudCamera.viewportWidth - 250;
+        float scoreY = hudCamera.viewportHeight - 50; // 30 pixels below timer
+        font.draw(batch, scoreString, scoreX, scoreY);
+
         batch.end();
 
 
@@ -471,6 +472,9 @@ public class GameScreen implements Screen {
             if (kb != null && pb.overlaps(kb) && !key.isCollected()) {
                 key.collect();        // key disappears (draw() won’t render it)
                 player.collectKey();  // player now has the key
+                cheeseCount++;
+                score += 100;
+                collectedSound.play(1.0f);
                 it.remove();// remove from list so hitbox/debug also disappears
                 break;
             }
@@ -517,7 +521,7 @@ public class GameScreen implements Screen {
                 if(pb.overlaps(trap.getBounds()))
                 {
                     isFrozen=true;
-                    AchievementManager.getInstance().trigger("GET_FROZEN",1);
+                    AchievementManager.getInstance().trigger("GET_FROZEN", 1);
                     freezeTime=5.0f;
                     break;
                 }
@@ -596,7 +600,7 @@ public class GameScreen implements Screen {
 
             if (closest.isDead())
             {
-                AchievementManager.getInstance().trigger("KILL_ENEMY",1);
+                AchievementManager.getInstance().trigger("KILL_ENEMY", 1);
                 Iterator<GameObject> it = mapData.enemies.iterator();
                 while (it.hasNext()) {
                     GameObject obj = it.next();
