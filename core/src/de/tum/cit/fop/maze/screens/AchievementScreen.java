@@ -29,7 +29,6 @@ public class AchievementScreen implements Screen
     {
         this.game = game;
         this.stage = new Stage(new ScreenViewport());
-
         // Load the same background as your menu for consistency
         this.backgroundTexture = new Texture(Gdx.files.internal("textures/story-screen.png"));
 
@@ -47,28 +46,31 @@ public class AchievementScreen implements Screen
         Table listTable = new Table();
         listTable.top().left();
 
-        // Loop through achievements from your Manager
-        for (AchievementManager.Achievement ach : AchievementManager.getInstance().getAchievements()) {
-            String statusText = ach.unlocked ? "[ UNLOCKED ] " : "[  LOCKED  ] ";
+        int completedCount = 0;
+        Array<AchievementManager.Achievement> allAch = AchievementManager.getInstance().getAchievements();
 
+        for (AchievementManager.Achievement a : allAch)
+        {
+            if (a.unlocked) completedCount++;
+            String statusText = a.unlocked ? "[ COMPLETED ]" : "[" + a.currentCount+ " / " + a.targetCount + " ] ";
             // Create a container for each achievement row
             Table row = new Table();
 
-            Label title = new Label(statusText + ach.title, game.getSkin());
-            Label desc = new Label(ach.description, game.getSkin());
+            Label title = new Label(statusText + a.title, game.getSkin());
+            Label desc = new Label(a.description, game.getSkin());
             desc.setFontScale(0.8f);
-
-            if (ach.unlocked) {
+            if (a.unlocked)
+            {
                 title.setColor(Color.GOLD);
                 desc.setColor(Color.WHITE);
-            } else {
+            } else
+            {
                 title.setColor(Color.GRAY);
                 desc.setColor(Color.DARK_GRAY);
             }
 
             row.add(title).left().row();
             row.add(desc).left().padLeft(20).padBottom(15);
-
             listTable.add(row).left().expandX().fillX().row();
         }
 
@@ -76,6 +78,11 @@ public class AchievementScreen implements Screen
         ScrollPane scrollPane = new ScrollPane(listTable, game.getSkin());
         scrollPane.setFadeScrollBars(false);
         rootTable.add(scrollPane).expand().fill().pad(20).row();
+        //Score
+        Label progressLabel = new Label("Total Completed: " + completedCount + " / " + allAch.size, game.getSkin());
+        progressLabel.setColor(Color.CYAN);
+        rootTable.add(progressLabel).padBottom(10).row();
+
 
         // Back Button
         TextButton backButton = new TextButton("Back to Menu", game.getSkin());
@@ -85,18 +92,8 @@ public class AchievementScreen implements Screen
                 game.goToMenu();
             }
         });
-        int unlockedCount = 0;
-        Array<AchievementManager.Achievement> allAch = AchievementManager.getInstance().getAchievements();
 
-        for (AchievementManager.Achievement a : allAch) {
-            if (a.unlocked) unlockedCount++;
-        }
-
-        Label progressLabel = new Label("Progress: " + unlockedCount + " / " + allAch.size, game.getSkin());
-        progressLabel.setColor(Color.CYAN);
-        rootTable.add(progressLabel).padBottom(10).row();
-        rootTable.add(backButton).width(250).height(50).padBottom(20);
-
+        rootTable.add(backButton).width(350).height(50).padBottom(20);
     }
 
     @Override

@@ -11,6 +11,8 @@ public class AchievementManager
         public String title;
         public String description;
         public boolean unlocked=false;
+        public int currentCount;
+        public int targetCount;
     }
     public static AchievementManager instance;
     private Array<Achievement> achievements;
@@ -28,8 +30,15 @@ public class AchievementManager
         //Load saved progress
         for (Achievement a:achievements)
         {
-            a.unlocked=prefs.getBoolean(a.id,false);
+            a.currentCount = prefs.getInteger(a.id + "_count", 0);
+            if (a.currentCount < a.targetCount) {
+                a.unlocked = false;
+                prefs.putBoolean(a.id, false);
+            } else {
+                a.unlocked = prefs.getBoolean(a.id, false);
+            }
         }
+        prefs.flush();
     }
     public static AchievementManager getInstance()
     {
@@ -40,16 +49,22 @@ public class AchievementManager
         return  instance;
     }
     //Listener method called by the game events
-    public void trigger(String id)
+    public void trigger(String id, int amount)
     {
         for (Achievement a: achievements)
         {
+
             if(a.id.equals(id)&&!a.unlocked)
             {
-                a.unlocked=true;
-                prefs.putBoolean(a.id,true);
+                a.currentCount+=amount;
+                prefs.putInteger(a.id+ "_count",a.currentCount);
+                if(a.currentCount>=a.targetCount)
+                {
+                    a.unlocked=true;
+                    prefs.putBoolean(a.id,true);
+                    showNotification(a);
+                }
                 prefs.flush();
-                showNotification(a);
             }
         }
     }
