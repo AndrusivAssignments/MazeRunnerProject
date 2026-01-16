@@ -23,7 +23,7 @@ public class MenuScreen extends BaseScreen {
 
     @Override
     protected void createUI() {
-        Label title = new Label("Maze Runner", game.getSkin());
+        Label title = new Label("WAY HOME", game.getSkin());
         table.add(title).padBottom(80).row();
 
         TextButton newGameButton = new TextButton("New Game", game.getSkin());
@@ -36,6 +36,15 @@ public class MenuScreen extends BaseScreen {
                 prefs.flush();
                 Gdx.app.log("Game", "Previous save file deleted.");
                 game.goToLevelScreen();
+            }
+        });
+
+        TextButton endlessSurvivalButton = new TextButton("Endless Survival", game.getSkin());
+        table.add(endlessSurvivalButton).width(300).padTop(20).row();
+        endlessSurvivalButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                game.goToEndlessSurvival();
             }
         });
 

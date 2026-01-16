@@ -44,13 +44,14 @@ public class MazeRunnerGame extends Game {
         screenManager = new ScreenManager(this);
         achievementManager = new AchievementManager();
 
-        backgroundMusic = Gdx.audio.newMusic(Gdx.files.internal("music/background.mp3"));
+        backgroundMusic = Gdx.audio.newMusic(Gdx.files.internal("music/Menu_Dusk_in_Mondstadt_spotdown.org.mp3"));
         backgroundMusic.setLooping(true);
         if (isMusicEnabled()) {
             backgroundMusic.play();
         }
 
-        screenManager.showMenuScreen();
+        // screenManager.showMenuScreen();
+        setScreen(new EntryScreen(this));
     }
 
     public boolean isMusicEnabled() {
@@ -100,6 +101,10 @@ public class MazeRunnerGame extends Game {
 
     public void goToSettings() {
         screenManager.showSettingsScreen();
+    }
+
+    public void goToEndlessSurvival() {
+        screenManager.showEndlessSurvivalScreen();
     }
 
     public void goToGame() {

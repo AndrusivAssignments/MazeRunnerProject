@@ -56,7 +56,54 @@ public class HUD implements Disposable {
         camera.update();
     }
 
-    public void render(SpriteBatch batch, Player player, float delta, boolean isPaused) {
+    /**
+     * Renders floating status bars (Health, Stamina) above the player in WORLD coordinates.
+     * Must be called within the main game world SpriteBatch (between begin/end).
+     */
+    public void renderStatusBars(SpriteBatch batch, Player player) {
+        if (player == null) return;
+
+        float playerX = player.getPosition().x;
+        float playerY = player.getPosition().y;
+        float playerWidth = 16f; // Assuming 16 world units width
+        float playerHeight = 32f; // Assuming 32 world units height
+
+        float barWidth = 24f;
+        float barHeight = 3f;
+        float padding = 1f;
+        float startY = playerY + playerHeight + 2f; // Just above player
+
+        // --- Stamina Bar (Bottom) ---
+        float staminaPercentage = player.getCurrentStamina() / player.getMaxStamina();
+        
+        // Background
+        batch.setColor(0.2f, 0.2f, 0.2f, 1f);
+        batch.draw(whitePixel, playerX + (playerWidth - barWidth) / 2f, startY, barWidth, barHeight);
+        
+        // Foreground (Yellow)
+        batch.setColor(1f, 1f, 0f, 1f);
+        batch.draw(whitePixel, playerX + (playerWidth - barWidth) / 2f, startY, barWidth * staminaPercentage, barHeight);
+
+        // --- Health Bar (Top) ---
+        float healthPercentage = Math.max(0, (float) player.getLives() / 5f); // Assuming max lives is 5
+        float healthY = startY + barHeight + padding;
+
+        // Background
+        batch.setColor(0.2f, 0.2f, 0.2f, 1f);
+        batch.draw(whitePixel, playerX + (playerWidth - barWidth) / 2f, healthY, barWidth, barHeight);
+
+        // Foreground (Red)
+        batch.setColor(1f, 0f, 0f, 1f);
+        batch.draw(whitePixel, playerX + (playerWidth - barWidth) / 2f, healthY, barWidth * healthPercentage, barHeight);
+
+        // Reset color
+        batch.setColor(1f, 1f, 1f, 1f);
+    }
+
+    /**
+     * Renders fixed UI elements (Timer, Keys) in SCREEN coordinates.
+     */
+    public void renderUI(SpriteBatch batch, Player player, float delta, boolean isPaused) {
         if (player == null) return;
 
         if (!isPaused) {
@@ -65,34 +112,6 @@ public class HUD implements Disposable {
 
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
-
-        // 1. Draw Hearts (Top Left)
-        int lives = player.getLives();
-        int maxLives = 5;
-
-        int startX = PADDING;
-        int startY = (int) camera.viewportHeight - HEART_SIZE - PADDING;
-
-        for (int i = 0; i < maxLives; i++) {
-            TextureRegion icon = (i < lives) ? fullHeart : emptyHeart;
-            batch.draw(icon, startX + i * (HEART_SIZE + 6), startY, HEART_SIZE, HEART_SIZE);
-        }
-
-        // 1.5 Draw Stamina Bar (Below Hearts)
-        float staminaPercentage = player.getCurrentStamina() / player.getMaxStamina();
-        float barX = startX;
-        float barY = startY - STAMINA_BAR_HEIGHT - 5;
-
-        // Draw background (dark gray)
-        batch.setColor(0.2f, 0.2f, 0.2f, 1f);
-        batch.draw(whitePixel, barX, barY, STAMINA_BAR_WIDTH, STAMINA_BAR_HEIGHT);
-
-        // Draw foreground (green)
-        batch.setColor(250f, 250f, 0f, 1f);
-        batch.draw(whitePixel, barX, barY, STAMINA_BAR_WIDTH * staminaPercentage, STAMINA_BAR_HEIGHT);
-
-        // Reset color
-        batch.setColor(1f, 1f, 1f, 1f);
 
         // 2. Draw Timer (Top Right)
         int minutes = (int) (elapsedTime / 60);

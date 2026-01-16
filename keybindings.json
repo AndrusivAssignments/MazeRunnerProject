@@ -17,7 +17,7 @@ DOWN: {
 }
 DOWN: {
 	class: java.lang.Integer
-	value: 47
+	value: 20
 }
 ATTACK: {
 	class: java.lang.Integer

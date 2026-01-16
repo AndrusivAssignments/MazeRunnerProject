@@ -31,6 +31,10 @@ public class ScreenManager {
         setScreen(new SettingsScreen(game));
     }
 
+    public void showEndlessSurvivalScreen() {
+        setScreen(new EndlessSurvivalScreen(game));
+    }
+
     public void showVictoryScreen(String mapPath) {
         setScreen(new VictoryScreen(game, mapPath));
     }

@@ -57,7 +57,7 @@ public class GameScreen implements Screen {
         // Camera setup
         camera = new OrthographicCamera();
         camera.setToOrtho(false);
-        camera.zoom = 0.5f;
+        camera.zoom = 0.35f;
 
         font = game.getSkin().getFont("font");
 
@@ -135,7 +135,7 @@ public class GameScreen implements Screen {
         if (Gdx.input.isKeyPressed(Input.Keys.O)) {
             camera.zoom += 0.01f;
         }
-        camera.zoom = MathUtils.clamp(camera.zoom, 0.3f, 1.0f);
+        camera.zoom = MathUtils.clamp(camera.zoom, 0.2f, 1.0f);
 
         // ESC -> pause menu
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
@@ -240,6 +240,8 @@ public class GameScreen implements Screen {
         }
         if (player != null) {
             player.draw(batch);
+            // Render floating status bars (Health, Stamina) above player
+            hud.renderStatusBars(batch, player);
         }
 
         batch.setColor(1f, 1f, 1f, 1f);
@@ -247,7 +249,7 @@ public class GameScreen implements Screen {
         batch.end();
 
         // --- Draw HUD ---
-        hud.render(batch, player, delta, isPaused);
+        hud.renderUI(batch, player, delta, isPaused);
 
         // --- DEBUG: draw hitboxes for EVERYTHING ---
         debugRenderer.setProjectionMatrix(camera.combined);
