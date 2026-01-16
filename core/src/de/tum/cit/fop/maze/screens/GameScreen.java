@@ -254,18 +254,6 @@ public class GameScreen implements Screen {
                                 {
                                     checkFreezeTraps();
                                 }
-                            //Chessecount logic
-                            Iterator<GameObject> cheese = mapData.keys.iterator();
-                            while (cheese.hasNext()) {
-                                GameObject item = cheese.next();
-                                if (player.getBounds().overlaps(item.getBounds())) {
-                                    cheeseCount++;
-                                    score += 100;
-                                    collectedSound.play(1.0f);
-                                    cheese.remove();
-
-                                }
-                            }
                             checkTrapDamage();
                             checkEnemyContactDamage();
                             checkKeyPickup();
@@ -278,7 +266,7 @@ public class GameScreen implements Screen {
                                         if (cheeseCount >= 5)
                                         {
                                             gameActive=false;
-                                            AchievementManager.getInstance().trigger("COLLECT_CHEESE");
+                                            AchievementManager.getInstance().trigger("COLLECT_CHEESE", 1);
                                             game.showVictory();
                                             return;
                                         }
@@ -288,7 +276,7 @@ public class GameScreen implements Screen {
                             if (player.getLives() <= 0)
                             {
                                 gameActive=false;
-                                AchievementManager.getInstance().trigger("FIRST_DEATH");
+                                AchievementManager.getInstance().trigger("FIRST_DEATH", 1);
                                 game.showGameOver();
                                 return;
                             }
@@ -484,6 +472,9 @@ public class GameScreen implements Screen {
             if (kb != null && pb.overlaps(kb) && !key.isCollected()) {
                 key.collect();        // key disappears (draw() won’t render it)
                 player.collectKey();  // player now has the key
+                cheeseCount++;
+                score += 100;
+                collectedSound.play(1.0f);
                 it.remove();// remove from list so hitbox/debug also disappears
                 break;
             }
@@ -530,7 +521,7 @@ public class GameScreen implements Screen {
                 if(pb.overlaps(trap.getBounds()))
                 {
                     isFrozen=true;
-                    AchievementManager.getInstance().trigger("GET_FROZEN");
+                    AchievementManager.getInstance().trigger("GET_FROZEN", 1);
                     freezeTime=5.0f;
                     break;
                 }
@@ -609,7 +600,7 @@ public class GameScreen implements Screen {
 
             if (closest.isDead())
             {
-                AchievementManager.getInstance().trigger("KILL_ENEMY");
+                AchievementManager.getInstance().trigger("KILL_ENEMY", 1);
                 Iterator<GameObject> it = mapData.enemies.iterator();
                 while (it.hasNext()) {
                     GameObject obj = it.next();
