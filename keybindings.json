@@ -1,39 +1,35 @@
 {
+SPRINT: {
+	class: java.lang.Integer
+	value: 59
+}
+DOWN: {
+	class: java.lang.Integer
+	value: 20
+}
+RIGHT: {
+	class: java.lang.Integer
+	value: 22
+}
 LEFT: {
 	class: java.lang.Integer
 	value: 21
 }
-SPRINT: {
-	class: java.lang.Integer
-	value: 59
-}
-SPRINT: {
-	class: java.lang.Integer
-	value: 59
-}
 DOWN: {
 	class: java.lang.Integer
 	value: 20
-}
-DOWN: {
-	class: java.lang.Integer
-	value: 20
-}
-ATTACK: {
-	class: java.lang.Integer
-	value: 62
-}
-RIGHT: {
-	class: java.lang.Integer
-	value: 22
-}
-RIGHT: {
-	class: java.lang.Integer
-	value: 22
 }
 UP: {
 	class: java.lang.Integer
 	value: 19
+}
+RIGHT: {
+	class: java.lang.Integer
+	value: 22
+}
+ATTACK: {
+	class: java.lang.Integer
+	value: 62
 }
 LEFT: {
 	class: java.lang.Integer
@@ -46,5 +42,9 @@ ATTACK: {
 UP: {
 	class: java.lang.Integer
 	value: 51
+}
+SPRINT: {
+	class: java.lang.Integer
+	value: 59
 }
 }

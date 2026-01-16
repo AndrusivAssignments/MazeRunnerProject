@@ -68,6 +68,7 @@ public class Player extends GameObject {
 
     // --- Damage visual effect ---
     private DamageVisualEffect damageEffect;
+    private float timeSinceLastHit = 1000f;
 
 
     public Player(float x, float y) {
@@ -140,6 +141,7 @@ public class Player extends GameObject {
         attackTimer -= delta;
         trapDamageTimer -= delta;
         enemyDamageTimer -= delta;
+        timeSinceLastHit += delta;
         
         damageEffect.update(delta);
 
@@ -443,6 +445,11 @@ public class Player extends GameObject {
     public void takeDamage() {
         if (lives > 0) lives--;
         damageEffect.trigger();
+        timeSinceLastHit = 0f;
+    }
+
+    public float getTimeSinceLastHit() {
+        return timeSinceLastHit;
     }
 
     public void collectKey() { hasKey = true; }

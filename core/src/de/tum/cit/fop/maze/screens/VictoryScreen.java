@@ -117,6 +117,6 @@ public class VictoryScreen extends BaseScreen {
 
         // Add both blocks to the main table
         table.add(statsTable).width(500).height(400).padRight(50);
-        table.add(buttonsTable).top().padTop(50);
+        table.add(buttonsTable);
     }
 }

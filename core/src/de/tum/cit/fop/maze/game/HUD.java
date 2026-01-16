@@ -16,6 +16,9 @@ import com.badlogic.gdx.graphics.GL20;
 public class HUD implements Disposable {
     private final OrthographicCamera camera;
     private final Texture objectsTexture;
+    private final Texture faceNormal;
+    private final Texture faceCrying;
+    private final Texture faceAttacked;
     private final TextureRegion fullHeart;
     private final TextureRegion emptyHeart;
     private final TextureRegion keyIcon;
@@ -27,6 +30,7 @@ public class HUD implements Disposable {
     private static final int HEART_SIZE = 24;
     private static final int KEY_SIZE = 24;
     private static final int PADDING = 10;
+    private static final int FACE_SIZE = 64;
 
     public HUD(float viewportWidth, float viewportHeight, BitmapFont font) {
         this.camera = new OrthographicCamera();
@@ -36,6 +40,10 @@ public class HUD implements Disposable {
 
         objectsTexture = new Texture(Gdx.files.internal("textures/objects.png"));
         objectsTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+
+        faceNormal = new Texture(Gdx.files.internal("textures/face_normal.png"));
+        faceCrying = new Texture(Gdx.files.internal("textures/face_crying.png"));
+        faceAttacked = new Texture(Gdx.files.internal("textures/face_attacked.png"));
 
         TextureRegion[][] tiles = TextureRegion.split(objectsTexture, 16, 16);
 
@@ -64,6 +72,8 @@ public class HUD implements Disposable {
 
         float barHeight = 70f;
         float barWidth = camera.viewportWidth / 2f;
+        float faceX = 20;
+        float faceY = camera.viewportHeight - barHeight + (barHeight - FACE_SIZE) / 2;
 
         // --- Draw Translucent Top Bar Background ---
         Gdx.gl.glEnable(GL20.GL_BLEND);
@@ -83,10 +93,11 @@ public class HUD implements Disposable {
         );
         shapeRenderer.end();
         
-        // White Frame
+        // White Frame & Face Frame
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
         shapeRenderer.setColor(Color.WHITE);
         shapeRenderer.rect(0, camera.viewportHeight - barHeight, barWidth, barHeight);
+        shapeRenderer.rect(faceX, faceY, FACE_SIZE, FACE_SIZE);
         shapeRenderer.end();
         
         Gdx.gl.glDisable(GL20.GL_BLEND);
@@ -95,18 +106,44 @@ public class HUD implements Disposable {
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
 
+        // Draw Face
+        Texture currentFace;
+        float timeSinceHit = player.getTimeSinceLastHit();
+        int hp = player.getLives() * 20;
+        boolean tintRed = false;
+
+        if (timeSinceHit < 3.0f) {
+            currentFace = faceAttacked;
+            if (timeSinceHit < 1.0f) {
+                tintRed = true;
+            }
+        } else {
+            if (hp > 50) {
+                currentFace = faceNormal;
+            } else {
+                currentFace = faceCrying;
+            }
+        }
+
+        if (tintRed) {
+            batch.setColor(Color.RED);
+        }
+        batch.draw(currentFace, faceX, faceY, FACE_SIZE, FACE_SIZE);
+        if (tintRed) {
+            batch.setColor(Color.WHITE);
+        }
+
         // Scale Font Down
         float originalScaleX = font.getData().scaleX;
         float originalScaleY = font.getData().scaleY;
         font.getData().setScale(0.5f);
 
         // Stats Text (Vertical)
-        float startX = 20;
+        float startX = faceX + FACE_SIZE + 15;
         float startY = camera.viewportHeight - 15;
         float gap = 18;
         
         // HP
-        int hp = player.getLives() * 20;
         font.draw(batch, "HP: " + hp + "/100", startX, startY);
         
         // Stamina
@@ -143,6 +180,9 @@ public class HUD implements Disposable {
     @Override
     public void dispose() {
         objectsTexture.dispose();
+        faceNormal.dispose();
+        faceCrying.dispose();
+        faceAttacked.dispose();
         shapeRenderer.dispose();
         // Font is owned by GameScreen/Skin, so we don't dispose it here if passed in.
     }
