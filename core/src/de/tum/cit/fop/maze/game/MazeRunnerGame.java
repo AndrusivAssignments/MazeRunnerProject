@@ -15,12 +15,14 @@ import com.badlogic.gdx.utils.Json;
 import de.tum.cit.fop.maze.game.gamedata.GameState;
 import de.tum.cit.fop.maze.screens.*;
 import de.tum.cit.fop.maze.utils.KeyBindings;
+import de.tum.cit.fop.maze.game.achievements.AchievementManager;
 import games.spooky.gdx.nativefilechooser.NativeFileChooser;
 
 public class MazeRunnerGame extends Game {
     private ScreenManager screenManager;
     private KeyBindings keyBindings;
     private Screen previousScreen;
+    private AchievementManager achievementManager;
 
     private SpriteBatch spriteBatch;
     private Skin skin;
@@ -40,6 +42,7 @@ public class MazeRunnerGame extends Game {
         this.loadCharacterAnimation();
         keyBindings = new KeyBindings();
         screenManager = new ScreenManager(this);
+        achievementManager = new AchievementManager();
 
         backgroundMusic = Gdx.audio.newMusic(Gdx.files.internal("music/background.mp3"));
         backgroundMusic.setLooping(true);
@@ -72,6 +75,11 @@ public class MazeRunnerGame extends Game {
 
     public void goToMenu() {
         screenManager.showMenuScreen();
+    }
+
+    public void goToAchievements() {
+        // screenManager.showAchievementsScreen(); // TODO: Implement in ScreenManager
+        setScreen(new de.tum.cit.fop.maze.screens.AchievementsScreen(this));
     }
 
         public void goToStoryScreen()
@@ -197,12 +205,12 @@ public class MazeRunnerGame extends Game {
         }
     }
 
-    public void showVictory() {
-        screenManager.showVictoryScreen();
+    public void showVictory(String mapPath) {
+        screenManager.showVictoryScreen(mapPath);
     }
 
-    public void showGameOver() {
-        screenManager.showGameOverScreen();
+    public void showGameOver(String mapPath) {
+        screenManager.showGameOverScreen(mapPath);
     }
 
     private void loadCharacterAnimation() {
@@ -253,6 +261,10 @@ public class MazeRunnerGame extends Game {
 
     public SpriteBatch getSpriteBatch() {
         return spriteBatch;
+    }
+
+    public AchievementManager getAchievementManager() {
+        return achievementManager;
     }
 }
 

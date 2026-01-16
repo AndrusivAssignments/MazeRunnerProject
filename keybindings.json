@@ -25,7 +25,7 @@ ATTACK: {
 }
 RIGHT: {
 	class: java.lang.Integer
-	value: 32
+	value: 22
 }
 RIGHT: {
 	class: java.lang.Integer

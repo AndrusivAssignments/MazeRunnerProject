@@ -1,9 +1,10 @@
-package de.tum.cit.fop.maze.entities;
+package de.tum.cit.fop.maze.components;
 
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
+import de.tum.cit.fop.maze.entities.Enemy;
+import de.tum.cit.fop.maze.entities.GameObject;
 
-import java.util.List;
 import java.util.Random;
 
 public class EnemyMovementComponent {

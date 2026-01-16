@@ -6,6 +6,8 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import de.tum.cit.fop.maze.components.CharacterAnimator;
+import de.tum.cit.fop.maze.components.EnemyAIComponent;
+import de.tum.cit.fop.maze.components.EnemyMovementComponent;
 
 import java.util.List;
 

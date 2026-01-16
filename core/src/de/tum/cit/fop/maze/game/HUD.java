@@ -120,4 +120,8 @@ public class HUD implements Disposable {
         whitePixel.dispose();
         // Font is owned by GameScreen/Skin, so we don't dispose it here if passed in.
     }
+    
+    public float getElapsedTime() {
+        return elapsedTime;
+    }
 }

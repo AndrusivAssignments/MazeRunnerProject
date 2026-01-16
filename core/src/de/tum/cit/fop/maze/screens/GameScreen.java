@@ -41,6 +41,7 @@ public class GameScreen implements Screen {
     private MapLoader.MapData mapData;
     private Player player;
     private boolean isPaused = false;
+    private int initialEnemyCount;
 
     private String mapPath;
 
@@ -82,6 +83,9 @@ public class GameScreen implements Screen {
         player.setKeys(mapData.keys);
         player.setTraps(mapData.traps);
         player.setExits(mapData.exits);
+        player.setGame(game);
+        
+        this.initialEnemyCount = mapData.enemies.size();
 
         // Enemy obstacles
         List<GameObject> enemyObstacles = new ArrayList<>();
@@ -150,10 +154,29 @@ public class GameScreen implements Screen {
                 player.update(delta);
 
                 if (player.getLives() <= 0) {
-                    game.showGameOver();
+                    game.showGameOver(mapPath);
                 }
                 if (player.isFinished()) {
-                    game.showVictory();
+                    int currentEnemies = mapData.enemies.size();
+                    int enemiesDefeated = initialEnemyCount - currentEnemies;
+                    
+                    de.tum.cit.fop.maze.game.achievements.AchievementManager.LevelCompletionData data = 
+                        new de.tum.cit.fop.maze.game.achievements.AchievementManager.LevelCompletionData(
+                            hud.getElapsedTime(),
+                            player.getLives(), // Assuming lives is health for "Close Call", or convert lives to health %
+                            5, // Max lives (hardcoded in Player for now, should be constant)
+                            enemiesDefeated,
+                            initialEnemyCount,
+                            player.hasRunOutOfStamina()
+                        );
+                        
+                    game.getAchievementManager().notifyEvent(
+                        de.tum.cit.fop.maze.game.achievements.AchievementManager.EventType.LEVEL_COMPLETED, 
+                        data
+                    );
+                    
+                    Gdx.app.log("GameScreen", "Player finished level. Calling showVictory with mapPath: " + mapPath);
+                    game.showVictory(mapPath);
                 }
 
 
@@ -164,7 +187,8 @@ public class GameScreen implements Screen {
                         0
                 );
 
-                // Clamp camera to map boundaries
+                // Clamp camera to map boundaries - DISABLED to keep player centered at all times
+                /*
                 float tileSize = 16f;
 
                 float halfViewW = camera.viewportWidth * camera.zoom / 2f;
@@ -177,6 +201,7 @@ public class GameScreen implements Screen {
 
                 if (maxX > minX) camera.position.x = MathUtils.clamp(camera.position.x, minX, maxX);
                 if (maxY > minY) camera.position.y = MathUtils.clamp(camera.position.y, minY, maxY);
+                */
             }
 
             // Update enemies

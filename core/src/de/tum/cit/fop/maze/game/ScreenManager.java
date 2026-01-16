@@ -31,12 +31,12 @@ public class ScreenManager {
         setScreen(new SettingsScreen(game));
     }
 
-    public void showVictoryScreen() {
-        setScreen(new VictoryScreen(game));
+    public void showVictoryScreen(String mapPath) {
+        setScreen(new VictoryScreen(game, mapPath));
     }
 
-    public void showGameOverScreen() {
-        setScreen(new GameOverScreen(game));
+    public void showGameOverScreen(String mapPath) {
+        setScreen(new GameOverScreen(game, mapPath));
     }
 
     private void setScreen(Screen screen) {

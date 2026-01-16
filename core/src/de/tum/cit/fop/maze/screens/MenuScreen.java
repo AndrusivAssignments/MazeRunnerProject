@@ -48,6 +48,15 @@ public class MenuScreen extends BaseScreen {
             }
         });
 
+        TextButton achievementsButton = new TextButton("Achievements", game.getSkin());
+        table.add(achievementsButton).width(300).padTop(20).row();
+        achievementsButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                game.goToAchievements();
+            }
+        });
+
         loadGameButton = new TextButton("Load Game", game.getSkin());
         table.add(loadGameButton).width(300).padTop(20).row();
         loadGameButton.addListener(new ChangeListener() {

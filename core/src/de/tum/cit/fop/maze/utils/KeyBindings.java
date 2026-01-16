@@ -24,10 +24,21 @@ public class KeyBindings {
             try {
                 keymap = json.fromJson(ObjectMap.class, Gdx.files.local(PREFS_FILE));
             } catch (Exception e) {
-                Gdx.app.error("KeyBindings", "Error loading keybindings, using defaults", e);
-                keymap = new ObjectMap<>();
+                Gdx.app.error("KeyBindings", "Error loading local keybindings, trying defaults", e);
             }
-        } else {
+        }
+        
+        if (keymap == null && Gdx.files.internal("keybindings.json").exists()) {
+             Json json = new Json();
+             try {
+                 keymap = json.fromJson(ObjectMap.class, Gdx.files.internal("keybindings.json"));
+                 Gdx.app.log("KeyBindings", "Loaded default keybindings from assets.");
+             } catch (Exception e) {
+                 Gdx.app.error("KeyBindings", "Error loading default keybindings from assets", e);
+             }
+        }
+
+        if (keymap == null) {
             keymap = new ObjectMap<>();
         }
         

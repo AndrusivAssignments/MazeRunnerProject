@@ -1,6 +1,9 @@
-package de.tum.cit.fop.maze.entities;
+package de.tum.cit.fop.maze.components;
 
 import com.badlogic.gdx.math.Rectangle;
+import de.tum.cit.fop.maze.entities.Enemy;
+import de.tum.cit.fop.maze.entities.Player;
+
 import java.util.Random;
 
 public class EnemyAIComponent {

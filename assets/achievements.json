@@ -1,0 +1,44 @@
+[
+  {
+    "id": "first_strike",
+    "title": "First Strike",
+    "description": "Defeat your first enemy",
+    "category": "COMBAT",
+    "targetValue": 1
+  },
+  {
+    "id": "hunter",
+    "title": "Hunter",
+    "description": "Defeat 10 enemies",
+    "category": "COMBAT",
+    "targetValue": 10
+  },
+  {
+    "id": "forest_quiet",
+    "title": "The Forest Is Quiet",
+    "description": "Defeat all enemies in a level",
+    "category": "COMBAT",
+    "targetValue": 1
+  },
+  {
+    "id": "quick_feet",
+    "title": "Quick Feet",
+    "description": "Complete the level under 100 seconds",
+    "category": "SPEED",
+    "targetValue": 100
+  },
+  {
+    "id": "close_call",
+    "title": "Close Call",
+    "description": "Finish a level with <= 10% health remaining",
+    "category": "SURVIVAL",
+    "targetValue": 1
+  },
+  {
+    "id": "prepared",
+    "title": "Prepared",
+    "description": "Finish the level without running out of stamina",
+    "category": "RESOURCE",
+    "targetValue": 1
+  }
+]

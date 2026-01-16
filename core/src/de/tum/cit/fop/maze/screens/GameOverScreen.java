@@ -9,9 +9,11 @@ import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
 
 public class GameOverScreen extends BaseScreen {
+    private String mapPath;
 
-    public GameOverScreen(MazeRunnerGame game) {
+    public GameOverScreen(MazeRunnerGame game, String mapPath) {
         super(game);
+        this.mapPath = mapPath;
         if (backgroundTexture != null) backgroundTexture.dispose();
         backgroundTexture = new Texture(Gdx.files.internal("textures/defeat.jpg"));
     }
@@ -22,12 +24,16 @@ public class GameOverScreen extends BaseScreen {
         title.setFontScale(2.0f);
         table.add(title).padBottom(50).row();
 
-        TextButton restartButton = new TextButton("Reselect Level", game.getSkin());
+        TextButton restartButton = new TextButton("Restart Day", game.getSkin());
         table.add(restartButton).width(300).padBottom(20).row();
         restartButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
-                game.goToGame(); // Or reload current map if we tracked it
+                if (mapPath != null) {
+                    game.goToGame(mapPath);
+                } else {
+                    game.goToLevelScreen();
+                }
             }
         });
 

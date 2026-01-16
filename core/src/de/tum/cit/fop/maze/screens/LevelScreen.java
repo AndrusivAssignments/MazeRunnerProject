@@ -30,7 +30,7 @@ public class LevelScreen implements Screen {
         table.setFillParent(true);
         stage.addActor(table);
 
-        Label titleLabel = new Label("Select a Level", game.getSkin());
+        Label titleLabel = new Label("Select a Day", game.getSkin());
         table.add(titleLabel).padBottom(40).row();
 
         Table levelButtonTable = new Table(game.getSkin());
@@ -76,6 +76,11 @@ public class LevelScreen implements Screen {
         });
         for (FileHandle levelFile : levelFiles) {
             String levelName = levelFile.nameWithoutExtension();
+            // Transform "level-1" to "Day 1"
+            if (levelName.startsWith("level-")) {
+                levelName = levelName.replace("level-", "Day ");
+            }
+            
             TextButton levelButton = new TextButton(levelName, game.getSkin());
             levelButton.addListener(new ChangeListener() {
                 @Override

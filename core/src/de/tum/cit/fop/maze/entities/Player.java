@@ -60,6 +60,9 @@ public class Player extends GameObject {
 
     // Facing direction used for attacks (even while standing still)
     private CharacterAnimator.Direction facing = CharacterAnimator.Direction.DOWN;
+    
+    private de.tum.cit.fop.maze.game.MazeRunnerGame game;
+    private boolean hasRunOutOfStamina = false;
 
 
     // --- Damage flash ---
@@ -153,12 +156,12 @@ public class Player extends GameObject {
         boolean isSprinting = false;
         
         // Determine if player intends to move
-        boolean isMovingInput = Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.LEFT)) || Gdx.input.isKeyPressed(Input.Keys.LEFT) ||
-                                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.RIGHT)) || Gdx.input.isKeyPressed(Input.Keys.RIGHT) ||
-                                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.UP)) || Gdx.input.isKeyPressed(Input.Keys.UP) ||
-                                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.DOWN)) || Gdx.input.isKeyPressed(Input.Keys.DOWN);
+        boolean isMovingInput = Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.LEFT)) ||
+                                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.RIGHT)) ||
+                                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.UP)) ||
+                                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.DOWN));
 
-        if (isMovingInput && (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.SPRINT)) || Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT)) && currentStamina > 0) {
+        if (isMovingInput && Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.SPRINT)) && currentStamina > 0) {
             currentSpeed *= sprintMultiplier;
             isSprinting = true;
             
@@ -167,6 +170,7 @@ public class Player extends GameObject {
             if (sprintTickTimer >= sprintTickInterval) {
                 currentStamina -= staminaDrainChunk;
                 if (currentStamina < 0) currentStamina = 0;
+                if (currentStamina == 0) hasRunOutOfStamina = true;
                 sprintTickTimer = 0f; // Reset timer for next chunk
             }
             
@@ -202,25 +206,25 @@ public class Player extends GameObject {
         boolean isMoving = false;
 
         // Check Input & Update Animation Direction + facing
-        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.LEFT)) || Gdx.input.isKeyPressed(Input.Keys.LEFT)) {
+        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.LEFT))) {
             dx -= moveAmount;
             animator.setDirection(CharacterAnimator.Direction.LEFT);
             facing = CharacterAnimator.Direction.LEFT;
             isMoving = true;
         }
-        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.RIGHT)) || Gdx.input.isKeyPressed(Input.Keys.RIGHT)) {
+        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.RIGHT))) {
             dx += moveAmount;
             animator.setDirection(CharacterAnimator.Direction.RIGHT);
             facing = CharacterAnimator.Direction.RIGHT;
             isMoving = true;
         }
-        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.UP)) || Gdx.input.isKeyPressed(Input.Keys.UP)) {
+        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.UP))) {
             dy += moveAmount;
             animator.setDirection(CharacterAnimator.Direction.UP);
             facing = CharacterAnimator.Direction.UP;
             isMoving = true;
         }
-        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.DOWN)) || Gdx.input.isKeyPressed(Input.Keys.DOWN)) {
+        if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.DOWN))) {
             dy -= moveAmount;
             animator.setDirection(CharacterAnimator.Direction.DOWN);
             facing = CharacterAnimator.Direction.DOWN;
@@ -366,6 +370,9 @@ public class Player extends GameObject {
             closest.applyKnockbackFrom(getBounds());
 
             if (closest.isDead()) {
+                if (game != null) {
+                    game.getAchievementManager().notifyEvent(de.tum.cit.fop.maze.game.achievements.AchievementManager.EventType.ENEMY_DEFEATED, null);
+                }
                 Iterator<GameObject> it = enemies.iterator();
                 while (it.hasNext()) {
                     GameObject obj = it.next();
@@ -442,5 +449,7 @@ public class Player extends GameObject {
     public float getMaxStamina() { return maxStamina; }
     public void setLives(int lives) { this.lives = lives; }
     public void setHasKey(boolean hasKey) { this.hasKey = hasKey; }
+    public void setGame(de.tum.cit.fop.maze.game.MazeRunnerGame game) { this.game = game; }
+    public boolean hasRunOutOfStamina() { return hasRunOutOfStamina; }
 }
 
