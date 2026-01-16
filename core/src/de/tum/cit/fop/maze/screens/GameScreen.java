@@ -18,7 +18,7 @@ import de.tum.cit.fop.maze.entities.CharacterAnimator;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
 import de.tum.cit.fop.maze.game.gamedata.AchievementManager;
 import de.tum.cit.fop.maze.utils.MapLoader;
-
+import de.tum.cit.fop.maze.entities.Hearts;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
@@ -122,7 +122,18 @@ public class GameScreen implements Screen {
             this.score = 0;
         }
         mapData = MapLoader.loadMap(this.mapPath);
-
+        if (state != null && this.cheeseCount > 0) {
+            int toRemove = this.cheeseCount;
+            Iterator<GameObject> it = mapData.keys.iterator();
+            while (it.hasNext() && toRemove > 0) {
+                GameObject obj = it.next();
+                // Since you said Cheese is currently the "Key" class:
+                if (obj instanceof de.tum.cit.fop.maze.entities.Key) {
+                    it.remove();
+                    toRemove--;
+                }
+            }
+        }
         // Create player
         if (state == null) {
             player = new Player(mapData.entryPoint.x, mapData.entryPoint.y);
@@ -256,9 +267,10 @@ public class GameScreen implements Screen {
                                 {
                                     checkFreezeTraps();
                                 }
+                                checkPickups();
                             checkTrapDamage();
                             checkEnemyContactDamage();
-                            checkKeyPickup();
+
 
                             //Logic for ending game
                             if (mapData != null && mapData.exits != null) {
@@ -321,6 +333,13 @@ public class GameScreen implements Screen {
             if (mapData != null && mapData.traps != null) {
                 for (GameObject trap : mapData.traps) {
                     trap.update(delta);
+                }
+            }
+            if (mapData != null && mapData.hearts != null)
+            {
+                for (GameObject heart : mapData.hearts)
+                {
+                    heart.update(delta);
                 }
             }
         }
@@ -457,31 +476,44 @@ public class GameScreen implements Screen {
 
 
     }
-
-    private void checkKeyPickup() {
-        if (player == null || mapData == null || mapData.keys == null) return;
+    private void checkPickups() {
+        if (player == null || mapData == null) return;
 
         Rectangle pb = player.getBounds();
 
+        // 1. Check Cheese and Keys (current keys list)
         Iterator<GameObject> it = mapData.keys.iterator();
         while (it.hasNext()) {
             GameObject obj = it.next();
-            if (!(obj instanceof de.tum.cit.fop.maze.entities.Key)) continue;
+            if (pb.overlaps(obj.getBounds())) {
 
-            de.tum.cit.fop.maze.entities.Key key = (de.tum.cit.fop.maze.entities.Key) obj;
-            Rectangle kb = key.getBounds();
+                if (obj instanceof de.tum.cit.fop.maze.entities.Key)
+                {
+                    // Handle Cheese logic
+                    cheeseCount++;
+                    AchievementManager.getInstance().trigger("COLLECT_CHEESE", 1);
+                    it.remove();
+                }
+            }
+        }
 
-            if (kb != null && pb.overlaps(kb) && !key.isCollected()) {
-                key.collect();        // key disappears (draw() won’t render it)
-                player.collectKey();  // player now has the key
-                cheeseCount++;
-                score += 100;
-                collectedSound.play(1.0f);
-                it.remove();// remove from list so hitbox/debug also disappears
-                break;
+        // 2. Check Hearts (new hearts list)
+        Iterator<GameObject> heartIt = mapData.hearts.iterator();
+        while (heartIt.hasNext()) {
+            GameObject heart = heartIt.next();
+            if(heart.getBounds()==null) continue;
+            if (pb.overlaps(heart.getBounds())) {
+                if (player.getLives() < maxLives) {
+                    player.setLives(player.getLives() + 1);
+                    AchievementManager.getInstance().trigger("COLLECT_HEART", 1);
+                    heartIt.remove();
+                    Gdx.app.log("PICKUP", "Heart collected! New lives: " + player.getLives());
+                }
             }
         }
     }
+
+
 
 
     private void checkEnemyContactDamage() {
