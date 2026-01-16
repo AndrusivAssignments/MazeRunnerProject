@@ -86,6 +86,8 @@ public class GameScreen implements Screen {
     {
         return this.cheeseCount;
     }
+
+    //comment
     public int getScore() {
         return this.score;
     }
