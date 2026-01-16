@@ -254,6 +254,7 @@ public class GameScreen implements Screen {
                                 GameObject item = cheese.next();
                                 if (player.getBounds().overlaps(item.getBounds())) {
                                     cheeseCount++;
+                                    AchievementManager.getInstance().trigger("COLLECT_CHEESE", 1);
                                     collectedSound.play(1.0f);
                                     cheese.remove();
 
@@ -271,7 +272,6 @@ public class GameScreen implements Screen {
                                         if (cheeseCount >= 5)
                                         {
                                             gameActive=false;
-                                            AchievementManager.getInstance().trigger("COLLECT_CHEESE");
                                             game.showVictory();
                                             return;
                                         }
@@ -281,7 +281,7 @@ public class GameScreen implements Screen {
                             if (player.getLives() <= 0)
                             {
                                 gameActive=false;
-                                AchievementManager.getInstance().trigger("FIRST_DEATH");
+                                AchievementManager.getInstance().trigger("FIRST_DEATH",1);
                                 game.showGameOver();
                                 return;
                             }
@@ -517,7 +517,7 @@ public class GameScreen implements Screen {
                 if(pb.overlaps(trap.getBounds()))
                 {
                     isFrozen=true;
-                    AchievementManager.getInstance().trigger("GET_FROZEN");
+                    AchievementManager.getInstance().trigger("GET_FROZEN",1);
                     freezeTime=5.0f;
                     break;
                 }
@@ -596,7 +596,7 @@ public class GameScreen implements Screen {
 
             if (closest.isDead())
             {
-                AchievementManager.getInstance().trigger("KILL_ENEMY");
+                AchievementManager.getInstance().trigger("KILL_ENEMY",1);
                 Iterator<GameObject> it = mapData.enemies.iterator();
                 while (it.hasNext()) {
                     GameObject obj = it.next();
