@@ -27,7 +27,7 @@ public class Player extends GameObject {
     private float currentStamina = 100f;
     private float staminaRegenTimer = 0f;
     private float staminaRegenDelay = 1.0f; // delay before regen starts
-    
+
     // Discrete stamina drain settings
     private float sprintTickTimer = 0f;
     private float sprintTickInterval = 0.2f; // Time between drains
@@ -61,7 +61,7 @@ public class Player extends GameObject {
 
     // Facing direction used for attacks (even while standing still)
     private CharacterAnimator.Direction facing = CharacterAnimator.Direction.DOWN;
-    
+
     private de.tum.cit.fop.maze.game.MazeRunnerGame game;
     private boolean hasRunOutOfStamina = false;
 
@@ -75,6 +75,13 @@ public class Player extends GameObject {
     // Font used to display the number of lives and key collection status on the HUD
     private com.badlogic.gdx.graphics.g2d.BitmapFont hudFont;
 
+    // Sound Effects!
+    private com.badlogic.gdx.audio.Sound attackSound;    // Sword swing sound
+    private com.badlogic.gdx.audio.Sound enemyDeathSound; // Enemy defeated sound
+    private com.badlogic.gdx.audio.Sound keyPickupSound;  // Key/Cheese collection sound
+    private com.badlogic.gdx.audio.Sound levelUpSound;    // Success/Level finish sound
+    private com.badlogic.gdx.audio.Sound gameOverSound;   // Player death sound
+    private com.badlogic.gdx.audio.Sound damagedSound; // Sound for taking damage (traps, enemies, etc.)
 
     public Player(float x, float y) {
         this.position = new Vector2(x, y);
@@ -97,6 +104,14 @@ public class Player extends GameObject {
         // Initialize the font for HUD and set a smaller scale for better visibility above the player
         this.hudFont = new com.badlogic.gdx.graphics.g2d.BitmapFont();
         this.hudFont.getData().setScale(0.7f);
+
+        // Load sounds from assets/audio folder
+        this.attackSound = Gdx.audio.newSound(Gdx.files.internal("music/sound effects/attack.mp3"));
+        this.enemyDeathSound = Gdx.audio.newSound(Gdx.files.internal("music/sound effects/killed.mp3"));
+        this.keyPickupSound = Gdx.audio.newSound(Gdx.files.internal("music/sound effects/obtainedKey.mp3"));
+        this.levelUpSound = Gdx.audio.newSound(Gdx.files.internal("music/sound effects/level-complete.mp3"));
+        this.gameOverSound = Gdx.audio.newSound(Gdx.files.internal("music/sound effects/failed.mp3"));
+        this.damagedSound = Gdx.audio.newSound(Gdx.files.internal("music/sound effects/damaged.mp3"));
     }
 
     public void setKeyBindings(KeyBindings keyBindings) {
@@ -126,7 +141,12 @@ public class Player extends GameObject {
     public boolean isFinished() {
         if (!hasKey || exits == null) return false;
         for (GameObject exit : exits) {
-            if (bounds.overlaps(exit.getBounds())) return true;
+            if (bounds.overlaps(exit.getBounds())) {
+
+                // Play success sound before finishing
+                if (levelUpSound != null) levelUpSound.play(1.0f);
+                return true;
+            }
         }
         return false;
     }
@@ -140,6 +160,10 @@ public class Player extends GameObject {
         if (attackTimer <= 0f) {
             Gdx.app.log("Player", "Attack triggering animation");
             animator.playAttack(facing);
+
+            // Play attack sound
+            if (attackSound != null) attackSound.play(1.0f);
+
             tryAttack();
             attackTimer = attackCooldown;
         }
@@ -154,7 +178,7 @@ public class Player extends GameObject {
         attackTimer -= delta;
         trapDamageTimer -= delta;
         enemyDamageTimer -= delta;
-        
+
         damageEffect.update(delta);
 
         checkKeyPickup();
@@ -163,17 +187,17 @@ public class Player extends GameObject {
 
         float currentSpeed = speed;
         boolean isSprinting = false;
-        
+
         // Determine if player intends to move
         boolean isMovingInput = Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.LEFT)) ||
-                                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.RIGHT)) ||
-                                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.UP)) ||
-                                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.DOWN));
+                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.RIGHT)) ||
+                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.UP)) ||
+                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.DOWN));
 
         if (isMovingInput && Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.SPRINT)) && currentStamina > 0) {
             currentSpeed *= sprintMultiplier;
             isSprinting = true;
-            
+
             // Discrete stamina drain
             sprintTickTimer += delta;
             if (sprintTickTimer >= sprintTickInterval) {
@@ -182,13 +206,13 @@ public class Player extends GameObject {
                 if (currentStamina == 0) hasRunOutOfStamina = true;
                 sprintTickTimer = 0f; // Reset timer for next chunk
             }
-            
+
             staminaRegenTimer = 0f; // Reset regen timer
         } else {
             // Reset sprint tick timer so next sprint starts with a delay (or set to interval for instant start)
             // Setting to 0 means you get a small grace period before the first chunk drops
-            sprintTickTimer = 0f; 
-            
+            sprintTickTimer = 0f;
+
             staminaRegenTimer += delta;
             if (staminaRegenTimer >= staminaRegenDelay) {
                 // Discrete stamina regen
@@ -313,6 +337,11 @@ public class Player extends GameObject {
             if (kb != null && pb.overlaps(kb) && !key.isCollected()) {
                 key.collect();        // key disappears (draw() won’t render it)
                 collectKey();  // player now has the key
+
+                // Play key pickup sound
+                if (keyPickupSound != null) keyPickupSound.play(1.0f);
+
+
                 if (game != null) {
                     game.getScoreManager().keyCollected();
                 }
@@ -345,10 +374,12 @@ public class Player extends GameObject {
         CharacterAnimator.Direction facing = getFacing();
 
         switch (facing) {
-            case LEFT -> attackBox.set(centerX - range - closeRadius, centerY - thickness / 2f, range + closeRadius, thickness);
+            case LEFT ->
+                    attackBox.set(centerX - range - closeRadius, centerY - thickness / 2f, range + closeRadius, thickness);
             case RIGHT -> attackBox.set(centerX, centerY - thickness / 2f, range + closeRadius, thickness);
             case UP -> attackBox.set(centerX - thickness / 2f, centerY, thickness, range + closeRadius);
-            case DOWN -> attackBox.set(centerX - thickness / 2f, centerY - range - closeRadius, thickness, range + closeRadius);
+            case DOWN ->
+                    attackBox.set(centerX - thickness / 2f, centerY - range - closeRadius, thickness, range + closeRadius);
         }
 
         Enemy closest = null;
@@ -380,13 +411,16 @@ public class Player extends GameObject {
         if (closest != null) {
             closest.takeHit();
             closest.applyKnockbackFrom(getBounds());
-            
+
             // Show damage text
             if (game != null && game.getScreen() instanceof de.tum.cit.fop.maze.screens.GameScreen) {
                 ((de.tum.cit.fop.maze.screens.GameScreen) game.getScreen()).spawnDamageText(closest.getPosition().x, closest.getPosition().y, 1);
             }
 
             if (closest.isDead()) {
+                // Play enemy death sound
+                if (enemyDeathSound != null) enemyDeathSound.play(1.0f);
+
                 if (game != null) {
                     game.getAchievementManager().notifyEvent(de.tum.cit.fop.maze.game.achievements.AchievementManager.EventType.ENEMY_DEFEATED, null);
                     game.getScoreManager().enemyKilled();
@@ -465,7 +499,7 @@ public class Player extends GameObject {
             // 2. Calculate the angle between the player and the target exit
             float dx = closestExit.getPosition().x - position.x;
             float dy = closestExit.getPosition().y - position.y;
-            float angle = com.badlogic.gdx.math.MathUtils.atan2(dy,dx) * com.badlogic.gdx.math.MathUtils.radiansToDegrees;
+            float angle = com.badlogic.gdx.math.MathUtils.atan2(dy, dx) * com.badlogic.gdx.math.MathUtils.radiansToDegrees;
 
             // 3. Render the arrow above the player's head with the calculated rotation
             batch.draw(arrowRegion,
@@ -489,11 +523,22 @@ public class Player extends GameObject {
     }
 
 
-
     public void takeDamage() {
-        if (lives > 0) lives--;
-        damageEffect.trigger();
+        if (lives > 0) {
+            lives--;
+
+            // 1. Play damaged sound effect every time a life is lost
+            if (damagedSound != null) {
+                damagedSound.play(1.0f);
+            }
+
+        // 2. Play game over sound effect if the player loses their last life
+        if (lives == 0 && gameOverSound != null) {
+            gameOverSound.play(1.0f);
+        }
     }
+        damageEffect.trigger();
+}
 
     public void collectKey() { hasKey = true; }
     public boolean hasKey() { return hasKey; }
