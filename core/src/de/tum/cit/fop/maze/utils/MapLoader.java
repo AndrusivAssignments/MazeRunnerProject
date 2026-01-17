@@ -28,6 +28,7 @@ public class MapLoader {
         public List<GameObject> exits = new  ArrayList<>();
         public List<GameObject> entries = new ArrayList<>();
         public List<GameObject> hearts = new ArrayList<>();
+        public List<GameObject> toys = new ArrayList<>();
         public Vector2 entryPoint = new Vector2(0, 0); // Default start position
 
         // Dimensions of the maze in grid units (useful for camera boundaries)
@@ -44,6 +45,7 @@ public class MapLoader {
             all.addAll(exits);
             all.addAll(entries);
             all.addAll(hearts);
+            all.addAll(toys);
             return all;
         }
     }
@@ -122,6 +124,13 @@ public class MapLoader {
                         break;
                     case HEARTS:
                         mapData.hearts.add(new Hearts(pixelX, pixelY));
+                        break;
+                    case TOY:
+                        mapData.toys.add(new Toy(pixelX, pixelY));
+                        break;
+                    case SPIKE:
+                        Spike spike = new Spike(pixelX, pixelY);
+                        mapData.enemies.add(spike);
                         break;
 
                     default:

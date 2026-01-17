@@ -11,14 +11,10 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.ScreenUtils;
 
-import de.tum.cit.fop.maze.entities.GameObject;
-import de.tum.cit.fop.maze.entities.Player;
-import de.tum.cit.fop.maze.entities.Enemy;
-import de.tum.cit.fop.maze.entities.CharacterAnimator;
+import de.tum.cit.fop.maze.entities.*;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
 import de.tum.cit.fop.maze.game.gamedata.AchievementManager;
 import de.tum.cit.fop.maze.utils.MapLoader;
-import de.tum.cit.fop.maze.entities.Hearts;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
@@ -170,6 +166,19 @@ public class GameScreen implements Screen {
                 enemy.setEnemies(enemyList);
             }
         }
+        // Inside GameScreen constructor
+        for (GameObject obj : mapData.enemies) {
+            if (obj instanceof Spike) {
+                Spike s = (Spike) obj;
+                s.setToys(mapData.toys); // Give Spike the list of toys to monitor
+            }
+        }
+        // Inside GameScreen constructor
+        for (GameObject obj : mapData.enemies) {
+            if (obj instanceof Spike) {
+                ((Spike) obj).setToys(mapData.toys);
+            }
+        }
 
 
         // HUD texture (pixel art)
@@ -268,6 +277,7 @@ public class GameScreen implements Screen {
                                     checkFreezeTraps();
                                 }
                                 checkPickups();
+                            checkToyInteractions();
                             checkTrapDamage();
                             checkEnemyContactDamage();
 
@@ -572,7 +582,31 @@ public class GameScreen implements Screen {
 
 
     }
+    private void checkToyInteractions() {
+        // 1. Safety check to ensure mapData and toys list exist
+        if (mapData == null || mapData.toys == null) return;
 
+        Rectangle pb = player.getBounds();
+
+        // 2. Loop through all toys on the map
+        for (GameObject obj : mapData.toys) {
+            if (obj instanceof Toy) {
+                Toy toy = (Toy) obj;
+
+                // 3. If Jerry overlaps an untriggered toy
+                if (!toy.isTriggered() && pb.overlaps(toy.getBounds())) {
+                    toy.trigger(); // This wakes up Spike
+
+                    // 4. Optional: Penalty for being noisy
+                    score = Math.max(0, score - 20);
+
+                    // 5. Play the sound (using your existing collectedSound or a new one)
+                    collectedSound.play(0.5f);
+
+                }
+            }
+        }
+    }
 
     /**
      * Attack logic:

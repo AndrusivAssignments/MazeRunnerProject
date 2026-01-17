@@ -14,7 +14,7 @@ public class Enemy extends GameObject {
     private List<Enemy> enemies; // all enemies in the level (including this one)
 
 
-    private float speed = 50f;
+    protected float speed = 50f;
     private Vector2 direction; // Stores the current X,Y movement direction
     private float changeDirectionTimer = 0f;
 

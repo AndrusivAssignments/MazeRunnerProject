@@ -7,7 +7,9 @@ public enum MazeObjectType {
     TRAP(3),
     ENEMY(4),
     KEY(5),
-    HEARTS(6);
+    HEARTS(6),
+    TOY(7),
+    SPIKE(8);
 
     private final int id;
 
