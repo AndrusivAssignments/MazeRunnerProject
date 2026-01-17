@@ -271,7 +271,7 @@ public class GameScreen implements Screen {
         // Use a smaller font scale for damage text if needed
         float oldScaleX = font.getData().scaleX;
         float oldScaleY = font.getData().scaleY;
-        font.getData().setScale(0.5f);
+        font.getData().setScale(0.3f);
         for (FloatingText text : floatingTexts) {
             text.draw(batch, font);
         }
