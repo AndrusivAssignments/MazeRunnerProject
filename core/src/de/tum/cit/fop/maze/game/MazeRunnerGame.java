@@ -209,9 +209,9 @@ public class MazeRunnerGame extends Game {
     }
      //Victory and Game over
 
-    public void showVictory()
+    public void showVictory(int score)
     {
-        setScreen(new VictoryScreen(this));
+        setScreen(new VictoryScreen(this,score));
     }
     public void showGameOver()
     {

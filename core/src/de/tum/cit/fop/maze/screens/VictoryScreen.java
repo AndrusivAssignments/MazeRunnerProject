@@ -4,6 +4,8 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.BitmapFontCache;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
@@ -22,9 +24,11 @@ public class VictoryScreen implements Screen
     private Texture backgroundTexture;
     private float spawnTimer=0;
     private Texture cheeseTexture;
-    public VictoryScreen(MazeRunnerGame game)
+    private int finalScore;
+    public VictoryScreen(MazeRunnerGame game, int score)
     {
         this.game=game;
+        this.finalScore=score;
         this.stage = new Stage(new ScreenViewport());
         this.backgroundTexture = new Texture(Gdx.files.internal("textures/story-screen.png"));
         this.cheeseTexture= new Texture("textures/cheese.png");
@@ -35,8 +39,24 @@ public class VictoryScreen implements Screen
 
         Label.LabelStyle label1Style = new Label.LabelStyle(game.getSkin().getFont("font"), Color.GOLD);
         Label titleLabel= new Label("VICTORY!",label1Style);
-        titleLabel.setFontScale(2.5f);
-        table.add(titleLabel).padBottom(50).row();
+        titleLabel.setFontScale(3.0f);
+        table.add(titleLabel).padBottom(40).row();
+        //Score
+        Label.LabelStyle scoreStyle= new Label.LabelStyle(game.getSkin().getFont("font"),Color.GOLD);
+        Label scoreLabel=new Label("FINAL SCORE: "+finalScore,scoreStyle);
+        scoreLabel.setFontScale(1.8f);
+        table.add(scoreLabel).padBottom(20).row();
+        //Rank
+        String rankValue = "D";
+        if (finalScore >= 650) rankValue = "S (Master Mouse)";
+        else if (finalScore >= 450) rankValue = "A";
+        else if (finalScore >= 300) rankValue = "B";
+        else rankValue = "C";
+
+        Label.LabelStyle rankStyle = new Label.LabelStyle(game.getSkin().getFont("font"), Color.CYAN);
+        Label rankLabel = new Label("RANK: " + rankValue, rankStyle);
+        rankLabel.setFontScale(1.8f);
+        table.add(rankLabel).padBottom(60).row(); // Large padBottom to separate text from buttons
 
         TextButton nextButton = new TextButton("Play again",game.getSkin());
         table.add(nextButton).width(250).height(60).padBottom(10).row();

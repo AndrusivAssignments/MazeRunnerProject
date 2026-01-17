@@ -246,7 +246,7 @@ public class GameScreen implements Screen {
                      {
                          isFrozen = false;
                          freezeTime=0;
-                         freezeTriggerGuard=2f;
+                         freezeTriggerGuard=1.5f;
                          trapDamageTimer=trapDamageCooldown;
 
 
@@ -280,8 +280,12 @@ public class GameScreen implements Screen {
                                         if (cheeseCount >= 5)
                                         {
                                             gameActive=false;
+                                            if (gameTimer <= 25.0f) {
+                                                score += 200;
+
+                                            }
                                             AchievementManager.getInstance().trigger("COLLECT_CHEESE", 1);
-                                            game.showVictory();
+                                            game.showVictory(score);
                                             return;
                                         }
                                     }
@@ -491,6 +495,7 @@ public class GameScreen implements Screen {
                 {
                     // Handle Cheese logic
                     cheeseCount++;
+                    score+=100;
                     collectedSound.play(0.8f);
                     AchievementManager.getInstance().trigger("COLLECT_CHEESE", 1);
                     it.remove();
@@ -506,6 +511,7 @@ public class GameScreen implements Screen {
             if (pb.overlaps(heart.getBounds())) {
                 if (player.getLives() < maxLives) {
                     player.setLives(player.getLives() + 1);
+                    score+=50;
                     collectedSound.play(0.8f);
                     heartIt.remove();
                     AchievementManager.getInstance().trigger("COLLECT_HEART", 1);
@@ -527,6 +533,7 @@ public class GameScreen implements Screen {
             Rectangle eb = obj.getBounds();
             if (eb != null && pb.overlaps(eb)) {
                 player.takeDamage();
+                score=Math.max(0, score - 50);
                 enemyDamageTimer = enemyDamageCooldown;
                 break;
             }
@@ -541,8 +548,9 @@ public class GameScreen implements Screen {
             Rectangle tb = obj.getBounds();
             if (tb != null && pb.overlaps(tb)) {
                 player.takeDamage();
+                score=Math.max(0, score - 50);
                 trapDamageTimer = trapDamageCooldown;
-                break; // only take 1 tick per cooldown
+                break;
             }
         }
     }
@@ -556,6 +564,7 @@ public class GameScreen implements Screen {
                 if(pb.overlaps(trap.getBounds()))
                 {
                     isFrozen=true;
+                    score=Math.max(0, score - 50);
                     freezeTime=5.0f;
                     break;
                 }
