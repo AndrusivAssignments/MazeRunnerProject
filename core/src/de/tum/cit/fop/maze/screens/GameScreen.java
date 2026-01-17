@@ -27,6 +27,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
 import de.tum.cit.fop.maze.components.DamageVisualEffect;
 import de.tum.cit.fop.maze.components.FloatingText; // Import FloatingText
+import de.tum.cit.fop.maze.components.ScreenShake; // Import ScreenShake
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -51,6 +52,7 @@ public class GameScreen implements Screen {
     private ShapeRenderer debugRenderer = new ShapeRenderer();
     
     private List<FloatingText> floatingTexts = new ArrayList<>();
+    private ScreenShake screenShake;
 
 
 
@@ -63,6 +65,9 @@ public class GameScreen implements Screen {
         camera = new OrthographicCamera();
         camera.setToOrtho(false);
         camera.zoom = 0.35f;
+        
+        // Initialize ScreenShake
+        screenShake = new ScreenShake();
 
         font = game.getSkin().getFont("font");
 
@@ -248,6 +253,9 @@ public class GameScreen implements Screen {
         camera.position.x = (int) camera.position.x;
         camera.position.y = (int) camera.position.y;
 
+        // Apply screen shake
+        screenShake.update(delta, camera);
+
         // --- Render ---
         ScreenUtils.clear(0, 0, 0, 1);
 
@@ -332,6 +340,10 @@ public class GameScreen implements Screen {
     public void spawnDamageText(float x, float y, int damage) {
         // Offset y slightly to appear above enemy
         floatingTexts.add(new FloatingText(x, y + 16, "-" + damage + " HP", 1.0f, 20f));
+    }
+
+    public void triggerScreenShake(float intensity, float duration) {
+        screenShake.shake(intensity, duration);
     }
 
     public HUD getHUD() {

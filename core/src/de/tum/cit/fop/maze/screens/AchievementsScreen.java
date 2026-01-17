@@ -37,7 +37,8 @@ public class AchievementsScreen extends BaseScreen {
         // Header
         Label title = new Label("Skill Tree", game.getSkin());
         title.setFontScale(1.5f);
-        table.add(title).pad(20).top().row();
+        title.setAlignment(Align.center);
+        table.add(title).pad(20).top().center().row();
 
         // --- Tree Area ---
         Group treeGroup = new Group();
@@ -81,25 +82,6 @@ public class AchievementsScreen extends BaseScreen {
                             } else {
                                 shapeRenderer.setColor(0.2f, 0.2f, 0.2f, 1f); // Deep gray
                             }
-                            
-                            // Coords relative to the Group (Actor's coordinate system)
-                            // We need to account for this Actor's position (which is 0,0 inside treeGroup)
-                            // and treeGroup's position is handled by transform matrix? 
-                            // Yes, transform matrix usually handles parent transforms.
-                            // BUT, we need to use getX() / getY() of this actor? No, just a.getX().
-                            
-                            float pX = getParent().getX() + parent.getX() + 32; // Offset by half node size
-                            float pY = getParent().getY() + parent.getY() + 32;
-                            float cX = getParent().getX() + a.getX() + 32;
-                            float cY = getParent().getY() + a.getY() + 32;
-                            
-                            // WAIT: getParent().getX() inside a ScrollPane might be the scroll offset?
-                            // No, Group inside ScrollPane doesn't move its X/Y usually, the ScrollPane view moves.
-                            // However, using ShapeRenderer with batch matrix:
-                            // The batch matrix is already set up for the current drawing context.
-                            // If we use `batch.getTransformMatrix()`, it includes the ScrollPane's translation.
-                            // So we should just use local coordinates (a.getX(), a.getY()) relative to the Group.
-                            // We do NOT add getParent().getX().
                             
                             float pX_local = parent.getX() + 32;
                             float pY_local = parent.getY() + 32;
@@ -171,15 +153,10 @@ public class AchievementsScreen extends BaseScreen {
         scrollPane.setFadeScrollBars(false);
         scrollPane.setScrollingDisabled(false, false); // Allow both
         
-        table.add(scrollPane).expand().fill().row();
+        table.add(scrollPane).expand().fill().center().row();
 
         // --- Details Panel ---
         Table detailsPanel = new Table(game.getSkin());
-        detailsPanel.setBackground(game.getSkin().getDrawable("default-rect")); // Try to find a bg, or generic
-        // Fallback if "default-rect" missing? Use "button" up/down
-        try {
-            detailsPanel.setBackground(game.getSkin().getDrawable("button"));
-        } catch(Exception e) {}
 
         detailsTitle = new Label("Select a node...", game.getSkin());
         detailsTitle.setFontScale(1.1f);
@@ -192,11 +169,11 @@ public class AchievementsScreen extends BaseScreen {
         detailsProgress = new Label("", game.getSkin());
         detailsProgress.setAlignment(Align.center);
         
-        detailsPanel.add(detailsTitle).pad(5).row();
-        detailsPanel.add(detailsDesc).width(600).pad(5).row();
-        detailsPanel.add(detailsProgress).pad(5).row();
+        detailsPanel.add(detailsTitle).pad(10).center().row();
+        detailsPanel.add(detailsDesc).width(550).pad(10).center().row(); 
+        detailsPanel.add(detailsProgress).pad(10).center().row();
         
-        table.add(detailsPanel).height(120).fillX().pad(10).row();
+        table.add(detailsPanel).width(600).height(150).pad(20).center().row();
 
         // Back Button
         TextButton backButton = new TextButton("Back", game.getSkin());
@@ -206,7 +183,7 @@ public class AchievementsScreen extends BaseScreen {
                 game.goToMenu();
             }
         });
-        table.add(backButton).width(200).padBottom(20);
+        table.add(backButton).width(200).padBottom(20).center();
     }
 
     private void showDetails(Achievement a) {

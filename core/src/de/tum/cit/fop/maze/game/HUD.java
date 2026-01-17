@@ -142,7 +142,9 @@ public class HUD implements Disposable {
         float startX = faceX + FACE_SIZE + 15;
         float startY = camera.viewportHeight - 15;
         float gap = 18;
+        float col2Offset = 150; // Offset for the second column
 
+        // Column 1
         // HP
         font.draw(batch, "HP: " + hp + "/100", startX, startY);
 
@@ -150,8 +152,13 @@ public class HUD implements Disposable {
         int stamina = (int) ((player.getCurrentStamina() / player.getMaxStamina()) * 100);
         font.draw(batch, "Stamina: " + stamina + "/100", startX, startY - gap);
 
+        // Column 2
         // Points
-        font.draw(batch, "Points: " + score, startX, startY - gap * 2);
+        font.draw(batch, "Points: " + score, startX + col2Offset, startY);
+
+        // Key Status
+        String keyStatus = player.hasKey() ? "Key: 1/1" : "Key: 0/1";
+        font.draw(batch, keyStatus, startX + col2Offset, startY - gap);
 
         // Reset Font Scale
         font.getData().setScale(originalScaleX, originalScaleY);
@@ -166,13 +173,6 @@ public class HUD implements Disposable {
         float timerX = camera.viewportWidth - 80 - PADDING;
         float timerY = camera.viewportHeight - PADDING - 5;
         font.draw(batch, timerText, timerX, timerY);
-
-        // 3. Draw Key Status (Below Timer or next to it)
-        if (player.hasKey()) {
-            float keyX = timerX - KEY_SIZE - 5;
-            float keyY = camera.viewportHeight - KEY_SIZE - PADDING;
-            batch.draw(keyIcon, keyX, keyY, KEY_SIZE, KEY_SIZE);
-        }
 
         batch.end();
     }

@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import de.tum.cit.fop.maze.components.CharacterAnimator;
@@ -438,6 +439,14 @@ public class Player extends GameObject {
 
         // Restore batch color so nothing else becomes red
         batch.setColor(old);
+        
+        if (hasKey) {
+            TextureRegion keyReg = Key.getKeyTextureRegion();
+            if (keyReg != null) {
+                // Draw key ontop of player
+                batch.draw(keyReg, drawX + 4, drawY + 32, 8, 8);
+            }
+        }
     }
 
 
@@ -446,6 +455,10 @@ public class Player extends GameObject {
         if (lives > 0) lives--;
         damageEffect.trigger();
         timeSinceLastHit = 0f;
+
+        if (game != null && game.getScreen() instanceof de.tum.cit.fop.maze.screens.GameScreen) {
+            ((de.tum.cit.fop.maze.screens.GameScreen) game.getScreen()).triggerScreenShake(3.0f, 0.4f);
+        }
     }
 
     public float getTimeSinceLastHit() {
