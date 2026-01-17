@@ -69,6 +69,12 @@ public class Player extends GameObject {
     // --- Damage visual effect ---
     private DamageVisualEffect damageEffect;
 
+    // Texture region for the HUD arrow pointing to the exit
+    private com.badlogic.gdx.graphics.g2d.TextureRegion arrowRegion;
+
+    // Font used to display the number of lives and key collection status on the HUD
+    private com.badlogic.gdx.graphics.g2d.BitmapFont hudFont;
+
 
     public Player(float x, float y) {
         this.position = new Vector2(x, y);
@@ -83,6 +89,14 @@ public class Player extends GameObject {
         // startRow = 0 because the player is at the top of the image
         this.animator = new CharacterAnimator(playerTexture, 0, 16, 32, 0.1f);
         this.damageEffect = new DamageVisualEffect(0.25f);
+
+        // Initialize the arrow texture and wrap it in a TextureRegion for rotation support
+        Texture tempTexture = new Texture(Gdx.files.internal("textures/arrow.png"));
+        this.arrowRegion = new com.badlogic.gdx.graphics.g2d.TextureRegion(tempTexture);
+
+        // Initialize the font for HUD and set a smaller scale for better visibility above the player
+        this.hudFont = new com.badlogic.gdx.graphics.g2d.BitmapFont();
+        this.hudFont.getData().setScale(0.7f);
     }
 
     public void setKeyBindings(KeyBindings keyBindings) {
@@ -417,6 +431,7 @@ public class Player extends GameObject {
         float drawX = (float) Math.floor(position.x);
         float drawY = (float) Math.floor(position.y);
 
+
         // Save the current batch color (IMPORTANT)
         com.badlogic.gdx.graphics.Color old = batch.getColor();
         // Copy it, because batch.getColor() returns a reference
@@ -433,6 +448,41 @@ public class Player extends GameObject {
         } else {
             batch.draw(animator.getCurrentFrame(), drawX, drawY, 16, 32);
         }
+
+        // HUD ARROW LOGIC: points towards the closest exit !
+        if (exits != null && !exits.isEmpty()) {
+            // 1. Identify the closest exit using Euclidean distance
+            GameObject closestExit = exits.get(0);
+            float minDistance = position.dst(closestExit.getPosition());
+
+            for (GameObject exit : exits) {
+                float dist = position.dst(exit.getPosition());
+                if (dist < minDistance) {
+                    minDistance = dist;
+                    closestExit = exit;
+                }
+            }
+            // 2. Calculate the angle between the player and the target exit
+            float dx = closestExit.getPosition().x - position.x;
+            float dy = closestExit.getPosition().y - position.y;
+            float angle = com.badlogic.gdx.math.MathUtils.atan2(dy,dx) * com.badlogic.gdx.math.MathUtils.radiansToDegrees;
+
+            // 3. Render the arrow above the player's head with the calculated rotation
+            batch.draw(arrowRegion,
+                    drawX, drawY + 35, // positioned slightly above the character/player
+                    8, 8,  // origin point for rotation (center of 8 x 8 texture)
+                    16, 16,  // width and height of the arrow
+                    1f, 1f,  // scale
+                    angle - 90f);  // corrected angle (adjusting for original sprite orientation)
+        }
+
+        // HUD TEXT: display lives and key status
+        hudFont.setColor(com.badlogic.gdx.graphics.Color.WHITE);
+        // Render the number of lives left above the arrow
+        hudFont.draw(batch, "LIVES: " + lives, drawX - 10, drawY + 80);
+        // Render the current key collection status (Requirement: Key collection status)
+        String keyStatus = hasKey ? "FOUND!" : "SEARCHING...";
+        hudFont.draw(batch, "KEY: " + keyStatus, drawX - 10, drawY + 68);
 
         // Restore batch color so nothing else becomes red
         batch.setColor(old);
