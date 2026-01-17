@@ -334,6 +334,34 @@ public class GameScreen implements Screen {
         floatingTexts.add(new FloatingText(x, y + 16, "-" + damage + " HP", 1.0f, 20f));
     }
 
+    public HUD getHUD() {
+        return hud;
+    }
+
+    public void removeAllEnemies() {
+        if (mapData != null && mapData.enemies != null) {
+            // Remove from mapData.enemies
+            Iterator<GameObject> it = mapData.enemies.iterator();
+            while (it.hasNext()) {
+                GameObject obj = it.next();
+                if (obj instanceof Enemy) {
+                    it.remove();
+                }
+            }
+        }
+    }
+
+    public int getEnemyCount() {
+        if (mapData != null && mapData.enemies != null) {
+            int count = 0;
+            for (GameObject obj : mapData.enemies) {
+                if (obj instanceof Enemy) count++;
+            }
+            return count;
+        }
+        return 0;
+    }
+
     @Override
     public void resize(int width, int height) {
         camera.viewportWidth = width;

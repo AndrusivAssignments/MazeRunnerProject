@@ -27,7 +27,7 @@ public class Player extends GameObject {
     private float currentStamina = 100f;
     private float staminaRegenTimer = 0f;
     private float staminaRegenDelay = 1.0f; // delay before regen starts
-    
+
     // Discrete stamina drain settings
     private float sprintTickTimer = 0f;
     private float sprintTickInterval = 0.2f; // Time between drains
@@ -61,7 +61,7 @@ public class Player extends GameObject {
 
     // Facing direction used for attacks (even while standing still)
     private CharacterAnimator.Direction facing = CharacterAnimator.Direction.DOWN;
-    
+
     private de.tum.cit.fop.maze.game.MazeRunnerGame game;
     private boolean hasRunOutOfStamina = false;
 
@@ -142,7 +142,7 @@ public class Player extends GameObject {
         trapDamageTimer -= delta;
         enemyDamageTimer -= delta;
         timeSinceLastHit += delta;
-        
+
         damageEffect.update(delta);
 
         checkKeyPickup();
@@ -151,7 +151,7 @@ public class Player extends GameObject {
 
         float currentSpeed = speed;
         boolean isSprinting = false;
-        
+
         // Determine if player intends to move
         boolean isMovingInput = Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.LEFT)) ||
                                 Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.RIGHT)) ||
@@ -161,7 +161,7 @@ public class Player extends GameObject {
         if (isMovingInput && Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.SPRINT)) && currentStamina > 0) {
             currentSpeed *= sprintMultiplier;
             isSprinting = true;
-            
+
             // Discrete stamina drain
             sprintTickTimer += delta;
             if (sprintTickTimer >= sprintTickInterval) {
@@ -170,13 +170,13 @@ public class Player extends GameObject {
                 if (currentStamina == 0) hasRunOutOfStamina = true;
                 sprintTickTimer = 0f; // Reset timer for next chunk
             }
-            
+
             staminaRegenTimer = 0f; // Reset regen timer
         } else {
             // Reset sprint tick timer so next sprint starts with a delay (or set to interval for instant start)
             // Setting to 0 means you get a small grace period before the first chunk drops
-            sprintTickTimer = 0f; 
-            
+            sprintTickTimer = 0f;
+
             staminaRegenTimer += delta;
             if (staminaRegenTimer >= staminaRegenDelay) {
                 // Discrete stamina regen
@@ -368,7 +368,7 @@ public class Player extends GameObject {
         if (closest != null) {
             closest.takeHit();
             closest.applyKnockbackFrom(getBounds());
-            
+
             // Show damage text
             if (game != null && game.getScreen() instanceof de.tum.cit.fop.maze.screens.GameScreen) {
                 ((de.tum.cit.fop.maze.screens.GameScreen) game.getScreen()).spawnDamageText(closest.getPosition().x, closest.getPosition().y, 1);
@@ -455,6 +455,23 @@ public class Player extends GameObject {
     public void collectKey() { hasKey = true; }
     public boolean hasKey() { return hasKey; }
     public int getLives() { return lives; }
+    public void setCurrentStamina(float currentStamina) {
+        this.currentStamina = currentStamina;
+        if (this.currentStamina > maxStamina) this.currentStamina = maxStamina;
+        if (this.currentStamina < 0) this.currentStamina = 0;
+    }
+
+    /**
+     * Sets health (0-100). Converts to lives (20 HP = 1 Life).
+     */
+    public void setHealth(int health) {
+        this.lives = Math.max(0, health / 20);
+    }
+
+    public void kill() {
+        this.lives = 0;
+    }
+
     public float getCurrentStamina() { return currentStamina; }
     public float getMaxStamina() { return maxStamina; }
     public void setLives(int lives) { this.lives = lives; }

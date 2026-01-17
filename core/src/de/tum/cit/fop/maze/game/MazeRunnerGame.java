@@ -61,7 +61,7 @@ public class MazeRunnerGame extends Game {
         }
 
         // Initialize Console
-        debugConsole = new DebugConsole(spriteBatch, skin);
+        debugConsole = new DebugConsole(spriteBatch, skin, this);
 
         // screenManager.showMenuScreen();
         setScreen(new EntryScreen(this));
