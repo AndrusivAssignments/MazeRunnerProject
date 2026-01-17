@@ -491,6 +491,7 @@ public class GameScreen implements Screen {
                 {
                     // Handle Cheese logic
                     cheeseCount++;
+                    collectedSound.play(0.8f);
                     AchievementManager.getInstance().trigger("COLLECT_CHEESE", 1);
                     it.remove();
                 }
@@ -505,9 +506,9 @@ public class GameScreen implements Screen {
             if (pb.overlaps(heart.getBounds())) {
                 if (player.getLives() < maxLives) {
                     player.setLives(player.getLives() + 1);
-                    AchievementManager.getInstance().trigger("COLLECT_HEART", 1);
+                    collectedSound.play(0.8f);
                     heartIt.remove();
-                    Gdx.app.log("PICKUP", "Heart collected! New lives: " + player.getLives());
+                    AchievementManager.getInstance().trigger("COLLECT_HEART", 1);
                 }
             }
         }
@@ -555,7 +556,6 @@ public class GameScreen implements Screen {
                 if(pb.overlaps(trap.getBounds()))
                 {
                     isFrozen=true;
-                    AchievementManager.getInstance().trigger("GET_FROZEN", 1);
                     freezeTime=5.0f;
                     break;
                 }
@@ -663,7 +663,8 @@ public class GameScreen implements Screen {
     @Override public void hide() {}
 
     @Override
-    public void dispose() {
+    public void dispose()
+    {
         // Avoid disposing shared textures here if used in other screens.
         if(collectedSound!=null)
         {
