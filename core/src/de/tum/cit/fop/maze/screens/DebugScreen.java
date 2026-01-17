@@ -22,9 +22,9 @@ public class DebugScreen extends BaseScreen {
         Table scrollTable = new Table();
         ScrollPane scrollPane = new ScrollPane(scrollTable, game.getSkin());
         scrollPane.setFadeScrollBars(false);
-        
+
         table.add(scrollPane).width(400).height(400).row();
-        
+
         TextButton backButton = new TextButton("Back to Menu", game.getSkin());
         table.add(backButton).width(300).padTop(20);
         backButton.addListener(new ChangeListener() {
