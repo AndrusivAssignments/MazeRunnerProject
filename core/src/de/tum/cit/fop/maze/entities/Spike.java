@@ -1,6 +1,8 @@
 package de.tum.cit.fop.maze.entities;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.audio.Sound;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
@@ -11,15 +13,18 @@ public class Spike extends Enemy
     public enum SpikeState { SLEEPING, WAKING, CHASING }
     private SpikeState state = SpikeState.SLEEPING;
     private List<GameObject> toys;
+    private Sound barkSound;
+    private boolean hasBarked = false;
 
-    private Texture sleepingTexture;
-    private Texture awakeTexture;
+    private Texture dogTexture;
+
 
     public Spike(float x, float y) {
         super(x, y); // Calls Enemy constructor
         this.speed = 90f; // Spike can be faster than normal enemies!
-        this.sleepingTexture = new Texture(Gdx.files.internal("textures/dog.png"));
-        this.awakeTexture = new Texture(Gdx.files.internal("textures/dog.png"));
+        this.barkSound = Gdx.audio.newSound(Gdx.files.internal("music/dog_barking.wav"));
+        this.dogTexture = new Texture(Gdx.files.internal("textures/dog.png"));
+
     }
 
     public void setToys(List<GameObject> toys) {
@@ -32,7 +37,11 @@ public class Spike extends Enemy
                 for (GameObject obj : toys) {
                     if (obj instanceof Toy && ((Toy) obj).isTriggered()) {
                         state = SpikeState.CHASING;
-                        // Optional: play a bark sound here
+                        //play a bark sound here
+                        if (!hasBarked) {
+                            barkSound.play(1.0f);
+                            hasBarked = true;
+                        }
                         break;
                     }
                 }
@@ -45,11 +54,18 @@ public class Spike extends Enemy
     }
     @Override
     public void draw(SpriteBatch batch) {
-        // --- ADD THIS VISUAL LOGIC ---
-        // Pick the texture based on the current state
-        Texture currentTex = (state == SpikeState.SLEEPING) ? sleepingTexture : awakeTexture;
-
-        // Draw Spike at his current position
-        batch.draw(currentTex, position.x, position.y, 16, 16);
+        if (state == SpikeState.SLEEPING) {
+            // Visual trick: Darken the sprite to show he is "asleep"
+            batch.setColor(Color.GRAY);
+            batch.draw(dogTexture, position.x, position.y, 16, 16);
+            batch.setColor(Color.WHITE); // Always reset color to white
+        } else {
+            // Draw normally (awake)
+            batch.draw(dogTexture, position.x, position.y, 16, 16);
+        }
+    }
+    public void dispose() {
+        if (barkSound != null) barkSound.dispose();
+        if (dogTexture != null) dogTexture.dispose();
     }
 }
