@@ -6,10 +6,12 @@ import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
+import com.badlogic.gdx.scenes.scene2d.ui.Slider;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
@@ -22,13 +24,17 @@ public class SettingsScreen implements Screen {
     private final Stage stage;
     private final MazeRunnerGame game;
     private final KeyBindings keyBindings;
+    private Texture backgroundTexture;
+    private final boolean returnToPause;
 
     private KeyBindings.Action waitingForInput = null;
 
-    public SettingsScreen(MazeRunnerGame game) {
+    public SettingsScreen(MazeRunnerGame game, boolean returnToPause) {
         this.game = game;
         this.keyBindings = game.getKeyBindings();
+        this.returnToPause = returnToPause;
         stage = new Stage(new ScreenViewport());
+        backgroundTexture = new Texture(Gdx.files.internal("textures/settings.jpg"));
         rebuildUI();
     }
 
@@ -65,6 +71,20 @@ public class SettingsScreen implements Screen {
         });
         container.add(musicButton).padTop(20).row();
 
+        // Volume Slider
+        Label volumeLabel = new Label("Music Volume", game.getSkin());
+        container.add(volumeLabel).padTop(10).row();
+
+        final Slider volumeSlider = new Slider(0f, 1f, 0.01f, false, game.getSkin());
+        volumeSlider.setValue(game.getMusicVolume());
+        volumeSlider.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                game.setMusicVolume(volumeSlider.getValue());
+            }
+        });
+        container.add(volumeSlider).width(300).padTop(5).row();
+
         for (KeyBindings.Action action : KeyBindings.Action.values()) {
             String keyString = (waitingForInput == action) ? "Press any key..." : Input.Keys.toString(keyBindings.get(action));
             TextButton keyButton = new TextButton(keyString, game.getSkin());
@@ -94,7 +114,11 @@ public class SettingsScreen implements Screen {
         backButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
-                game.goToMenu();
+                if (returnToPause) {
+                    game.goToPauseMenu();
+                } else {
+                    game.goToMenu();
+                }
             }
         });
         container.add(backButton).padTop(20).row();
@@ -103,6 +127,11 @@ public class SettingsScreen implements Screen {
     @Override
     public void render(float delta) {
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+        
+        game.getSpriteBatch().begin();
+        game.getSpriteBatch().draw(backgroundTexture, 0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        game.getSpriteBatch().end();
+        
         stage.act(delta);
         stage.draw();
     }
@@ -140,6 +169,7 @@ public class SettingsScreen implements Screen {
     @Override
     public void dispose() {
         stage.dispose();
+        backgroundTexture.dispose();
     }
 
     @Override

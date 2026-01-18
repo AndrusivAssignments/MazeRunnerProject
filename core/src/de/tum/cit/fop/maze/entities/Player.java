@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import de.tum.cit.fop.maze.components.CharacterAnimator;
@@ -27,7 +28,7 @@ public class Player extends GameObject {
     private float currentStamina = 100f;
     private float staminaRegenTimer = 0f;
     private float staminaRegenDelay = 1.0f; // delay before regen starts
-    
+
     // Discrete stamina drain settings
     private float sprintTickTimer = 0f;
     private float sprintTickInterval = 0.2f; // Time between drains
@@ -39,7 +40,8 @@ public class Player extends GameObject {
     private float staminaRegenChunk = 3f; // Amount recharged per tick
 
     // Game State
-    private int lives = 5;
+    private int stress = 0;
+    private int maxStress = 100;
     private boolean hasKey = false;
     private List<GameObject> walls;
     private List<GameObject> enemies;
@@ -61,7 +63,7 @@ public class Player extends GameObject {
 
     // Facing direction used for attacks (even while standing still)
     private CharacterAnimator.Direction facing = CharacterAnimator.Direction.DOWN;
-    
+
     private de.tum.cit.fop.maze.game.MazeRunnerGame game;
     private boolean hasRunOutOfStamina = false;
 
@@ -142,7 +144,7 @@ public class Player extends GameObject {
         trapDamageTimer -= delta;
         enemyDamageTimer -= delta;
         timeSinceLastHit += delta;
-        
+
         damageEffect.update(delta);
 
         checkKeyPickup();
@@ -151,7 +153,7 @@ public class Player extends GameObject {
 
         float currentSpeed = speed;
         boolean isSprinting = false;
-        
+
         // Determine if player intends to move
         boolean isMovingInput = Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.LEFT)) ||
                                 Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.RIGHT)) ||
@@ -161,7 +163,7 @@ public class Player extends GameObject {
         if (isMovingInput && Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.SPRINT)) && currentStamina > 0) {
             currentSpeed *= sprintMultiplier;
             isSprinting = true;
-            
+
             // Discrete stamina drain
             sprintTickTimer += delta;
             if (sprintTickTimer >= sprintTickInterval) {
@@ -170,13 +172,13 @@ public class Player extends GameObject {
                 if (currentStamina == 0) hasRunOutOfStamina = true;
                 sprintTickTimer = 0f; // Reset timer for next chunk
             }
-            
+
             staminaRegenTimer = 0f; // Reset regen timer
         } else {
             // Reset sprint tick timer so next sprint starts with a delay (or set to interval for instant start)
             // Setting to 0 means you get a small grace period before the first chunk drops
-            sprintTickTimer = 0f; 
-            
+            sprintTickTimer = 0f;
+
             staminaRegenTimer += delta;
             if (staminaRegenTimer >= staminaRegenDelay) {
                 // Discrete stamina regen
@@ -368,7 +370,7 @@ public class Player extends GameObject {
         if (closest != null) {
             closest.takeHit();
             closest.applyKnockbackFrom(getBounds());
-            
+
             // Show damage text
             if (game != null && game.getScreen() instanceof de.tum.cit.fop.maze.screens.GameScreen) {
                 ((de.tum.cit.fop.maze.screens.GameScreen) game.getScreen()).spawnDamageText(closest.getPosition().x, closest.getPosition().y, 1);
@@ -438,14 +440,26 @@ public class Player extends GameObject {
 
         // Restore batch color so nothing else becomes red
         batch.setColor(old);
+
+        if (hasKey) {
+            TextureRegion keyReg = Key.getKeyTextureRegion();
+            if (keyReg != null) {
+                // Draw key ontop of player
+                batch.draw(keyReg, drawX + 4, drawY + 32, 8, 8);
+            }
+        }
     }
 
 
 
     public void takeDamage() {
-        if (lives > 0) lives--;
+        if (stress < maxStress) stress += 20;
         damageEffect.trigger();
         timeSinceLastHit = 0f;
+
+        if (game != null && game.getScreen() instanceof de.tum.cit.fop.maze.screens.GameScreen) {
+            ((de.tum.cit.fop.maze.screens.GameScreen) game.getScreen()).triggerScreenShake(3.0f, 0.4f);
+        }
     }
 
     public float getTimeSinceLastHit() {
@@ -454,10 +468,37 @@ public class Player extends GameObject {
 
     public void collectKey() { hasKey = true; }
     public boolean hasKey() { return hasKey; }
-    public int getLives() { return lives; }
+
+    public int getStress() { return stress; }
+    public int getMaxStress() { return maxStress; }
+    public void getStress(int stress) { this.stress = stress; }
+
+    public void setCurrentStamina(float currentStamina) {
+        this.currentStamina = currentStamina;
+        if (this.currentStamina > maxStamina) this.currentStamina = maxStamina;
+        if (this.currentStamina < 0) this.currentStamina = 0;
+    }
+
+    /**
+     * Sets stress (0-100).
+     */
+    public void setStress(int stress) {
+        this.stress = Math.max(0, Math.min(maxStress, stress));
+    }
+
+    /**
+     * Sets health (0-100). Maps to stress (100 Health = 0 Stress).
+     */
+    public void setHealth(int health) {
+        setStress(100 - health);
+    }
+
+    public void kill() {
+        this.stress = maxStress;
+    }
+
     public float getCurrentStamina() { return currentStamina; }
     public float getMaxStamina() { return maxStamina; }
-    public void setLives(int lives) { this.lives = lives; }
     public void setHasKey(boolean hasKey) { this.hasKey = hasKey; }
     public void setGame(de.tum.cit.fop.maze.game.MazeRunnerGame game) { this.game = game; }
     public boolean hasRunOutOfStamina() { return hasRunOutOfStamina; }

@@ -1,86 +1,212 @@
 package de.tum.cit.fop.maze.screens;
 
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.scenes.scene2d.Actor;
-import com.badlogic.gdx.scenes.scene2d.ui.Label;
-import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
-import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.Group;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
 import de.tum.cit.fop.maze.game.achievements.Achievement;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public class AchievementsScreen extends BaseScreen {
+    private Label detailsTitle;
+    private Label detailsDesc;
+    private Label detailsProgress;
+    private ShapeRenderer shapeRenderer;
 
     public AchievementsScreen(MazeRunnerGame game) {
         super(game);
+        shapeRenderer = new ShapeRenderer();
     }
 
     @Override
     protected void createUI() {
-        Label title = new Label("Achievements", game.getSkin());
-        table.add(title).padBottom(40).row();
+        // Clear the default table setup from BaseScreen if needed, or just use 'table'
+        table.clear();
+        table.setFillParent(true);
 
-        // Create a table for the list of achievements
-        Table achievementsTable = new Table();
-        achievementsTable.top();
+        // Header
+        Label title = new Label("Skill Tree", game.getSkin());
+        title.setFontScale(1.5f);
+        title.setAlignment(Align.center);
+        table.add(title).pad(20).top().center().row();
 
+        // --- Tree Area ---
+        Group treeGroup = new Group();
+        
+        // Build map and calc size
+        float maxX = 0, maxY = 0;
+        Map<String, Achievement> achievementMap = new HashMap<>();
+        for(Achievement a : game.getAchievementManager().getAchievements()) {
+            achievementMap.put(a.getId(), a);
+            maxX = Math.max(maxX, a.getX());
+            maxY = Math.max(maxY, a.getY());
+        }
+        treeGroup.setSize(Math.max(800, maxX + 100), Math.max(600, maxY + 100));
+
+        // 1. Line Renderer Actor (Background connections)
+        Actor lineRenderer = new Actor() {
+            @Override
+            public void draw(com.badlogic.gdx.graphics.g2d.Batch batch, float parentAlpha) {
+                // End batch to use ShapeRenderer
+                batch.end();
+                
+                // Sync matrices
+                shapeRenderer.setProjectionMatrix(batch.getProjectionMatrix());
+                shapeRenderer.setTransformMatrix(batch.getTransformMatrix());
+                
+                Gdx.gl.glEnable(GL20.GL_BLEND);
+                shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+                
+                for (Achievement a : game.getAchievementManager().getAchievements()) {
+                    if (a.getParentId() != null) {
+                        Achievement parent = achievementMap.get(a.getParentId());
+                        if (parent != null) {
+                            // Logic for connection color
+                            boolean bothUnlocked = a.isUnlocked() && parent.isUnlocked();
+                            boolean parentUnlocked = parent.isUnlocked();
+                            
+                            if (bothUnlocked) {
+                                shapeRenderer.setColor(Color.GOLD);
+                            } else if (parentUnlocked) {
+                                shapeRenderer.setColor(Color.DARK_GRAY); // Path available but not completed
+                            } else {
+                                shapeRenderer.setColor(0.2f, 0.2f, 0.2f, 1f); // Deep gray
+                            }
+                            
+                            float pX_local = parent.getX() + 32;
+                            float pY_local = parent.getY() + 32;
+                            float cX_local = a.getX() + 32;
+                            float cY_local = a.getY() + 32;
+
+                            shapeRenderer.rectLine(pX_local, pY_local, cX_local, cY_local, 5f);
+                        }
+                    }
+                }
+                shapeRenderer.end();
+                
+                // Restart batch
+                batch.begin();
+            }
+        };
+        // Ensure lineRenderer covers the whole group area so it doesn't get culled if we had culling
+        lineRenderer.setSize(treeGroup.getWidth(), treeGroup.getHeight());
+        treeGroup.addActor(lineRenderer);
+
+        // 2. Add Nodes
         for (Achievement a : game.getAchievementManager().getAchievements()) {
-            // Achievement Item Container
-            Table itemTable = new Table(game.getSkin());
-            itemTable.setBackground(game.getSkin().getDrawable("button")); // Use button background for panel look
-            itemTable.pad(10);
-
-            String statusText = a.isUnlocked() ? "[UNLOCKED]" : "[LOCKED]";
-            String color = a.isUnlocked() ? "white" : "gray"; // Assume gray font exists or just use dim
-
-            Label nameLabel = new Label(a.getTitle(), game.getSkin()); // Use default font
-            if (!a.isUnlocked()) {
-                nameLabel.setColor(0.7f, 0.7f, 0.7f, 1f);
-            }
+            TextButton node = new TextButton("", game.getSkin());
             
-            Label descLabel = new Label(a.getDescription(), game.getSkin());
-            descLabel.setFontScale(0.8f);
-            descLabel.setWrap(true);
-
-            Label statusLabel = new Label(statusText, game.getSkin());
-            statusLabel.setAlignment(Align.right);
+            // Visual feedback
             if (a.isUnlocked()) {
-                statusLabel.setColor(0f, 1f, 0f, 1f);
+                node.setColor(Color.GOLD);
+                node.setText("OK");
             } else {
-                statusLabel.setColor(1f, 0f, 0f, 1f);
-            }
-
-            // Progress (if not unlocked and not boolean)
-            if (!a.isUnlocked() && a.getTargetValue() > 1) {
-                Label progressLabel = new Label(a.getCurrentValue() + " / " + a.getTargetValue(), game.getSkin());
-                progressLabel.setFontScale(0.8f);
-                itemTable.add(nameLabel).expandX().left();
-                itemTable.add(progressLabel).right().row();
-            } else {
-                itemTable.add(nameLabel).expandX().left().colspan(2).row();
+                 // Check if reachable (parent unlocked)
+                boolean reachable = true;
+                if (a.getParentId() != null) {
+                    Achievement p = achievementMap.get(a.getParentId());
+                    if (p != null && !p.isUnlocked()) reachable = false;
+                }
+                
+                if (reachable) {
+                    node.setColor(Color.WHITE);
+                    node.setText("?");
+                } else {
+                    node.setColor(Color.DARK_GRAY);
+                    node.setText("X");
+                }
             }
             
-            itemTable.add(descLabel).expandX().fillX().left().padTop(5).colspan(2).row();
-            itemTable.add(statusLabel).expandX().right().padTop(5).colspan(2);
-
-            achievementsTable.add(itemTable).width(500).padBottom(10).row();
+            node.setSize(64, 64);
+            node.setPosition(a.getX(), a.getY());
+            
+            node.addListener(new ClickListener() {
+                @Override
+                public void clicked(InputEvent event, float x, float y) {
+                    showDetails(a);
+                }
+            });
+            
+            // Label below node
+            Label nameLabel = new Label(a.getTitle(), game.getSkin());
+            nameLabel.setFontScale(0.7f);
+            nameLabel.setWidth(120);
+            nameLabel.setWrap(true);
+            nameLabel.setAlignment(Align.center);
+            nameLabel.setPosition(a.getX() - 28, a.getY() - 40); 
+            
+            treeGroup.addActor(node);
+            treeGroup.addActor(nameLabel);
         }
 
-        ScrollPane scrollPane = new ScrollPane(achievementsTable, game.getSkin());
+        ScrollPane scrollPane = new ScrollPane(treeGroup, game.getSkin());
         scrollPane.setFadeScrollBars(false);
-        scrollPane.setScrollingDisabled(true, false); // Disable horizontal scrolling
+        scrollPane.setScrollingDisabled(false, false); // Allow both
+        
+        table.add(scrollPane).expand().fill().center().row();
 
-        // Add scroll pane to main table
-        table.add(scrollPane).width(550).height(400).padBottom(20).row();
+        // --- Details Panel ---
+        Table detailsPanel = new Table(game.getSkin());
 
+        detailsTitle = new Label("Select a node...", game.getSkin());
+        detailsTitle.setFontScale(1.1f);
+        detailsTitle.setAlignment(Align.center);
+        
+        detailsDesc = new Label("", game.getSkin());
+        detailsDesc.setWrap(true);
+        detailsDesc.setAlignment(Align.center);
+        
+        detailsProgress = new Label("", game.getSkin());
+        detailsProgress.setAlignment(Align.center);
+        
+        detailsPanel.add(detailsTitle).pad(10).center().row();
+        detailsPanel.add(detailsDesc).width(550).pad(10).center().row(); 
+        detailsPanel.add(detailsProgress).pad(10).center().row();
+        
+        table.add(detailsPanel).width(600).height(150).pad(20).center().row();
+
+        // Back Button
         TextButton backButton = new TextButton("Back", game.getSkin());
-        table.add(backButton).width(300);
         backButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
                 game.goToMenu();
             }
         });
+        table.add(backButton).width(200).padBottom(20).center();
+    }
+
+    private void showDetails(Achievement a) {
+        String status = a.isUnlocked() ? " [UNLOCKED]" : " [LOCKED]";
+        detailsTitle.setText(a.getTitle() + status);
+        detailsDesc.setText(a.getDescription());
+        
+        if (a.getTargetValue() > 1 && !a.isUnlocked()) {
+            detailsProgress.setText("Progress: " + a.getCurrentValue() + " / " + a.getTargetValue());
+        } else {
+            detailsProgress.setText("");
+        }
+        
+        if (a.isUnlocked()) {
+            detailsTitle.setColor(Color.GOLD);
+        } else {
+            detailsTitle.setColor(Color.WHITE);
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        super.dispose();
+        if (shapeRenderer != null) shapeRenderer.dispose();
     }
 }

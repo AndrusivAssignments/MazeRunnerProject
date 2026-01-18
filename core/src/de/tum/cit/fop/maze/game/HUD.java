@@ -78,13 +78,13 @@ public class HUD implements Disposable {
         // --- Draw Translucent Top Bar Background ---
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
-        
+
         shapeRenderer.setProjectionMatrix(camera.combined);
-        
+
         // Background Fill
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.rect(
-            0, camera.viewportHeight - barHeight, 
+            0, camera.viewportHeight - barHeight,
             barWidth, barHeight,
             new Color(0f, 0f, 0.5f, 0f),  // Bottom Left
             new Color(0f, 0f, 0.5f, 0f),  // Bottom Right
@@ -92,14 +92,14 @@ public class HUD implements Disposable {
             new Color(0f, 0f, 0.5f, 0.8f)  // Top Left
         );
         shapeRenderer.end();
-        
+
         // White Frame & Face Frame
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
         shapeRenderer.setColor(Color.WHITE);
         shapeRenderer.rect(0, camera.viewportHeight - barHeight, barWidth, barHeight);
         shapeRenderer.rect(faceX, faceY, FACE_SIZE, FACE_SIZE);
         shapeRenderer.end();
-        
+
         Gdx.gl.glDisable(GL20.GL_BLEND);
 
 
@@ -109,7 +109,7 @@ public class HUD implements Disposable {
         // Draw Face
         Texture currentFace;
         float timeSinceHit = player.getTimeSinceLastHit();
-        int hp = player.getLives() * 20;
+        int stress = player.getStress();
         boolean tintRed = false;
 
         if (timeSinceHit < 3.0f) {
@@ -118,7 +118,7 @@ public class HUD implements Disposable {
                 tintRed = true;
             }
         } else {
-            if (hp > 50) {
+            if (stress < 50) {
                 currentFace = faceNormal;
             } else {
                 currentFace = faceCrying;
@@ -142,16 +142,23 @@ public class HUD implements Disposable {
         float startX = faceX + FACE_SIZE + 15;
         float startY = camera.viewportHeight - 15;
         float gap = 18;
-        
-        // HP
-        font.draw(batch, "HP: " + hp + "/100", startX, startY);
-        
+        float col2Offset = 150; // Offset for the second column
+
+        // Column 1
+        // Stress
+        font.draw(batch, "Stress: " + stress + "/100", startX, startY);
+
         // Stamina
         int stamina = (int) ((player.getCurrentStamina() / player.getMaxStamina()) * 100);
         font.draw(batch, "Stamina: " + stamina + "/100", startX, startY - gap);
-        
+
+        // Column 2
         // Points
-        font.draw(batch, "Points: " + score, startX, startY - gap * 2);
+        font.draw(batch, "Points: " + score, startX + col2Offset, startY);
+
+        // Key Status
+        String keyStatus = player.hasKey() ? "Key: 1/1" : "Key: 0/1";
+        font.draw(batch, keyStatus, startX + col2Offset, startY - gap);
 
         // Reset Font Scale
         font.getData().setScale(originalScaleX, originalScaleY);
@@ -167,27 +174,21 @@ public class HUD implements Disposable {
         float timerY = camera.viewportHeight - PADDING - 5;
         font.draw(batch, timerText, timerX, timerY);
 
-        // 3. Draw Key Status (Below Timer or next to it)
-        if (player.hasKey()) {
-            float keyX = timerX - KEY_SIZE - 5;
-            float keyY = camera.viewportHeight - KEY_SIZE - PADDING;
-            batch.draw(keyIcon, keyX, keyY, KEY_SIZE, KEY_SIZE);
-        }
-
         batch.end();
     }
 
     @Override
     public void dispose() {
         objectsTexture.dispose();
-        faceNormal.dispose();
-        faceCrying.dispose();
-        faceAttacked.dispose();
         shapeRenderer.dispose();
         // Font is owned by GameScreen/Skin, so we don't dispose it here if passed in.
     }
-    
+
     public float getElapsedTime() {
         return elapsedTime;
+    }
+
+    public void setElapsedTime(float elapsedTime) {
+        this.elapsedTime = elapsedTime;
     }
 }

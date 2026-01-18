@@ -27,8 +27,8 @@ public class ScreenManager {
         setScreen(new PauseMenuScreen(game));
     }
 
-    public void showSettingsScreen() {
-        setScreen(new SettingsScreen(game));
+    public void showSettingsScreen(boolean returnToPause) {
+        setScreen(new SettingsScreen(game, returnToPause));
     }
 
     public void showEndlessSurvivalScreen() {

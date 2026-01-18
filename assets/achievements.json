@@ -4,41 +4,56 @@
     "title": "First Strike",
     "description": "Defeat your first enemy",
     "category": "COMBAT",
-    "targetValue": 1
+    "targetValue": 1,
+    "x": 100,
+    "y": 300
   },
   {
     "id": "hunter",
     "title": "Hunter",
     "description": "Defeat 10 enemies",
     "category": "COMBAT",
-    "targetValue": 10
+    "targetValue": 10,
+    "parentId": "first_strike",
+    "x": 350,
+    "y": 300
   },
   {
     "id": "forest_quiet",
     "title": "The Forest Is Quiet",
     "description": "Defeat all enemies in a level",
     "category": "COMBAT",
-    "targetValue": 1
+    "targetValue": 1,
+    "parentId": "hunter",
+    "x": 600,
+    "y": 300
   },
   {
     "id": "quick_feet",
     "title": "Quick Feet",
     "description": "Complete the level under 100 seconds",
     "category": "SPEED",
-    "targetValue": 100
-  },
-  {
-    "id": "close_call",
-    "title": "Close Call",
-    "description": "Finish a level with <= 10% health remaining",
-    "category": "SURVIVAL",
-    "targetValue": 1
+    "targetValue": 100,
+    "x": 100,
+    "y": 100
   },
   {
     "id": "prepared",
     "title": "Prepared",
     "description": "Finish the level without running out of stamina",
     "category": "RESOURCE",
-    "targetValue": 1
+    "targetValue": 1,
+    "parentId": "quick_feet",
+    "x": 350,
+    "y": 100
+  },
+  {
+    "id": "close_call",
+    "title": "Close Call",
+    "description": "Finish a level with <= 10% health remaining",
+    "category": "SURVIVAL",
+    "targetValue": 1,
+    "x": 100,
+    "y": 500
   }
 ]

@@ -15,15 +15,18 @@ public class Key extends GameObject {
     public Key(float x, float y) {
         this.position = new Vector2(x, y);
         this.bounds = new Rectangle(x, y, 16, 16);
+        ensureTextureLoaded();
+    }
+    
+    public static TextureRegion getKeyTextureRegion() {
+        ensureTextureLoaded();
+        return keyTextureRegion;
+    }
 
+    private static void ensureTextureLoaded() {
         if (keyTexture == null) {
             keyTexture = new Texture(Gdx.files.internal("textures/objects.png"));
-
-            // 1. Split the image into 16x16 tiles
             TextureRegion[][] tmp = TextureRegion.split(keyTexture, 16, 16);
-
-            // 2. Select the Coin
-            // Row 3 (4th from top), Column 0 (1st from left)
             keyTextureRegion = tmp[5][0];
         }
     }

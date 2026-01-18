@@ -1,8 +1,15 @@
-
 {
+SPRINT: {
+	class: java.lang.Integer
+	value: 59
+}
 UP: {
 	class: java.lang.Integer
 	value: 19
+}
+DOWN: {
+	class: java.lang.Integer
+	value: 20
 }
 DOWN: {
 	class: java.lang.Integer
@@ -12,6 +19,10 @@ ATTACK: {
 	class: java.lang.Integer
 	value: 62
 }
+RIGHT: {
+	class: java.lang.Integer
+	value: 22
+}
 LEFT: {
 	class: java.lang.Integer
 	value: 21
@@ -20,8 +31,20 @@ SPRINT: {
 	class: java.lang.Integer
 	value: 59
 }
+LEFT: {
+	class: java.lang.Integer
+	value: 21
+}
 RIGHT: {
 	class: java.lang.Integer
 	value: 22
+}
+UP: {
+	class: java.lang.Integer
+	value: 19
+}
+ATTACK: {
+	class: java.lang.Integer
+	value: 62
 }
 }

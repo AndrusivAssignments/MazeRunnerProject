@@ -4,7 +4,7 @@ public class GameState {
     public String mapPath;
     public float playerPositionX;
     public float playerPositionY;
-    public int playerLives;
+    public int playerStress;
     public boolean playerHasKey;
     public int enemiesKilled;
     public int keysCollected;

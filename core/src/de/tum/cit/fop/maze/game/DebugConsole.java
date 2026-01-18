@@ -15,13 +15,29 @@ public class DebugConsole implements Disposable {
     private TextField consoleInput;
     private boolean isConsoleOpen = false;
     private InputProcessor lastInputProcessor;
+    private de.tum.cit.fop.maze.game.debug.CommandManager commandManager;
+    private MazeRunnerGame game;
 
-    public DebugConsole(SpriteBatch spriteBatch, Skin skin) {
+    public DebugConsole(SpriteBatch spriteBatch, Skin skin, MazeRunnerGame game) {
+        this.game = game;
+        this.commandManager = new de.tum.cit.fop.maze.game.debug.CommandManager();
+        
         consoleStage = new Stage(new ScreenViewport(), spriteBatch);
         consoleInput = new TextField("", skin);
         consoleInput.setMessageText("Enter command...");
         consoleInput.setWidth(Gdx.graphics.getWidth());
         consoleInput.setPosition(0, Gdx.graphics.getHeight() - consoleInput.getHeight()); // Top of screen
+        
+        consoleInput.setTextFieldListener((textField, c) -> {
+            if (c == '\r' || c == '\n') {
+                String input = textField.getText();
+                if (!input.trim().isEmpty()) {
+                    commandManager.handleCommand(game, input);
+                    textField.setText(""); // Clear input
+                }
+            }
+        });
+        
         consoleStage.addActor(consoleInput);
     }
 

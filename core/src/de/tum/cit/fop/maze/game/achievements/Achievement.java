@@ -9,6 +9,11 @@ public class Achievement {
     
     private int currentValue;
     private boolean unlocked;
+    
+    // Graph / Tree visualization data
+    private String parentId;
+    private float x;
+    private float y;
 
     public Achievement() {
     }
@@ -34,4 +39,8 @@ public class Achievement {
     
     public boolean isUnlocked() { return unlocked; }
     public void setUnlocked(boolean unlocked) { this.unlocked = unlocked; }
+    
+    public String getParentId() { return parentId; }
+    public float getX() { return x; }
+    public float getY() { return y; }
 }
