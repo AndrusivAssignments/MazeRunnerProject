@@ -112,6 +112,8 @@ public class Player extends GameObject {
         this.exits = exits;
     }
 
+
+
     public boolean isFinished() {
         if (!hasKey || exits == null) return false;
         for (GameObject exit : exits) {

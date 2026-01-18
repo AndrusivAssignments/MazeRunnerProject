@@ -39,12 +39,12 @@ LEFT: {
 	class: java.lang.Integer
 	value: 29
 }
-ATTACK: {
-	class: java.lang.Integer
-	value: 38
-}
 UP: {
 	class: java.lang.Integer
 	value: 51
+}
+ATTACK: {
+	class: java.lang.Integer
+	value: 38
 }
 }

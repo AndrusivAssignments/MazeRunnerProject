@@ -34,8 +34,7 @@ import de.tum.cit.fop.maze.game.HUD;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
 import de.tum.cit.fop.maze.utils.KeyBindings;
 import de.tum.cit.fop.maze.utils.MapLoader;
-
-import com.badlogic.gdx.graphics.Texture;
+import de.tum.cit.fop.maze.utils.MapLoaderForTiledMaps;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
 
@@ -113,9 +112,14 @@ public class GameScreen implements Screen {
             player = new Player(mapData.entryPoint.x, mapData.entryPoint.y);
         } else {
             player = new Player(state.playerPositionX, state.playerPositionY);
-            player.setLives(state.playerLives);
+
+            // Load health/stress ONLY if your GameState contains it.
+            // If you don't have playerStress in GameState, keep this line commented.
+            // player.setStress(state.playerStress);
+
             player.setHasKey(state.playerHasKey);
         }
+
 
         player.setKeyBindings(keyBindings);
         player.setWalls(mapData.walls);
@@ -163,9 +167,95 @@ public class GameScreen implements Screen {
         return player;
     }
 
+    // --- Debug/Console support methods (used by CommandManager) ---
+
+    /** Exposes HUD for debug console commands (elapsed time, etc.) */
+    public HUD getHUD() {
+        return hud;
+    }
+
+    /** Removes all enemies from the current map (debug command support). */
+    public void removeAllEnemies() {
+        if (mapData != null && mapData.enemies != null) {
+            mapData.enemies.clear();
+        }
+    }
+
+    /** Returns the current number of enemies alive (debug command support). */
+    public int getEnemyCount() {
+        if (mapData == null || mapData.enemies == null) return 0;
+        return mapData.enemies.size();
+    }
+
+
     public String getMapPath() {
         return mapPath;
     }
+
+    // Converts Player stress (0..100) to health (100..0)
+    private static int getPlayerHealth(Player p) {
+        if (p == null) return 0;
+        return p.getMaxStress() - p.getStress(); // 0..100
+    }
+
+
+    private static boolean isLevelOneProperties(String mapPath) {
+        return mapPath != null && mapPath.endsWith("level-1.properties");
+    }
+
+    private void loadLevel1FromTmx(String tmxPath) {
+        useTmx = true;
+
+        tmxData = MapLoaderForTiledMaps.load(tmxPath, 16, "Collision");
+        tmxRenderer = new OrthogonalTiledMapRenderer(tmxData.map, 1f);
+
+        mapData = new MapLoader.MapData();
+
+        MapLayer collision = tmxData.map.getLayers().get("Collision");
+        if (collision != null) {
+            for (MapObject obj : collision.getObjects()) {
+                String type = safeType(obj);
+                Rectangle r = boundsOf(obj);
+                if (r == null) continue;
+
+                r.x *= tmxData.scale;
+                r.y *= tmxData.scale;
+                r.width *= tmxData.scale;
+                r.height *= tmxData.scale;
+
+                boolean blocks =
+                        type.equalsIgnoreCase("End") ||
+                                type.equalsIgnoreCase("Fence") ||
+                                type.equalsIgnoreCase("Water") ||
+                                type.equalsIgnoreCase("Stone") ||
+                                type.equalsIgnoreCase("Bush") ||
+                                type.equalsIgnoreCase("Tent");
+
+                if (blocks) addTiledWallsFromRect(r, 16f);
+
+                if (type.equalsIgnoreCase("Exit")) {
+                    mapData.exits.add(new Exit(r.x, r.y));
+                }
+            }
+        }
+
+        spawnKeysFromLayer("Apples");
+        spawnKeysFromLayer("Gems");
+
+        for (Vector2 p : tmxData.enemySpawns) {
+            mapData.enemies.add(new Enemy(p.x, p.y));
+        }
+
+        if (tmxData.playerSpawn != null) {
+            mapData.entryPoint.set(tmxData.playerSpawn.x, tmxData.playerSpawn.y);
+        } else {
+            mapData.entryPoint.set(32f, 32f);
+        }
+
+        mapData.gridWidth = tmxData.map.getProperties().get("width", Integer.class);
+        mapData.gridHeight = tmxData.map.getProperties().get("height", Integer.class);
+    }
+
 
 
     private void addTiledWallsFromRect(Rectangle r, float tileSize) {
@@ -284,24 +374,27 @@ public class GameScreen implements Screen {
                 player.setHasKey(mapData.keys.isEmpty());
 
 
-                if (player.getLives() <= 0) {
+                if (player.getStress() >= player.getMaxStress()) {
                     game.showGameOver(mapPath);
                     return;
                 }
+
 
                 if (player.isFinished()) {
                     int currentEnemies = mapData.enemies.size();
                     int enemiesDefeated = initialEnemyCount - currentEnemies;
 
+                    int playerHealth = getPlayerHealth(player); // 0..100
+
                     de.tum.cit.fop.maze.game.achievements.AchievementManager.LevelCompletionData data =
-                        new de.tum.cit.fop.maze.game.achievements.AchievementManager.LevelCompletionData(
-                            hud.getElapsedTime(),
-                            player.getLives(), // Assuming lives is health for "Close Call", or convert lives to health %
-                            5, // Max lives (hardcoded in Player for now, should be constant)
-                            enemiesDefeated,
-                            initialEnemyCount,
-                            player.hasRunOutOfStamina()
-                        );
+                            new de.tum.cit.fop.maze.game.achievements.AchievementManager.LevelCompletionData(
+                                    hud.getElapsedTime(),
+                                    playerHealth,
+                                    100, // max health in your model
+                                    enemiesDefeated,
+                                    initialEnemyCount,
+                                    player.hasRunOutOfStamina()
+                            );
 
                     game.getAchievementManager().notifyEvent(
                         de.tum.cit.fop.maze.game.achievements.AchievementManager.EventType.LEVEL_COMPLETED,
@@ -458,5 +551,8 @@ public class GameScreen implements Screen {
             tmxData = null;
         }
         debugRenderer.dispose();
+    }
+
+    public void triggerScreenShake(float v, float v1) {
     }
 }
