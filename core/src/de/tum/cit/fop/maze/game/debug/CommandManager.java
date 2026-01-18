@@ -123,6 +123,35 @@ public class CommandManager {
         register("game.state.pause", (game, args) -> game.goToPauseMenu());
         register("game.state.resume", (game, args) -> game.resumeGame());
 
+        // --- Fog Commands ---
+        register("game.fog.toggle", new CommandWithGameScreen((screen, args, game) -> {
+            boolean newState = !screen.isFogEnabled();
+            screen.setFogEnabled(newState);
+            Gdx.app.log("Console", "Fog enabled: " + newState);
+        }));
+
+        register("game.fog.set", new CommandWithGameScreen((screen, args, game) -> {
+            if (args.length < 1) return;
+            String arg = args[0].toLowerCase();
+            if (arg.equals("true") || arg.equals("false") || arg.equals("on") || arg.equals("off")) {
+                boolean val = Boolean.parseBoolean(arg) || arg.equals("on");
+                screen.setFogEnabled(val);
+                Gdx.app.log("Console", "Fog enabled: " + val);
+            } else {
+                try {
+                    float radius = Float.parseFloat(arg);
+                    screen.setFogRadius(radius);
+                    if (!screen.isFogEnabled()) {
+                        screen.setFogEnabled(true);
+                        Gdx.app.log("Console", "Fog enabled automatically.");
+                    }
+                    Gdx.app.log("Console", "Fog radius set to: " + radius);
+                } catch (NumberFormatException e) {
+                    Gdx.app.log("Console", "Invalid argument. Use true/false/on/off or a number.");
+                }
+            }
+        }));
+
         // --- World Commands (Partial Implementation) ---
         // world.enemies.spawn -> Requires logic to add enemy to map data in GameScreen
         // world.enemies.remove.all -> Requires accessing mapData in GameScreen

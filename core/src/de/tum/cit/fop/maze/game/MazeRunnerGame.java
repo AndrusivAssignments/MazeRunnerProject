@@ -117,8 +117,8 @@ public class MazeRunnerGame extends Game {
             }
 
             if (gs != null && gs.getPlayer() != null) {
-                // High stress (>= 60%)
-                if (gs.getPlayer().getStress() >= 60) {
+                // High stress (> 50%)
+                if (gs.getPlayer().getStress() > 50) {
                     lowHealth = true; // reusing variable name 'lowHealth' for 'highStress' scenario to avoid renaming everything
                 }
             }
@@ -188,6 +188,10 @@ public class MazeRunnerGame extends Game {
     }
 
     public void goToMenu() {
+        if (previousScreen != null) {
+            previousScreen.dispose();
+            previousScreen = null;
+        }
         screenManager.showMenuScreen();
     }
 

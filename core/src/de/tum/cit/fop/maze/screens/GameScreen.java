@@ -3,6 +3,7 @@ package de.tum.cit.fop.maze.screens;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -14,6 +15,7 @@ import com.badlogic.gdx.maps.objects.EllipseMapObject;
 import com.badlogic.gdx.maps.objects.PolygonMapObject;
 import com.badlogic.gdx.maps.objects.PolylineMapObject;
 import com.badlogic.gdx.maps.objects.RectangleMapObject;
+import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
 import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
 import com.badlogic.gdx.math.Ellipse;
 import com.badlogic.gdx.math.MathUtils;
@@ -42,7 +44,8 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
 
 import de.tum.cit.fop.maze.components.DamageVisualEffect;
-import de.tum.cit.fop.maze.components.FloatingText; // Import FloatingText
+import de.tum.cit.fop.maze.components.FloatingText;
+import de.tum.cit.fop.maze.components.ScreenShake;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -66,6 +69,11 @@ public class GameScreen implements Screen {
 
     private final ShapeRenderer debugRenderer = new ShapeRenderer();
     private final List<FloatingText> floatingTexts = new ArrayList<>();
+    private ScreenShake screenShake;
+
+    // --- Fog of War ---
+    private boolean fogEnabled = true;
+    private float fogRadius = 100f;
 
     // --- TMX (level 1 only) ---
     private boolean useTmx = false;
@@ -77,11 +85,12 @@ public class GameScreen implements Screen {
         this.keyBindings = game.getKeyBindings();
 
         camera = new OrthographicCamera();
-        camera.setToOrtho(false);
-        camera.zoom = 0.35f;
+                camera.setToOrtho(false);
+                camera.zoom = 0.1f;
 
-        font = game.getSkin().getFont("font");
+                screenShake = new ScreenShake();
 
+                font = game.getSkin().getFont("font");
         // Decide which map to load
         // -------------------- LOAD MAP (CLEAN) --------------------
         if (state != null) this.mapPath = state.mapPath;
@@ -342,7 +351,10 @@ public class GameScreen implements Screen {
     // ---------------- SCREEN ----------------
 
     @Override
-    public void show() {}
+    public void show() {
+        isPaused = false;
+        Gdx.input.setInputProcessor(null);
+    }
 
     @Override
     public void render(float delta) {
@@ -431,9 +443,38 @@ public class GameScreen implements Screen {
             }
         }
 
+        // Camera clamping
+        float viewW = camera.viewportWidth * camera.zoom;
+        float viewH = camera.viewportHeight * camera.zoom;
+
+        if (mapData != null && mapData.gridWidth > 0 && mapData.gridHeight > 0) {
+            float mapW = mapData.gridWidth * 16f;
+            float mapH = mapData.gridHeight * 16f;
+
+            float minX = viewW / 2;
+            float minY = viewH / 2;
+            float maxX = mapW - viewW / 2;
+            float maxY = mapH - viewH / 2;
+
+            // Center if map is smaller than view
+            if (maxX < minX) {
+                camera.position.x = mapW / 2;
+            } else {
+                camera.position.x = MathUtils.clamp(camera.position.x, minX, maxX);
+            }
+
+            if (maxY < minY) {
+                camera.position.y = mapH / 2;
+            } else {
+                camera.position.y = MathUtils.clamp(camera.position.y, minY, maxY);
+            }
+        }
+
         camera.update();
         camera.position.x = (int) camera.position.x;
         camera.position.y = (int) camera.position.y;
+
+        screenShake.update(delta, camera);
 
         ScreenUtils.clear(0, 0, 0, 1);
 
@@ -449,6 +490,16 @@ public class GameScreen implements Screen {
 
         if (mapData != null) {
             for (GameObject obj : mapData.getAllObjects()) {
+                // Fog filtering removed from here because we overlay black now
+                // But wait, if we want to hide objects "under" the fog (not just darken), we shouldn't draw them?
+                // The overlay covers them anyway. Drawing them is wasted GPU but simpler logic.
+                // However, "Fog of War" usually means you don't see them.
+                // If I keep filtering, objects "pop" in/out at edge.
+                // If I don't filter, they fade in/out with the circle edge if using texture, but with sharp circle they pop anyway.
+                // Let's keep filtering for performance? No, overlay covers it.
+                // BUT, overlay punch-hole might reveal objects.
+                // Let's remove filtering to ensure objects near edge are visible inside the circle.
+
                 if (useTmx && obj instanceof Wall) continue; // skip wall drawing only in TMX mode
                 obj.draw(batch);
             }
@@ -458,19 +509,59 @@ public class GameScreen implements Screen {
         }
 
         // Draw floating texts
-        // Use a smaller font scale for damage text if needed
         float oldScaleX = font.getData().scaleX;
         float oldScaleY = font.getData().scaleY;
-        font.getData().setScale(0.5f);
+        font.getData().setScale(0.2f);
         for (FloatingText text : floatingTexts) {
             text.draw(batch, font);
         }
         font.getData().setScale(oldScaleX, oldScaleY);
 
-        batch.setColor(1f, 1f, 1f, 1f);
-
         batch.end();
 
+                // --- FOG OVERLAY (Stencil) ---
+                if (fogEnabled && player != null) {
+                    // 1. Enable Stencil Test
+                    Gdx.gl.glEnable(GL20.GL_STENCIL_TEST);
+                    Gdx.gl.glClear(GL20.GL_STENCIL_BUFFER_BIT);
+        
+                    // 2. Draw Vision Circle to Stencil Buffer (Value = 1)
+                    // Disable color and depth writes
+                    Gdx.gl.glColorMask(false, false, false, false);
+                    Gdx.gl.glDepthMask(false);
+                    
+                    // Always pass test, replace stencil value with 1
+                    Gdx.gl.glStencilFunc(GL20.GL_ALWAYS, 1, 1);
+                    Gdx.gl.glStencilOp(GL20.GL_REPLACE, GL20.GL_REPLACE, GL20.GL_REPLACE);
+        
+                    debugRenderer.setProjectionMatrix(camera.combined);
+                    debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
+                    
+                    float pX = player.getPosition().x + 8; 
+                    float pY = player.getPosition().y + 16;
+                    debugRenderer.circle(pX, pY, fogRadius, 32);
+                    debugRenderer.end();
+        
+                    // 3. Draw Black Fog where Stencil != 1 (Everything except the circle)
+                    // Enable color and depth writes
+                    Gdx.gl.glColorMask(true, true, true, true);
+                    Gdx.gl.glDepthMask(true);
+                    
+                                // Pass test if stencil value is NOT 1
+                                Gdx.gl.glStencilFunc(GL20.GL_NOTEQUAL, 1, 1);
+                                Gdx.gl.glStencilOp(GL20.GL_KEEP, GL20.GL_KEEP, GL20.GL_KEEP);
+                    
+                                debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
+                                debugRenderer.setColor(0f, 0f, 0f, 1f);
+                                
+                                float leftView = camera.position.x - viewW / 2;
+                                float bottomView = camera.position.y - viewH / 2;
+                                
+                                debugRenderer.rect(leftView, bottomView, viewW, viewH);
+                                debugRenderer.end();        
+                    // 4. Disable Stencil Test
+                    Gdx.gl.glDisable(GL20.GL_STENCIL_TEST);
+                }
         // HUD
         int baseScore = (int) game.getScoreManager().getBaseScore();
         hud.renderUI(batch, player, delta, isPaused, baseScore);
@@ -478,6 +569,7 @@ public class GameScreen implements Screen {
         // Debug hitboxes
         debugRenderer.setProjectionMatrix(camera.combined);
         debugRenderer.begin(ShapeRenderer.ShapeType.Line);
+        debugRenderer.setColor(1f, 1f, 1f, 1f); // WHITE hitboxes
 
         if (player != null) {
             Rectangle r = player.getBounds();
@@ -553,6 +645,25 @@ public class GameScreen implements Screen {
         debugRenderer.dispose();
     }
 
-    public void triggerScreenShake(float v, float v1) {
+    public void triggerScreenShake(float intensity, float duration) {
+        if (screenShake != null) {
+            screenShake.shake(intensity, duration);
+        }
+    }
+
+    public boolean isFogEnabled() {
+        return fogEnabled;
+    }
+
+    public void setFogEnabled(boolean enabled) {
+        this.fogEnabled = enabled;
+    }
+
+    public void setFogRadius(float radius) {
+        this.fogRadius = radius;
+    }
+
+    public float getFogRadius() {
+        return fogRadius;
     }
 }

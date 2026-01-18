@@ -37,7 +37,7 @@ public class LevelScreen implements Screen {
 
         FileHandle mapsDir = Gdx.files.internal("maps");
         Gdx.app.log("LevelScreen", "Checking maps directory: " + mapsDir.file().getAbsolutePath() + ", exists: " + mapsDir.exists() + ", isDirectory: " + mapsDir.isDirectory());
-        
+
         if (!mapsDir.exists() || !mapsDir.isDirectory()) {
             mapsDir = Gdx.files.internal("assets/maps");
              Gdx.app.log("LevelScreen", "Checking assets/maps directory: " + mapsDir.file().getAbsolutePath() + ", exists: " + mapsDir.exists() + ", isDirectory: " + mapsDir.isDirectory());
@@ -48,7 +48,7 @@ public class LevelScreen implements Screen {
             Gdx.app.log("LevelScreen", "No files found via list(). Attempting fallback...");
             java.util.List<FileHandle> fallbackFiles = new java.util.ArrayList<>();
             String[] prefixes = {"maps/", "assets/maps/"};
-            
+
             for (String prefix : prefixes) {
                 for (int i = 1; i <= 5; i++) {
                     String filename = "level-" + i + ".properties";
@@ -80,7 +80,7 @@ public class LevelScreen implements Screen {
             if (levelName.startsWith("level-")) {
                 levelName = levelName.replace("level-", "Day ");
             }
-            
+
             TextButton levelButton = new TextButton(levelName, game.getSkin());
             levelButton.addListener(new ChangeListener() {
                 @Override

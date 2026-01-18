@@ -26,6 +26,7 @@ public class DesktopLauncher {
 		// Set the window size to 80% of the screen width and height
 		        config.setWindowedMode(1280, 720);		config.useVsync(true); // Enable vertical sync
 		config.setForegroundFPS(60); // Set the foreground frames per second
+        config.setBackBufferConfig(8, 8, 8, 8, 16, 8, 0); // Enable Stencil Buffer
 
 		// Launch the game
 		new Lwjgl3Application(new MazeRunnerGame(new DesktopFileChooser()), config);
