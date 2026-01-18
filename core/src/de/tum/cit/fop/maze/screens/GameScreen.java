@@ -562,9 +562,22 @@ public class GameScreen implements Screen {
                     // 4. Disable Stencil Test
                     Gdx.gl.glDisable(GL20.GL_STENCIL_TEST);
                 }
+        // Find closest exit
+        Vector2 closestExitPos = null;
+        if (player != null && mapData != null && mapData.exits != null && !mapData.exits.isEmpty()) {
+            float minDist2 = Float.MAX_VALUE;
+            for (GameObject exit : mapData.exits) {
+                float dst2 = player.getPosition().dst2(exit.getPosition());
+                if (dst2 < minDist2) {
+                    minDist2 = dst2;
+                    closestExitPos = exit.getPosition();
+                }
+            }
+        }
+
         // HUD
         int baseScore = (int) game.getScoreManager().getBaseScore();
-        hud.renderUI(batch, player, delta, isPaused, baseScore);
+        hud.renderUI(batch, player, delta, isPaused, baseScore, closestExitPos);
 
         // Debug hitboxes
         debugRenderer.setProjectionMatrix(camera.combined);

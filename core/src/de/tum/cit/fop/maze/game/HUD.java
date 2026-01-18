@@ -63,7 +63,7 @@ public class HUD implements Disposable {
     /**
      * Renders fixed UI elements (Timer, Keys) in SCREEN coordinates.
      */
-    public void renderUI(SpriteBatch batch, Player player, float delta, boolean isPaused, int score) {
+    public void renderUI(SpriteBatch batch, Player player, float delta, boolean isPaused, int score, com.badlogic.gdx.math.Vector2 closestExitPos) {
         if (player == null) return;
 
         if (!isPaused) {
@@ -99,6 +99,40 @@ public class HUD implements Disposable {
         shapeRenderer.rect(0, camera.viewportHeight - barHeight, barWidth, barHeight);
         shapeRenderer.rect(faceX, faceY, FACE_SIZE, FACE_SIZE);
         shapeRenderer.end();
+
+        // --- Draw Direction Arrow ---
+        if (closestExitPos != null) {
+            float pX = player.getPosition().x;
+            float pY = player.getPosition().y;
+            float angleRad = com.badlogic.gdx.math.MathUtils.atan2(closestExitPos.y - pY, closestExitPos.x - pX);
+            
+            // Arrow configuration
+            float arrowCenterX = camera.viewportWidth / 2f;
+            float arrowCenterY = camera.viewportHeight - 120f;
+            float arrowSize = 20f;
+
+            // Vertices of the arrow (pointing right at 0 radians)
+            // Tip (arrowSize, 0)
+            // Back Left (-arrowSize, arrowSize/2)
+            // Back Right (-arrowSize, -arrowSize/2)
+            
+            float cos = com.badlogic.gdx.math.MathUtils.cos(angleRad);
+            float sin = com.badlogic.gdx.math.MathUtils.sin(angleRad);
+            
+            float tipX = arrowCenterX + (cos * arrowSize);
+            float tipY = arrowCenterY + (sin * arrowSize);
+            
+            float backLeftX = arrowCenterX + (cos * -arrowSize - sin * (arrowSize / 2));
+            float backLeftY = arrowCenterY + (sin * -arrowSize + cos * (arrowSize / 2));
+            
+            float backRightX = arrowCenterX + (cos * -arrowSize - sin * (-arrowSize / 2));
+            float backRightY = arrowCenterY + (sin * -arrowSize + cos * (-arrowSize / 2));
+
+            shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+            shapeRenderer.setColor(Color.GOLD);
+            shapeRenderer.triangle(tipX, tipY, backLeftX, backLeftY, backRightX, backRightY);
+            shapeRenderer.end();
+        }
 
         Gdx.gl.glDisable(GL20.GL_BLEND);
 
