@@ -109,7 +109,7 @@ public class HUD implements Disposable {
         // Draw Face
         Texture currentFace;
         float timeSinceHit = player.getTimeSinceLastHit();
-        int hp = player.getLives() * 20;
+        int stress = player.getStress();
         boolean tintRed = false;
 
         if (timeSinceHit < 3.0f) {
@@ -118,7 +118,7 @@ public class HUD implements Disposable {
                 tintRed = true;
             }
         } else {
-            if (hp > 50) {
+            if (stress < 50) {
                 currentFace = faceNormal;
             } else {
                 currentFace = faceCrying;
@@ -145,8 +145,8 @@ public class HUD implements Disposable {
         float col2Offset = 150; // Offset for the second column
 
         // Column 1
-        // HP
-        font.draw(batch, "HP: " + hp + "/100", startX, startY);
+        // Stress
+        font.draw(batch, "Stress: " + stress + "/100", startX, startY);
 
         // Stamina
         int stamina = (int) ((player.getCurrentStamina() / player.getMaxStamina()) * 100);

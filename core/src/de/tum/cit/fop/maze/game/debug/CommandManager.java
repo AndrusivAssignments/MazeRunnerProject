@@ -46,19 +46,21 @@ public class CommandManager {
 
     private void registerAllCommands() {
         // --- Player Commands ---
+        register("player.set.stress", new IntPlayerCommand((p, val) -> p.setStress(val)));
+        register("player.modify.stress", new IntPlayerCommand((p, val) -> p.setStress(p.getStress() + val)));
         register("player.set.health", new IntPlayerCommand((p, val) -> p.setHealth(val)));
-        register("player.modify.health", new IntPlayerCommand((p, val) -> p.setHealth(p.getLives() * 20 + val)));
+        register("player.modify.health", new IntPlayerCommand((p, val) -> p.setHealth((100 - p.getStress()) + val)));
         register("player.set.stamina", new IntPlayerCommand((p, val) -> p.setCurrentStamina(val)));
         register("player.state.kill", new VoidPlayerCommand(Player::kill));
-        
+
         // --- Inventory Commands ---
         register("inventory.add.key", new IntPlayerCommand((p, val) -> {
             for (int i = 0; i < val; i++) p.collectKey();
         }));
-        // Remove key not directly supported by Player yet, but we can simulate logic or add method. 
+        // Remove key not directly supported by Player yet, but we can simulate logic or add method.
         // For now, let's assume removing key means setting hasKey to false if val > 0
         register("inventory.remove.key", new IntPlayerCommand((p, val) -> {
-            if (val > 0) p.setHasKey(false); 
+            if (val > 0) p.setHasKey(false);
         }));
 
         // --- Score Commands ---
@@ -86,7 +88,7 @@ public class CommandManager {
                  screen.getHUD().setElapsedTime(val);
              } catch (NumberFormatException ignored) {}
         }));
-        
+
         register("time.reset.elapsed", new CommandWithGameScreen((screen, args, game) -> {
             screen.getHUD().setElapsedTime(0f);
         }));
@@ -102,7 +104,7 @@ public class CommandManager {
              }
              game.showVictory(map, game.getScoreManager().calculateFinalScore(time), time);
         });
-        
+
         register("game.state.lose", (game, args) -> {
             String map = "maps/level-1.properties";
             if (game.getScreen() instanceof GameScreen) {
@@ -110,17 +112,17 @@ public class CommandManager {
             }
             game.showGameOver(map);
         });
-        
+
         register("game.level.reload", (game, args) -> {
             if (game.getScreen() instanceof GameScreen) {
                 String map = ((GameScreen) game.getScreen()).getMapPath();
                 game.goToGame(map);
             }
         });
-        
+
         register("game.state.pause", (game, args) -> game.goToPauseMenu());
         register("game.state.resume", (game, args) -> game.resumeGame());
-        
+
         // --- World Commands (Partial Implementation) ---
         // world.enemies.spawn -> Requires logic to add enemy to map data in GameScreen
         // world.enemies.remove.all -> Requires accessing mapData in GameScreen
@@ -128,11 +130,11 @@ public class CommandManager {
              screen.removeAllEnemies();
              Gdx.app.log("Console", "All enemies removed.");
         }));
-        
+
         register("world.enemies.count", new CommandWithGameScreen((screen, args, game) -> {
             Gdx.app.log("Console", "Enemies count: " + screen.getEnemyCount());
         }));
-        
+
         register("world.enemies.spawn", new CommandWithGameScreen((screen, args, game) -> {
             // Spawn near player
              if (screen.getPlayer() != null) {
@@ -160,11 +162,11 @@ public class CommandManager {
         }
         protected abstract void execute(GameScreen screen, String[] args, MazeRunnerGame game);
     }
-    
+
     // Simplifies registration for simple GameScreen actions
     private static class CommandWithGameScreen extends BaseGameScreenCommand {
         private final GameScreenConsumer consumer;
-        
+
         public CommandWithGameScreen(GameScreenConsumer consumer) {
             this.consumer = consumer;
         }
@@ -174,7 +176,7 @@ public class CommandManager {
             consumer.accept(screen, args, game);
         }
     }
-    
+
     @FunctionalInterface
     interface GameScreenConsumer {
         void accept(GameScreen screen, String[] args, MazeRunnerGame game);
@@ -203,14 +205,14 @@ public class CommandManager {
             }
         }
     }
-    
+
     private static class VoidPlayerCommand extends BaseGameScreenCommand {
         private final Consumer<Player> action;
-        
+
         public VoidPlayerCommand(Consumer<Player> action) {
             this.action = action;
         }
-        
+
         @Override
         protected void execute(GameScreen screen, String[] args, MazeRunnerGame game) {
              if (screen.getPlayer() != null) {

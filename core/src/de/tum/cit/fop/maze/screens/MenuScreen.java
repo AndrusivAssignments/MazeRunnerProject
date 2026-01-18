@@ -35,6 +35,7 @@ public class MenuScreen extends BaseScreen {
                 prefs.remove("gameState");
                 prefs.flush();
                 Gdx.app.log("Game", "Previous save file deleted.");
+                game.setEndlessMode(false);
                 game.goToLevelScreen();
             }
         });

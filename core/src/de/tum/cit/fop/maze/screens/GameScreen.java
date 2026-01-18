@@ -84,7 +84,7 @@ public class GameScreen implements Screen {
             player = new Player(mapData.entryPoint.x, mapData.entryPoint.y);
         } else {
             player = new Player(state.playerPositionX, state.playerPositionY);
-            player.setLives(state.playerLives);
+            player.setStress(state.playerStress);
             player.setHasKey(state.playerHasKey);
         }
         player.setKeyBindings(keyBindings);
@@ -142,7 +142,9 @@ public class GameScreen implements Screen {
     }
 
     @Override
-    public void show() {}
+    public void show() {
+        isPaused = false;
+    }
 
     @Override
     public void render(float delta) {
@@ -171,19 +173,20 @@ public class GameScreen implements Screen {
             if (player != null) {
                 player.update(delta);
 
-                if (player.getLives() <= 0) {
-                    game.showGameOver(mapPath);
+                if (player.getStress() >= player.getMaxStress()) {
+                    game.showGameOver(mapPath, hud.getElapsedTime());
                     return;
                 }
                 if (player.isFinished()) {
                     int currentEnemies = mapData.enemies.size();
                     int enemiesDefeated = initialEnemyCount - currentEnemies;
                     
+                    int virtualLives = Math.max(0, (100 - player.getStress()) / 20);
                     de.tum.cit.fop.maze.game.achievements.AchievementManager.LevelCompletionData data = 
                         new de.tum.cit.fop.maze.game.achievements.AchievementManager.LevelCompletionData(
                             hud.getElapsedTime(),
-                            player.getLives(), // Assuming lives is health for "Close Call", or convert lives to health %
-                            5, // Max lives (hardcoded in Player for now, should be constant)
+                            virtualLives, 
+                            5, // Max lives (virtual)
                             enemiesDefeated,
                             initialEnemyCount,
                             player.hasRunOutOfStamina()

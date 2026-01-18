@@ -24,8 +24,7 @@ public class EndlessSurvivalScreen extends BaseScreen {
         playButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
-                // TODO: Implement specific endless mode logic
-                // For now, let's just start the game with the first level as a placeholder
+                game.setEndlessMode(true);
                 game.goToGame("maps/level-1.properties");
             }
         });
@@ -46,8 +45,7 @@ public class EndlessSurvivalScreen extends BaseScreen {
         leaderboardButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
-                // TODO: Implement Leaderboard Screen
-                Gdx.app.log("EndlessSurvivalScreen", "Leaderboard button clicked - Not implemented yet");
+                game.goToLeaderboard();
             }
         });
 
