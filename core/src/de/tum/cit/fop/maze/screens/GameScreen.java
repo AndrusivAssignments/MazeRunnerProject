@@ -6,13 +6,30 @@ import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.maps.MapLayer;
+import com.badlogic.gdx.maps.MapObject;
+import com.badlogic.gdx.maps.MapObjects;
+import com.badlogic.gdx.maps.objects.EllipseMapObject;
+import com.badlogic.gdx.maps.objects.PolygonMapObject;
+import com.badlogic.gdx.maps.objects.PolylineMapObject;
+import com.badlogic.gdx.maps.objects.RectangleMapObject;
+import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
+import com.badlogic.gdx.math.Ellipse;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Polygon;
+import com.badlogic.gdx.math.Polyline;
+import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
 
-import de.tum.cit.fop.maze.entities.GameObject;
-import de.tum.cit.fop.maze.entities.Player;
+import de.tum.cit.fop.maze.components.FloatingText;
 import de.tum.cit.fop.maze.entities.Enemy;
-import de.tum.cit.fop.maze.components.CharacterAnimator;
+import de.tum.cit.fop.maze.entities.Exit;
+import de.tum.cit.fop.maze.entities.GameObject;
+import de.tum.cit.fop.maze.entities.Key;
+import de.tum.cit.fop.maze.entities.Player;
+import de.tum.cit.fop.maze.entities.Wall;
 import de.tum.cit.fop.maze.game.HUD;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
 import de.tum.cit.fop.maze.utils.KeyBindings;
@@ -48,33 +65,50 @@ public class GameScreen implements Screen {
 
     private String mapPath;
 
-    private ShapeRenderer debugRenderer = new ShapeRenderer();
-    
-    private List<FloatingText> floatingTexts = new ArrayList<>();
+    private final ShapeRenderer debugRenderer = new ShapeRenderer();
+    private final List<FloatingText> floatingTexts = new ArrayList<>();
 
-
+    // --- TMX (level 1 only) ---
+    private boolean useTmx = false;
+    private MapLoaderForTiledMaps.TiledMapData tmxData;
+    private OrthogonalTiledMapRenderer tmxRenderer;
 
     public GameScreen(MazeRunnerGame game, String mapPath, de.tum.cit.fop.maze.game.gamedata.GameState state) {
         this.game = game;
         this.keyBindings = game.getKeyBindings();
 
-
-        // Camera setup
         camera = new OrthographicCamera();
         camera.setToOrtho(false);
         camera.zoom = 0.35f;
 
         font = game.getSkin().getFont("font");
 
-        // Load map
-        if (state != null) {
-            this.mapPath = state.mapPath;
-        } else {
-            this.mapPath = mapPath;
-        }
-        mapData = MapLoader.loadMap(this.mapPath);
+        // Decide which map to load
+        // -------------------- LOAD MAP (CLEAN) --------------------
+        if (state != null) this.mapPath = state.mapPath;
+        else this.mapPath = mapPath;
 
-        // Create player
+        // ✅ DEBUG: see which map path you are actually getting
+        Gdx.app.log("GameScreen", "mapPath = " + this.mapPath);
+
+        // ✅ FIX: If someone passes "assets/..." convert it to LibGDX internal path
+        if (this.mapPath.startsWith("assets/")) {
+            this.mapPath = this.mapPath.substring("assets/".length());
+            Gdx.app.log("GameScreen", "normalized mapPath = " + this.mapPath);
+        }
+
+
+
+        if (isLevelOneProperties(this.mapPath)) {
+            // ✅ LEVEL 1 is TMX
+            loadLevel1FromTmx("maps/tiledMaps/Level_1.tmx");
+        } else {
+            // ✅ other levels stay properties
+            mapData = MapLoader.loadMap(this.mapPath);
+        }
+
+
+        // Create player (spawn comes from mapData.entryPoint)
         if (state == null) {
             player = new Player(mapData.entryPoint.x, mapData.entryPoint.y);
         } else {
@@ -82,6 +116,7 @@ public class GameScreen implements Screen {
             player.setLives(state.playerLives);
             player.setHasKey(state.playerHasKey);
         }
+
         player.setKeyBindings(keyBindings);
         player.setWalls(mapData.walls);
         player.setEnemies(mapData.enemies);
@@ -89,37 +124,33 @@ public class GameScreen implements Screen {
         player.setTraps(mapData.traps);
         player.setExits(mapData.exits);
         player.setGame(game);
-        
+
         this.initialEnemyCount = mapData.enemies.size();
 
-        // Enemy obstacles
+        // Enemy AI setup (unchanged)
         List<GameObject> enemyObstacles = new ArrayList<>();
         enemyObstacles.addAll(mapData.walls);
         enemyObstacles.addAll(mapData.exits);
 //        enemyObstacles.addAll(mapData.traps);
         enemyObstacles.addAll(mapData.entries);
 
-// Build enemyList (all Enemy objects) so enemies can avoid each other
         List<Enemy> enemyList = new ArrayList<>();
         for (GameObject obj : mapData.enemies) {
-            if (obj instanceof Enemy) {
-                enemyList.add((Enemy) obj);
-            }
+            if (obj instanceof Enemy) enemyList.add((Enemy) obj);
         }
 
-// Connect enemies to obstacles + player + enemy list
         for (GameObject obj : mapData.enemies) {
             if (obj instanceof Enemy) {
-                Enemy enemy = (Enemy) obj;
-                enemy.setWalls(enemyObstacles);
-                enemy.setPlayer(player);
-                enemy.setEnemies(enemyList);
+                Enemy e = (Enemy) obj;
+                e.setWalls(enemyObstacles);
+                e.setPlayer(player);
+                e.setEnemies(enemyList);
             }
         }
 
         hud = new HUD(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), font);
-        
-        // Initialize score
+
+        // Score state (unchanged)
         if (state == null) {
             game.getScoreManager().reset();
         } else {
@@ -136,6 +167,90 @@ public class GameScreen implements Screen {
         return mapPath;
     }
 
+
+    private void addTiledWallsFromRect(Rectangle r, float tileSize) {
+        int startX = (int) Math.floor(r.x / tileSize);
+        int endX   = (int) Math.ceil((r.x + r.width) / tileSize);
+        int startY = (int) Math.floor(r.y / tileSize);
+        int endY   = (int) Math.ceil((r.y + r.height) / tileSize);
+
+        for (int tx = startX; tx < endX; tx++) {
+            for (int ty = startY; ty < endY; ty++) {
+                mapData.walls.add(new Wall(tx * tileSize, ty * tileSize));
+            }
+        }
+    }
+
+
+    private void spawnKeysFromLayer(String layerName) {
+        if (tmxData == null) return;
+
+        MapLayer layer = tmxData.map.getLayers().get(layerName);
+        if (layer == null) return;
+
+        for (MapObject obj : layer.getObjects()) {
+            Rectangle r = boundsOf(obj);
+            if (r == null) continue;
+
+            float x = r.x * tmxData.scale;
+            float y = r.y * tmxData.scale;
+
+            mapData.keys.add(new Key(x, y));
+        }
+    }
+
+    private static String safeType(MapObject obj) {
+        String t = obj.getProperties().get("type", String.class);
+        return (t == null) ? "" : t;
+    }
+
+    private static Rectangle boundsOf(MapObject obj) {
+        if (obj instanceof RectangleMapObject) {
+            return new Rectangle(((RectangleMapObject) obj).getRectangle());
+        }
+        if (obj instanceof EllipseMapObject) {
+            Ellipse e = ((EllipseMapObject) obj).getEllipse();
+            return new Rectangle(e.x, e.y, e.width, e.height);
+        }
+        if (obj instanceof PolygonMapObject) {
+            Polygon p = ((PolygonMapObject) obj).getPolygon();
+            float[] v = p.getTransformedVertices();
+            float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE;
+            float maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+            for (int i = 0; i < v.length; i += 2) {
+                float x = v[i], y = v[i + 1];
+                if (x < minX) minX = x;
+                if (y < minY) minY = y;
+                if (x > maxX) maxX = x;
+                if (y > maxY) maxY = y;
+            }
+            return new Rectangle(minX, minY, maxX - minX, maxY - minY);
+        }
+        if (obj instanceof PolylineMapObject) {
+            Polyline pl = ((PolylineMapObject) obj).getPolyline();
+            float[] v = pl.getTransformedVertices();
+            float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE;
+            float maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+            for (int i = 0; i < v.length; i += 2) {
+                float x = v[i], y = v[i + 1];
+                if (x < minX) minX = x;
+                if (y < minY) minY = y;
+                if (x > maxX) maxX = x;
+                if (y > maxY) maxY = y;
+            }
+            return new Rectangle(minX, minY, maxX - minX, maxY - minY);
+        }
+
+        // fallback for point objects
+        Float x = obj.getProperties().get("x", Float.class);
+        Float y = obj.getProperties().get("y", Float.class);
+        if (x != null && y != null) return new Rectangle(x, y, 0, 0);
+
+        return null;
+    }
+
+    // ---------------- SCREEN ----------------
+
     @Override
     public void show() {}
 
@@ -150,31 +265,35 @@ public class GameScreen implements Screen {
         }
         camera.zoom = MathUtils.clamp(camera.zoom, 0.2f, 1.0f);
 
-        // ESC -> pause menu
+        // Pause
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             game.goToPauseMenu();
             return;
         }
 
+        // Attack
         if (!isPaused && Gdx.input.isKeyJustPressed(keyBindings.get(KeyBindings.Action.ATTACK))) {
             Gdx.app.log("GameScreen", "Attack key pressed");
             if (player != null) player.attack();
         }
 
         if (!isPaused) {
-            // Update player
             if (player != null) {
                 player.update(delta);
+
+                player.setHasKey(mapData.keys.isEmpty());
+
 
                 if (player.getLives() <= 0) {
                     game.showGameOver(mapPath);
                     return;
                 }
+
                 if (player.isFinished()) {
                     int currentEnemies = mapData.enemies.size();
                     int enemiesDefeated = initialEnemyCount - currentEnemies;
-                    
-                    de.tum.cit.fop.maze.game.achievements.AchievementManager.LevelCompletionData data = 
+
+                    de.tum.cit.fop.maze.game.achievements.AchievementManager.LevelCompletionData data =
                         new de.tum.cit.fop.maze.game.achievements.AchievementManager.LevelCompletionData(
                             hud.getElapsedTime(),
                             player.getLives(), // Assuming lives is health for "Close Call", or convert lives to health %
@@ -183,58 +302,33 @@ public class GameScreen implements Screen {
                             initialEnemyCount,
                             player.hasRunOutOfStamina()
                         );
-                        
+
                     game.getAchievementManager().notifyEvent(
-                        de.tum.cit.fop.maze.game.achievements.AchievementManager.EventType.LEVEL_COMPLETED, 
+                        de.tum.cit.fop.maze.game.achievements.AchievementManager.EventType.LEVEL_COMPLETED,
                         data
                     );
-                    
+
                     Gdx.app.log("GameScreen", "Player finished level. Calling showVictory with mapPath: " + mapPath);
                     int score = game.getScoreManager().calculateFinalScore(hud.getElapsedTime());
                     game.showVictory(mapPath, score, hud.getElapsedTime());
                     return;
                 }
 
-
-                // ✅ Round camera position for pixel-art stability
                 camera.position.set(
                         (float) Math.floor(player.getPosition().x),
                         (float) Math.floor(player.getPosition().y),
                         0
                 );
-
-                // Clamp camera to map boundaries - DISABLED to keep player centered at all times
-                /*
-                float tileSize = 16f;
-
-                float halfViewW = camera.viewportWidth * camera.zoom / 2f;
-                float halfViewH = camera.viewportHeight * camera.zoom / 2f;
-
-                float minX = halfViewW;
-                float minY = halfViewH;
-                float maxX = (mapData.gridWidth * tileSize) - halfViewW;
-                float maxY = (mapData.gridHeight * tileSize) - halfViewH;
-
-                if (maxX > minX) camera.position.x = MathUtils.clamp(camera.position.x, minX, maxX);
-                if (maxY > minY) camera.position.y = MathUtils.clamp(camera.position.y, minY, maxY);
-                */
             }
 
-            // Update enemies
             if (mapData != null && mapData.enemies != null) {
-                for (GameObject enemy : mapData.enemies) {
-                    enemy.update(delta);
-                }
+                for (GameObject enemy : mapData.enemies) enemy.update(delta);
             }
 
-            // Update traps (animation)
             if (mapData != null && mapData.traps != null) {
-                for (GameObject trap : mapData.traps) {
-                    trap.update(delta);
-                }
+                for (GameObject trap : mapData.traps) trap.update(delta);
             }
-            
-            // Update floating texts
+
             Iterator<FloatingText> it = floatingTexts.iterator();
             while (it.hasNext()) {
                 FloatingText text = it.next();
@@ -248,25 +342,28 @@ public class GameScreen implements Screen {
         camera.position.x = (int) camera.position.x;
         camera.position.y = (int) camera.position.y;
 
-        // --- Render ---
         ScreenUtils.clear(0, 0, 0, 1);
 
-        SpriteBatch batch = game.getSpriteBatch();
+        // ✅ Draw TMX background for level 1
+        if (useTmx && tmxRenderer != null) {
+            tmxRenderer.setView(camera);
+            tmxRenderer.render();
+        }
 
-        // Draw world
-        // --- Draw WORLD ---
+        SpriteBatch batch = game.getSpriteBatch();
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
 
         if (mapData != null) {
             for (GameObject obj : mapData.getAllObjects()) {
+                if (useTmx && obj instanceof Wall) continue; // skip wall drawing only in TMX mode
                 obj.draw(batch);
             }
         }
         if (player != null) {
             player.draw(batch);
         }
-        
+
         // Draw floating texts
         // Use a smaller font scale for damage text if needed
         float oldScaleX = font.getData().scaleX;
@@ -281,21 +378,19 @@ public class GameScreen implements Screen {
 
         batch.end();
 
-        // --- Draw HUD ---
+        // HUD
         int baseScore = (int) game.getScoreManager().getBaseScore();
         hud.renderUI(batch, player, delta, isPaused, baseScore);
 
-        // --- DEBUG: draw hitboxes for EVERYTHING ---
+        // Debug hitboxes
         debugRenderer.setProjectionMatrix(camera.combined);
         debugRenderer.begin(ShapeRenderer.ShapeType.Line);
 
-// Player
         if (player != null) {
             Rectangle r = player.getBounds();
             debugRenderer.rect(r.x, r.y, r.width, r.height);
         }
 
-// Walls
         if (mapData != null && mapData.walls != null) {
             for (GameObject obj : mapData.walls) {
                 Rectangle r = obj.getBounds();
@@ -329,10 +424,13 @@ public class GameScreen implements Screen {
         debugRenderer.end();
 
     }
+
+    // ✅ Called from Player.attack() to show floating damage numbers
     public void spawnDamageText(float x, float y, int damage) {
-        // Offset y slightly to appear above enemy
-        floatingTexts.add(new FloatingText(x, y + 16, "-" + damage + " HP", 1.0f, 20f));
+        // small offset so it appears above the enemy
+        floatingTexts.add(new FloatingText(x, y + 16f, "-" + damage + " HP", 1.0f, 20f));
     }
+
 
     @Override
     public void resize(int width, int height) {
@@ -349,6 +447,16 @@ public class GameScreen implements Screen {
 
     @Override
     public void dispose() {
-        hud.dispose();
+        if (hud != null) hud.dispose();
+
+        if (tmxRenderer != null) {
+            tmxRenderer.dispose();
+            tmxRenderer = null;
+        }
+        if (tmxData != null) {
+            tmxData.dispose();
+            tmxData = null;
+        }
+        debugRenderer.dispose();
     }
 }

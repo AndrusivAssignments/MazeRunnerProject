@@ -26,16 +26,16 @@ public final class MapLoaderForTiledMaps {
     public static class TiledMapData {
         public final TiledMap map;
 
-        /** Collision shapes converted to rectangles (good enough for most maze games). */
+        /** Collision shapes converted to rectangles (scaled into your WORLD PIXELS). */
         public final Array<Rectangle> collisionRects = new Array<>();
 
         /** Player spawn in WORLD PIXELS (already scaled). Nullable if not found. */
         public Vector2 playerSpawn;
 
-        /** Optional enemy spawns in WORLD PIXELS (already scaled). */
+        /** Enemy spawns in WORLD PIXELS (already scaled). */
         public final Array<Vector2> enemySpawns = new Array<>();
 
-        /** Scale applied from TMX pixels to game pixels. */
+        /** Scale applied from TMX pixels to your game pixels. */
         public final float scale;
 
         /** TMX tile size (pixels). */
@@ -53,16 +53,13 @@ public final class MapLoaderForTiledMaps {
     }
 
     /**
-     * Load a TMX from the assets folder (e.g. "textures/bedroom.tmx" or "maps/bedroom.tmx").
-     *
-     * @param tmxPath path relative to assets root
-     * @param gameTileSize your game tile size in pixels (e.g. 32)
-     * @param collisionLayerName object layer that contains collision objects (recommended: "Collision")
+     * @param tmxPath path relative to assets root, e.g. "maps/tiledMaps/Level_1.tmx"
+     * @param gameTileSize your game tile size in pixels (you use 16)
+     * @param collisionLayerName object layer name that contains collisions (your TMX uses "Collision")
      */
     public static TiledMapData load(String tmxPath, int gameTileSize, String collisionLayerName) {
-        // Ensure file exists in assets
+        // ✅ CHANGED: verify TMX exists
         FileHandle fh = Gdx.files.internal(tmxPath);
-
         if (!fh.exists()) {
             throw new IllegalArgumentException("TMX not found in assets: " + tmxPath);
         }
@@ -71,13 +68,11 @@ public final class MapLoaderForTiledMaps {
         TiledMap map = new TmxMapLoader().load(tmxPath);
 
         int tmxTileW = map.getProperties().get("tilewidth", Integer.class);
-        // Most of the time tilewidth == tileheight, but if not, still fine for scaling
         float scale = (float) gameTileSize / (float) tmxTileW;
 
         TiledMapData out = new TiledMapData(map, scale, tmxTileW);
 
-        // --- Collision layer parsing ---
-        // If caller passes null/empty, try common layer names
+        // -------------------- COLLISION --------------------
         String layerToUse = collisionLayerName;
         if (layerToUse == null || layerToUse.isEmpty()) {
             layerToUse = firstExistingLayerName(map, "Collision", "Collisions", "Walls", "Wall", "Solid", "solids");
@@ -90,12 +85,18 @@ public final class MapLoaderForTiledMaps {
             }
         }
 
-        // --- Spawn points parsing (optional but super useful) ---
-        // Put spawn objects into an Object Layer called "Spawns" (recommended)
+        // -------------------- SPAWNS --------------------
+        // ✅ CHANGED: your TMX has TWO spawn layers: "Player Spawn" and "Enemy Spawn"
+        MapLayer playerLayer = map.getLayers().get("Player Spawn");
+        if (playerLayer != null) extractSpawns(playerLayer.getObjects(), out, scale);
+
+        MapLayer enemyLayer = map.getLayers().get("Enemy Spawn");
+        if (enemyLayer != null) extractSpawns(enemyLayer.getObjects(), out, scale);
+
+        // Optional combined layer support
         MapLayer spawnsLayer = map.getLayers().get("Spawns");
-        if (spawnsLayer != null) {
-            extractSpawns(spawnsLayer.getObjects(), out, scale);
-        }
+        if (spawnsLayer != null) extractSpawns(spawnsLayer.getObjects(), out, scale);
+
         return out;
     }
 
@@ -132,20 +133,26 @@ public final class MapLoaderForTiledMaps {
         }
     }
 
-
     private static void extractSpawns(MapObjects objects, TiledMapData out, float scale) {
         for (MapObject obj : objects) {
+            // ✅ CHANGED: this is the correct way to read the Tiled "type" field:
+            // DO NOT use obj.getName() as "type".
             String name = obj.getName() != null ? obj.getName() : "";
             String type = obj.getProperties().get("type", String.class);
             String kind = obj.getProperties().get("kind", String.class);
 
+            if (type == null) type = "";
+            if (kind == null) kind = "";
+
             boolean isPlayer =
-                    "PlayerSpawn".equalsIgnoreCase(name)
+                    "Player Spawn".equalsIgnoreCase(type)
+                            || "PlayerSpawn".equalsIgnoreCase(name)
                             || "player".equalsIgnoreCase(type)
                             || "player".equalsIgnoreCase(kind);
 
             boolean isEnemy =
-                    "EnemySpawn".equalsIgnoreCase(name)
+                    "Enemy Spawn".equalsIgnoreCase(type)
+                            || "EnemySpawn".equalsIgnoreCase(name)
                             || "enemy".equalsIgnoreCase(type)
                             || "enemy".equalsIgnoreCase(kind);
 
@@ -157,34 +164,25 @@ public final class MapLoaderForTiledMaps {
         }
     }
 
-
     private static Vector2 getObjectPosition(MapObject obj, float scale) {
-        // For rectangles: use bottom-left (Tiled) as position.
         if (obj instanceof RectangleMapObject) {
             Rectangle r = ((RectangleMapObject) obj).getRectangle();
             return new Vector2(r.x * scale, r.y * scale);
         }
-        // For ellipses: same, bottom-left of bounds
         if (obj instanceof EllipseMapObject) {
             Ellipse e = ((EllipseMapObject) obj).getEllipse();
             return new Vector2(e.x * scale, e.y * scale);
         }
-
-        // For polygon/polyline: Tiled stores vertices + a base x/y
         if (obj instanceof PolygonMapObject) {
             Polygon p = ((PolygonMapObject) obj).getPolygon();
-            float x = p.getX() * scale;
-            float y = p.getY() * scale;
-            return new Vector2(x, y);
+            return new Vector2(p.getX() * scale, p.getY() * scale);
         }
         if (obj instanceof PolylineMapObject) {
             Polyline pl = ((PolylineMapObject) obj).getPolyline();
-            float x = pl.getX() * scale;
-            float y = pl.getY() * scale;
-            return new Vector2(x, y);
+            return new Vector2(pl.getX() * scale, pl.getY() * scale);
         }
 
-        // As fallback, check generic properties
+        // fallback for Point objects
         Float x = obj.getProperties().get("x", Float.class);
         Float y = obj.getProperties().get("y", Float.class);
         if (x != null && y != null) return new Vector2(x * scale, y * scale);
