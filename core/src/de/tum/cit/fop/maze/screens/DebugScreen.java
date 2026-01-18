@@ -8,7 +8,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
 
-public class DebugScreen extends BaseScreen {
+public class DebugScreen extends BaseScreen {   //
 
     public DebugScreen(MazeRunnerGame game) {
         super(game);
