@@ -109,7 +109,10 @@ public class GameScreen implements Screen {
 
         if (isLevelOneProperties(this.mapPath)) {
             // ✅ LEVEL 1 is TMX
-            loadLevel1FromTmx("maps/tiledMaps/Level_1.tmx");
+            loadTmxMap("maps/tiledMaps/Level_1.tmx");
+        } else if (isLevelThreeProperties(this.mapPath)) {
+             // ✅ LEVEL 3 is TMX
+             loadTmxMap("maps/level3/level3-map.tmx");
         } else {
             // ✅ other levels stay properties
             mapData = MapLoader.loadMap(this.mapPath);
@@ -212,7 +215,11 @@ public class GameScreen implements Screen {
         return mapPath != null && mapPath.endsWith("level-1.properties");
     }
 
-    private void loadLevel1FromTmx(String tmxPath) {
+    private static boolean isLevelThreeProperties(String mapPath) {
+        return mapPath != null && mapPath.endsWith("level-3.properties");
+    }
+
+    private void loadTmxMap(String tmxPath) {
         useTmx = true;
 
         tmxData = MapLoaderForTiledMaps.load(tmxPath, 16, "Collision");

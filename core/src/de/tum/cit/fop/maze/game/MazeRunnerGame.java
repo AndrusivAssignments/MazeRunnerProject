@@ -65,7 +65,7 @@ public class MazeRunnerGame extends Game {
         menuMusic = Gdx.audio.newMusic(Gdx.files.internal("music/mainmusic.mp3"));
         menuMusic.setLooping(true);
 
-        gameMusic = Gdx.audio.newMusic(Gdx.files.internal("music/InGame.mp3"));
+        gameMusic = Gdx.audio.newMusic(Gdx.files.internal("music/Spring.mp3"));
         gameMusic.setLooping(true);
 
         heartbeatMusic = Gdx.audio.newMusic(Gdx.files.internal("music/heartbeats.org.mp3"));
