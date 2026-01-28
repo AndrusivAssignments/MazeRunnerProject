@@ -435,12 +435,26 @@ public class MazeRunnerGame extends Game {
         setScreen(new LeaderboardScreen(this));
     }
 
+    public DebugConsole getDebugConsole() {
+        return debugConsole;
+    }
+
     public boolean isEndlessMode() {
         return isEndlessMode;
     }
+
+    /*
+    * @params
+    *
+    */
+    // sets endless
+    //bubblesort
 
     public void setEndlessMode(boolean endlessMode) {
         isEndlessMode = endlessMode;
     }
 }
+
+
+
 

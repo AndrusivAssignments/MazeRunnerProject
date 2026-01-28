@@ -53,11 +53,11 @@ public class Player extends GameObject {
     private float attackCooldown = 0.25f; // seconds between attacks
     private float attackTimer = 0f;
 
-    //Trap damage
+    // Trap damage
     private float trapDamageCooldown = 1.7f; // seconds between damage ticks
     private float trapDamageTimer = 0f;
 
-    //Enemy damage
+    // Enemy damage
     private float enemyDamageCooldown = 0.8f;
     private float enemyDamageTimer = 0f;
 
@@ -67,11 +67,9 @@ public class Player extends GameObject {
     private de.tum.cit.fop.maze.game.MazeRunnerGame game;
     private boolean hasRunOutOfStamina = false;
 
-
     // --- Damage visual effect ---
     private DamageVisualEffect damageEffect;
     private float timeSinceLastHit = 1000f;
-
 
     public Player(float x, float y) {
         this.position = new Vector2(x, y);
@@ -112,12 +110,12 @@ public class Player extends GameObject {
         this.exits = exits;
     }
 
-
-
     public boolean isFinished() {
-        if (!hasKey || exits == null) return false;
+        if (!hasKey || exits == null)
+            return false;
         for (GameObject exit : exits) {
-            if (bounds.overlaps(exit.getBounds())) return true;
+            if (bounds.overlaps(exit.getBounds()))
+                return true;
         }
         return false;
     }
@@ -158,9 +156,9 @@ public class Player extends GameObject {
 
         // Determine if player intends to move
         boolean isMovingInput = Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.LEFT)) ||
-                                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.RIGHT)) ||
-                                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.UP)) ||
-                                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.DOWN));
+                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.RIGHT)) ||
+                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.UP)) ||
+                Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.DOWN));
 
         if (isMovingInput && Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.SPRINT)) && currentStamina > 0) {
             currentSpeed *= sprintMultiplier;
@@ -170,14 +168,17 @@ public class Player extends GameObject {
             sprintTickTimer += delta;
             if (sprintTickTimer >= sprintTickInterval) {
                 currentStamina -= staminaDrainChunk;
-                if (currentStamina < 0) currentStamina = 0;
-                if (currentStamina == 0) hasRunOutOfStamina = true;
+                if (currentStamina < 0)
+                    currentStamina = 0;
+                if (currentStamina == 0)
+                    hasRunOutOfStamina = true;
                 sprintTickTimer = 0f; // Reset timer for next chunk
             }
 
             staminaRegenTimer = 0f; // Reset regen timer
         } else {
-            // Reset sprint tick timer so next sprint starts with a delay (or set to interval for instant start)
+            // Reset sprint tick timer so next sprint starts with a delay (or set to
+            // interval for instant start)
             // Setting to 0 means you get a small grace period before the first chunk drops
             sprintTickTimer = 0f;
 
@@ -187,7 +188,8 @@ public class Player extends GameObject {
                 regenTickTimer += delta;
                 if (regenTickTimer >= regenTickInterval) {
                     currentStamina += staminaRegenChunk;
-                    if (currentStamina > maxStamina) currentStamina = maxStamina;
+                    if (currentStamina > maxStamina)
+                        currentStamina = maxStamina;
                     regenTickTimer = 0f;
                 }
             } else {
@@ -259,12 +261,15 @@ public class Player extends GameObject {
     }
 
     private void checkEnemyContactDamage() {
-        if (enemies == null) return;
-        if (enemyDamageTimer > 0f) return;
+        if (enemies == null)
+            return;
+        if (enemyDamageTimer > 0f)
+            return;
 
         Rectangle pb = getBounds();
         for (GameObject obj : enemies) {
-            if (!(obj instanceof Enemy)) continue;
+            if (!(obj instanceof Enemy))
+                continue;
             Rectangle eb = obj.getBounds();
             if (eb != null && pb.overlaps(eb)) {
                 takeDamage();
@@ -275,8 +280,10 @@ public class Player extends GameObject {
     }
 
     private void checkTrapDamage() {
-        if (traps == null) return;
-        if (trapDamageTimer > 0f) return;
+        if (traps == null)
+            return;
+        if (trapDamageTimer > 0f)
+            return;
 
         Rectangle pb = getBounds();
         for (GameObject obj : traps) {
@@ -290,32 +297,35 @@ public class Player extends GameObject {
     }
 
     private void checkKeyPickup() {
-        if (keys == null) return;
+        if (keys == null)
+            return;
 
         Rectangle pb = getBounds();
 
         Iterator<GameObject> it = keys.iterator();
         while (it.hasNext()) {
             GameObject obj = it.next();
-            if (!(obj instanceof de.tum.cit.fop.maze.entities.Key)) continue;
+            if (!(obj instanceof de.tum.cit.fop.maze.entities.Key))
+                continue;
 
             de.tum.cit.fop.maze.entities.Key key = (de.tum.cit.fop.maze.entities.Key) obj;
             Rectangle kb = key.getBounds();
 
             if (kb != null && pb.overlaps(kb) && !key.isCollected()) {
-                key.collect();        // key disappears (draw() won’t render it)
-                collectKey();  // player now has the key
+                key.collect(); // key disappears (draw() won’t render it)
+                collectKey(); // player now has the key
                 if (game != null) {
                     game.getScoreManager().keyCollected();
                 }
-                it.remove();          // remove from list so hitbox/debug also disappears
+                it.remove(); // remove from list so hitbox/debug also disappears
                 break;
             }
         }
     }
 
     private void tryAttack() {
-        if (enemies == null) return;
+        if (enemies == null)
+            return;
 
         // Use the player's sprite position (NOT the tiny 10x10 bounds)
         float pX = getPosition().x;
@@ -329,29 +339,33 @@ public class Player extends GameObject {
         float centerY = pY + pH / 2f;
 
         // Tune these
-        float range = 22f;       // how far forward the hit reaches
-        float thickness = 24f;   // width of hit area
+        float range = 22f; // how far forward the hit reaches
+        float thickness = 24f; // width of hit area
         float closeRadius = 10f; // catches enemies that are basically touching you
 
         Rectangle attackBox = new Rectangle();
         CharacterAnimator.Direction facing = getFacing();
 
         switch (facing) {
-            case LEFT -> attackBox.set(centerX - range - closeRadius, centerY - thickness / 2f, range + closeRadius, thickness);
+            case LEFT ->
+                attackBox.set(centerX - range - closeRadius, centerY - thickness / 2f, range + closeRadius, thickness);
             case RIGHT -> attackBox.set(centerX, centerY - thickness / 2f, range + closeRadius, thickness);
             case UP -> attackBox.set(centerX - thickness / 2f, centerY, thickness, range + closeRadius);
-            case DOWN -> attackBox.set(centerX - thickness / 2f, centerY - range - closeRadius, thickness, range + closeRadius);
+            case DOWN ->
+                attackBox.set(centerX - thickness / 2f, centerY - range - closeRadius, thickness, range + closeRadius);
         }
 
         Enemy closest = null;
         float bestDist2 = Float.MAX_VALUE;
 
         for (GameObject obj : enemies) {
-            if (!(obj instanceof Enemy)) continue;
+            if (!(obj instanceof Enemy))
+                continue;
 
             Enemy e = (Enemy) obj;
             Rectangle eb = e.getBounds();
-            if (eb == null) continue;
+            if (eb == null)
+                continue;
 
             // If enemy overlaps attack box, it's a hit
             if (attackBox.overlaps(eb)) {
@@ -375,12 +389,14 @@ public class Player extends GameObject {
 
             // Show damage text
             if (game != null && game.getScreen() instanceof de.tum.cit.fop.maze.screens.GameScreen) {
-                ((de.tum.cit.fop.maze.screens.GameScreen) game.getScreen()).spawnDamageText(closest.getPosition().x, closest.getPosition().y, 1);
+                ((de.tum.cit.fop.maze.screens.GameScreen) game.getScreen()).spawnDamageText(closest.getPosition().x,
+                        closest.getPosition().y, 1);
             }
 
             if (closest.isDead()) {
                 if (game != null) {
-                    game.getAchievementManager().notifyEvent(de.tum.cit.fop.maze.game.achievements.AchievementManager.EventType.ENEMY_DEFEATED, null);
+                    game.getAchievementManager().notifyEvent(
+                            de.tum.cit.fop.maze.game.achievements.AchievementManager.EventType.ENEMY_DEFEATED, null);
                     game.getScoreManager().enemyKilled();
                 }
                 Iterator<GameObject> it = enemies.iterator();
@@ -402,12 +418,14 @@ public class Player extends GameObject {
     private boolean isCollidingWithWalls() {
         if (walls != null) {
             for (GameObject wall : walls) {
-                if (bounds.overlaps(wall.getBounds())) return true;
+                if (bounds.overlaps(wall.getBounds()))
+                    return true;
             }
         }
         if (!hasKey && exits != null) {
             for (GameObject exit : exits) {
-                if (bounds.overlaps(exit.getBounds())) return true;
+                if (bounds.overlaps(exit.getBounds()))
+                    return true;
             }
         }
         return false;
@@ -452,10 +470,9 @@ public class Player extends GameObject {
         }
     }
 
-
-
     public void takeDamage() {
-        if (stress < maxStress) stress += 20;
+        if (stress < maxStress)
+            stress += 20;
         damageEffect.trigger();
         timeSinceLastHit = 0f;
 
@@ -468,17 +485,32 @@ public class Player extends GameObject {
         return timeSinceLastHit;
     }
 
-    public void collectKey() { hasKey = true; }
-    public boolean hasKey() { return hasKey; }
+    public void collectKey() {
+        hasKey = true;
+    }
 
-    public int getStress() { return stress; }
-    public int getMaxStress() { return maxStress; }
-    public void getStress(int stress) { this.stress = stress; }
+    public boolean hasKey() {
+        return hasKey;
+    }
+
+    public int getStress() {
+        return stress;
+    }
+
+    public int getMaxStress() {
+        return maxStress;
+    }
+
+    public void getStress(int stress) {
+        this.stress = stress;
+    }
 
     public void setCurrentStamina(float currentStamina) {
         this.currentStamina = currentStamina;
-        if (this.currentStamina > maxStamina) this.currentStamina = maxStamina;
-        if (this.currentStamina < 0) this.currentStamina = 0;
+        if (this.currentStamina > maxStamina)
+            this.currentStamina = maxStamina;
+        if (this.currentStamina < 0)
+            this.currentStamina = 0;
     }
 
     /**
@@ -499,10 +531,23 @@ public class Player extends GameObject {
         this.stress = maxStress;
     }
 
-    public float getCurrentStamina() { return currentStamina; }
-    public float getMaxStamina() { return maxStamina; }
-    public void setHasKey(boolean hasKey) { this.hasKey = hasKey; }
-    public void setGame(de.tum.cit.fop.maze.game.MazeRunnerGame game) { this.game = game; }
-    public boolean hasRunOutOfStamina() { return hasRunOutOfStamina; }
-}
+    public float getCurrentStamina() {
+        return currentStamina;
+    }
 
+    public float getMaxStamina() {
+        return maxStamina;
+    }
+
+    public void setHasKey(boolean hasKey) {
+        this.hasKey = hasKey;
+    }
+
+    public void setGame(de.tum.cit.fop.maze.game.MazeRunnerGame game) {
+        this.game = game;
+    }
+
+    public boolean hasRunOutOfStamina() {
+        return hasRunOutOfStamina;
+    }
+}

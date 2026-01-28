@@ -42,7 +42,6 @@ import com.badlogic.gdx.math.Rectangle;
 
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
-
 import de.tum.cit.fop.maze.components.DamageVisualEffect;
 import de.tum.cit.fop.maze.components.FloatingText;
 import de.tum.cit.fop.maze.components.ScreenShake;
@@ -85,16 +84,18 @@ public class GameScreen implements Screen {
         this.keyBindings = game.getKeyBindings();
 
         camera = new OrthographicCamera();
-                camera.setToOrtho(false);
-                camera.zoom = 0.1f;
+        camera.setToOrtho(false);
+        camera.zoom = 0.1f;
 
-                screenShake = new ScreenShake();
+        screenShake = new ScreenShake();
 
-                font = game.getSkin().getFont("font");
+        font = game.getSkin().getFont("font");
         // Decide which map to load
         // -------------------- LOAD MAP (CLEAN) --------------------
-        if (state != null) this.mapPath = state.mapPath;
-        else this.mapPath = mapPath;
+        if (state != null)
+            this.mapPath = state.mapPath;
+        else
+            this.mapPath = mapPath;
 
         // ✅ DEBUG: see which map path you are actually getting
         Gdx.app.log("GameScreen", "mapPath = " + this.mapPath);
@@ -105,19 +106,18 @@ public class GameScreen implements Screen {
             Gdx.app.log("GameScreen", "normalized mapPath = " + this.mapPath);
         }
 
-
-
         if (isLevelOneProperties(this.mapPath)) {
             // ✅ LEVEL 1 is TMX
             loadTmxMap("maps/tiledMaps/Level_1.tmx");
         } else if (isLevelThreeProperties(this.mapPath)) {
-             // ✅ LEVEL 3 is TMX
-             loadTmxMap("maps/level3/level3-map.tmx");
+            // ✅ LEVEL 3 is TMX
+            loadTmxMap("maps/level3/level3-map.tmx");
+        } else if (this.mapPath.endsWith(".tmx")) {
+            loadTmxMap(this.mapPath);
         } else {
             // ✅ other levels stay properties
             mapData = MapLoader.loadMap(this.mapPath);
         }
-
 
         // Create player (spawn comes from mapData.entryPoint)
         if (state == null) {
@@ -131,7 +131,6 @@ public class GameScreen implements Screen {
 
             player.setHasKey(state.playerHasKey);
         }
-
 
         player.setKeyBindings(keyBindings);
         player.setWalls(mapData.walls);
@@ -147,12 +146,13 @@ public class GameScreen implements Screen {
         List<GameObject> enemyObstacles = new ArrayList<>();
         enemyObstacles.addAll(mapData.walls);
         enemyObstacles.addAll(mapData.exits);
-//        enemyObstacles.addAll(mapData.traps);
+        // enemyObstacles.addAll(mapData.traps);
         enemyObstacles.addAll(mapData.entries);
 
         List<Enemy> enemyList = new ArrayList<>();
         for (GameObject obj : mapData.enemies) {
-            if (obj instanceof Enemy) enemyList.add((Enemy) obj);
+            if (obj instanceof Enemy)
+                enemyList.add((Enemy) obj);
         }
 
         for (GameObject obj : mapData.enemies) {
@@ -195,10 +195,10 @@ public class GameScreen implements Screen {
 
     /** Returns the current number of enemies alive (debug command support). */
     public int getEnemyCount() {
-        if (mapData == null || mapData.enemies == null) return 0;
+        if (mapData == null || mapData.enemies == null)
+            return 0;
         return mapData.enemies.size();
     }
-
 
     public String getMapPath() {
         return mapPath;
@@ -206,10 +206,10 @@ public class GameScreen implements Screen {
 
     // Converts Player stress (0..100) to health (100..0)
     private static int getPlayerHealth(Player p) {
-        if (p == null) return 0;
+        if (p == null)
+            return 0;
         return p.getMaxStress() - p.getStress(); // 0..100
     }
-
 
     private static boolean isLevelOneProperties(String mapPath) {
         return mapPath != null && mapPath.endsWith("level-1.properties");
@@ -222,32 +222,40 @@ public class GameScreen implements Screen {
     private void loadTmxMap(String tmxPath) {
         useTmx = true;
 
-        tmxData = MapLoaderForTiledMaps.load(tmxPath, 16, "Collision");
+        String collisionLayerName = "Collision";
+        if (tmxPath.contains("level2") || tmxPath.contains("Level_2")) {
+            collisionLayerName = "CollisionObjects";
+        }
+
+        tmxData = MapLoaderForTiledMaps.load(tmxPath, 16, collisionLayerName);
         tmxRenderer = new OrthogonalTiledMapRenderer(tmxData.map, 1f);
 
         mapData = new MapLoader.MapData();
 
-        MapLayer collision = tmxData.map.getLayers().get("Collision");
+        MapLayer collision = tmxData.map.getLayers().get(collisionLayerName);
         if (collision != null) {
             for (MapObject obj : collision.getObjects()) {
                 String type = safeType(obj);
                 Rectangle r = boundsOf(obj);
-                if (r == null) continue;
+                if (r == null)
+                    continue;
 
                 r.x *= tmxData.scale;
                 r.y *= tmxData.scale;
                 r.width *= tmxData.scale;
                 r.height *= tmxData.scale;
 
-                boolean blocks =
+                boolean blocks = type.isEmpty() ||
                         type.equalsIgnoreCase("End") ||
-                                type.equalsIgnoreCase("Fence") ||
-                                type.equalsIgnoreCase("Water") ||
-                                type.equalsIgnoreCase("Stone") ||
-                                type.equalsIgnoreCase("Bush") ||
-                                type.equalsIgnoreCase("Tent");
+                        type.equalsIgnoreCase("Fence") ||
+                        type.equalsIgnoreCase("Water") ||
+                        type.equalsIgnoreCase("Stone") ||
+                        type.equalsIgnoreCase("Bush") ||
+                        type.equalsIgnoreCase("Tent") ||
+                        type.equalsIgnoreCase("Collision");
 
-                if (blocks) addTiledWallsFromRect(r, 16f);
+                if (blocks)
+                    addTiledWallsFromRect(r, 16f);
 
                 if (type.equalsIgnoreCase("Exit")) {
                     mapData.exits.add(new Exit(r.x, r.y));
@@ -257,6 +265,8 @@ public class GameScreen implements Screen {
 
         spawnKeysFromLayer("Apples");
         spawnKeysFromLayer("Gems");
+        spawnKeysFromLayer("Collectables");
+        spawnKeysFromLayer("Key");
 
         for (Vector2 p : tmxData.enemySpawns) {
             mapData.enemies.add(new Enemy(p.x, p.y));
@@ -272,13 +282,11 @@ public class GameScreen implements Screen {
         mapData.gridHeight = tmxData.map.getProperties().get("height", Integer.class);
     }
 
-
-
     private void addTiledWallsFromRect(Rectangle r, float tileSize) {
         int startX = (int) Math.floor(r.x / tileSize);
-        int endX   = (int) Math.ceil((r.x + r.width) / tileSize);
+        int endX = (int) Math.ceil((r.x + r.width) / tileSize);
         int startY = (int) Math.floor(r.y / tileSize);
-        int endY   = (int) Math.ceil((r.y + r.height) / tileSize);
+        int endY = (int) Math.ceil((r.y + r.height) / tileSize);
 
         for (int tx = startX; tx < endX; tx++) {
             for (int ty = startY; ty < endY; ty++) {
@@ -287,16 +295,18 @@ public class GameScreen implements Screen {
         }
     }
 
-
     private void spawnKeysFromLayer(String layerName) {
-        if (tmxData == null) return;
+        if (tmxData == null)
+            return;
 
         MapLayer layer = tmxData.map.getLayers().get(layerName);
-        if (layer == null) return;
+        if (layer == null)
+            return;
 
         for (MapObject obj : layer.getObjects()) {
             Rectangle r = boundsOf(obj);
-            if (r == null) continue;
+            if (r == null)
+                continue;
 
             float x = r.x * tmxData.scale;
             float y = r.y * tmxData.scale;
@@ -325,10 +335,14 @@ public class GameScreen implements Screen {
             float maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
             for (int i = 0; i < v.length; i += 2) {
                 float x = v[i], y = v[i + 1];
-                if (x < minX) minX = x;
-                if (y < minY) minY = y;
-                if (x > maxX) maxX = x;
-                if (y > maxY) maxY = y;
+                if (x < minX)
+                    minX = x;
+                if (y < minY)
+                    minY = y;
+                if (x > maxX)
+                    maxX = x;
+                if (y > maxY)
+                    maxY = y;
             }
             return new Rectangle(minX, minY, maxX - minX, maxY - minY);
         }
@@ -339,10 +353,14 @@ public class GameScreen implements Screen {
             float maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
             for (int i = 0; i < v.length; i += 2) {
                 float x = v[i], y = v[i + 1];
-                if (x < minX) minX = x;
-                if (y < minY) minY = y;
-                if (x > maxX) maxX = x;
-                if (y > maxY) maxY = y;
+                if (x < minX)
+                    minX = x;
+                if (y < minY)
+                    minY = y;
+                if (x > maxX)
+                    maxX = x;
+                if (y > maxY)
+                    maxY = y;
             }
             return new Rectangle(minX, minY, maxX - minX, maxY - minY);
         }
@@ -350,7 +368,8 @@ public class GameScreen implements Screen {
         // fallback for point objects
         Float x = obj.getProperties().get("x", Float.class);
         Float y = obj.getProperties().get("y", Float.class);
-        if (x != null && y != null) return new Rectangle(x, y, 0, 0);
+        if (x != null && y != null)
+            return new Rectangle(x, y, 0, 0);
 
         return null;
     }
@@ -380,24 +399,25 @@ public class GameScreen implements Screen {
             return;
         }
 
+        boolean isConsoleOpen = game.getDebugConsole() != null && game.getDebugConsole().isOpen();
+
         // Attack
-        if (!isPaused && Gdx.input.isKeyJustPressed(keyBindings.get(KeyBindings.Action.ATTACK))) {
+        if (!isPaused && !isConsoleOpen && Gdx.input.isKeyJustPressed(keyBindings.get(KeyBindings.Action.ATTACK))) {
             Gdx.app.log("GameScreen", "Attack key pressed");
-            if (player != null) player.attack();
+            if (player != null)
+                player.attack();
         }
 
-        if (!isPaused) {
+        if (!isPaused && !isConsoleOpen) {
             if (player != null) {
                 player.update(delta);
 
                 player.setHasKey(mapData.keys.isEmpty());
 
-
                 if (player.getStress() >= player.getMaxStress()) {
                     game.showGameOver(mapPath);
                     return;
                 }
-
 
                 if (player.isFinished()) {
                     int currentEnemies = mapData.enemies.size();
@@ -405,20 +425,17 @@ public class GameScreen implements Screen {
 
                     int playerHealth = getPlayerHealth(player); // 0..100
 
-                    de.tum.cit.fop.maze.game.achievements.AchievementManager.LevelCompletionData data =
-                            new de.tum.cit.fop.maze.game.achievements.AchievementManager.LevelCompletionData(
-                                    hud.getElapsedTime(),
-                                    playerHealth,
-                                    100, // max health in your model
-                                    enemiesDefeated,
-                                    initialEnemyCount,
-                                    player.hasRunOutOfStamina()
-                            );
+                    de.tum.cit.fop.maze.game.achievements.AchievementManager.LevelCompletionData data = new de.tum.cit.fop.maze.game.achievements.AchievementManager.LevelCompletionData(
+                            hud.getElapsedTime(),
+                            playerHealth,
+                            100, // max health in your model
+                            enemiesDefeated,
+                            initialEnemyCount,
+                            player.hasRunOutOfStamina());
 
                     game.getAchievementManager().notifyEvent(
-                        de.tum.cit.fop.maze.game.achievements.AchievementManager.EventType.LEVEL_COMPLETED,
-                        data
-                    );
+                            de.tum.cit.fop.maze.game.achievements.AchievementManager.EventType.LEVEL_COMPLETED,
+                            data);
 
                     Gdx.app.log("GameScreen", "Player finished level. Calling showVictory with mapPath: " + mapPath);
                     int score = game.getScoreManager().calculateFinalScore(hud.getElapsedTime());
@@ -429,16 +446,17 @@ public class GameScreen implements Screen {
                 camera.position.set(
                         (float) Math.floor(player.getPosition().x),
                         (float) Math.floor(player.getPosition().y),
-                        0
-                );
+                        0);
             }
 
             if (mapData != null && mapData.enemies != null) {
-                for (GameObject enemy : mapData.enemies) enemy.update(delta);
+                for (GameObject enemy : mapData.enemies)
+                    enemy.update(delta);
             }
 
             if (mapData != null && mapData.traps != null) {
-                for (GameObject trap : mapData.traps) trap.update(delta);
+                for (GameObject trap : mapData.traps)
+                    trap.update(delta);
             }
 
             Iterator<FloatingText> it = floatingTexts.iterator();
@@ -498,16 +516,20 @@ public class GameScreen implements Screen {
         if (mapData != null) {
             for (GameObject obj : mapData.getAllObjects()) {
                 // Fog filtering removed from here because we overlay black now
-                // But wait, if we want to hide objects "under" the fog (not just darken), we shouldn't draw them?
+                // But wait, if we want to hide objects "under" the fog (not just darken), we
+                // shouldn't draw them?
                 // The overlay covers them anyway. Drawing them is wasted GPU but simpler logic.
                 // However, "Fog of War" usually means you don't see them.
                 // If I keep filtering, objects "pop" in/out at edge.
-                // If I don't filter, they fade in/out with the circle edge if using texture, but with sharp circle they pop anyway.
+                // If I don't filter, they fade in/out with the circle edge if using texture,
+                // but with sharp circle they pop anyway.
                 // Let's keep filtering for performance? No, overlay covers it.
                 // BUT, overlay punch-hole might reveal objects.
-                // Let's remove filtering to ensure objects near edge are visible inside the circle.
+                // Let's remove filtering to ensure objects near edge are visible inside the
+                // circle.
 
-                if (useTmx && obj instanceof Wall) continue; // skip wall drawing only in TMX mode
+                if (useTmx && obj instanceof Wall)
+                    continue; // skip wall drawing only in TMX mode
                 obj.draw(batch);
             }
         }
@@ -526,49 +548,51 @@ public class GameScreen implements Screen {
 
         batch.end();
 
-                // --- FOG OVERLAY (Stencil) ---
-                if (fogEnabled && player != null) {
-                    // 1. Enable Stencil Test
-                    Gdx.gl.glEnable(GL20.GL_STENCIL_TEST);
-                    Gdx.gl.glClear(GL20.GL_STENCIL_BUFFER_BIT);
-        
-                    // 2. Draw Vision Circle to Stencil Buffer (Value = 1)
-                    // Disable color and depth writes
-                    Gdx.gl.glColorMask(false, false, false, false);
-                    Gdx.gl.glDepthMask(false);
-                    
-                    // Always pass test, replace stencil value with 1
-                    Gdx.gl.glStencilFunc(GL20.GL_ALWAYS, 1, 1);
-                    Gdx.gl.glStencilOp(GL20.GL_REPLACE, GL20.GL_REPLACE, GL20.GL_REPLACE);
-        
-                    debugRenderer.setProjectionMatrix(camera.combined);
-                    debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
-                    
-                    float pX = player.getPosition().x + 8; 
-                    float pY = player.getPosition().y + 16;
-                    debugRenderer.circle(pX, pY, fogRadius, 32);
-                    debugRenderer.end();
-        
-                    // 3. Draw Black Fog where Stencil != 1 (Everything except the circle)
-                    // Enable color and depth writes
-                    Gdx.gl.glColorMask(true, true, true, true);
-                    Gdx.gl.glDepthMask(true);
-                    
-                                // Pass test if stencil value is NOT 1
-                                Gdx.gl.glStencilFunc(GL20.GL_NOTEQUAL, 1, 1);
-                                Gdx.gl.glStencilOp(GL20.GL_KEEP, GL20.GL_KEEP, GL20.GL_KEEP);
-                    
-                                debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
-                                debugRenderer.setColor(0f, 0f, 0f, 1f);
-                                
-                                float leftView = camera.position.x - viewW / 2;
-                                float bottomView = camera.position.y - viewH / 2;
-                                
-                                debugRenderer.rect(leftView, bottomView, viewW, viewH);
-                                debugRenderer.end();        
-                    // 4. Disable Stencil Test
-                    Gdx.gl.glDisable(GL20.GL_STENCIL_TEST);
-                }
+        // --- FOG OVERLAY (Stencil) ---
+        if (fogEnabled && player != null) {
+            // 1. Enable Stencil Test
+            Gdx.gl.glEnable(GL20.GL_STENCIL_TEST);
+            Gdx.gl.glClear(GL20.GL_STENCIL_BUFFER_BIT);
+
+            // 2. Draw Vision Circle to Stencil Buffer (Value = 1)
+            // Disable color and depth writes
+            Gdx.gl.glColorMask(false, false, false, false);
+            Gdx.gl.glDepthMask(false);
+
+            // Always pass test, replace stencil value with 1
+            Gdx.gl.glStencilFunc(GL20.GL_ALWAYS, 1, 1);
+            Gdx.gl.glStencilOp(GL20.GL_REPLACE, GL20.GL_REPLACE, GL20.GL_REPLACE);
+
+            debugRenderer.setProjectionMatrix(camera.combined);
+            debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
+
+            float pX = player.getPosition().x + 8;
+            float pY = player.getPosition().y + 16;
+            debugRenderer.circle(pX, pY, fogRadius, 32);
+            debugRenderer.end();
+
+            // 3. Draw Black Fog where Stencil != 1 (Everything except the circle)
+            // Enable color and depth writes
+            Gdx.gl.glColorMask(true, true, true, true);
+            Gdx.gl.glDepthMask(true);
+            Gdx.gl.glEnable(GL20.GL_BLEND);
+            Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+
+            // Pass test if stencil value is NOT 1
+            Gdx.gl.glStencilFunc(GL20.GL_NOTEQUAL, 1, 1);
+            Gdx.gl.glStencilOp(GL20.GL_KEEP, GL20.GL_KEEP, GL20.GL_KEEP);
+
+            debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
+            debugRenderer.setColor(0f, 0f, 0f, 0.95f); // Dark fog overlay
+
+            float leftView = camera.position.x - viewW / 2;
+            float bottomView = camera.position.y - viewH / 2;
+
+            debugRenderer.rect(leftView, bottomView, viewW, viewH);
+            debugRenderer.end();
+            // 4. Disable Stencil Test
+            Gdx.gl.glDisable(GL20.GL_STENCIL_TEST);
+        }
         // Find closest exit
         Vector2 closestExitPos = null;
         if (player != null && mapData != null && mapData.exits != null && !mapData.exits.isEmpty()) {
@@ -584,7 +608,7 @@ public class GameScreen implements Screen {
 
         // HUD
         int baseScore = (int) game.getScoreManager().getBaseScore();
-        hud.renderUI(batch, player, delta, isPaused, baseScore, closestExitPos);
+        hud.renderUI(batch, player, delta, isPaused || isConsoleOpen, baseScore, closestExitPos);
 
         // Debug hitboxes
         debugRenderer.setProjectionMatrix(camera.combined);
@@ -599,31 +623,35 @@ public class GameScreen implements Screen {
         if (mapData != null && mapData.walls != null) {
             for (GameObject obj : mapData.walls) {
                 Rectangle r = obj.getBounds();
-                if (r != null) debugRenderer.rect(r.x, r.y, r.width, r.height);
+                if (r != null)
+                    debugRenderer.rect(r.x, r.y, r.width, r.height);
             }
         }
 
-// Enemies
+        // Enemies
         if (mapData != null && mapData.enemies != null) {
             for (GameObject obj : mapData.enemies) {
                 Rectangle r = obj.getBounds();
-                if (r != null) debugRenderer.rect(r.x, r.y, r.width, r.height);
+                if (r != null)
+                    debugRenderer.rect(r.x, r.y, r.width, r.height);
             }
         }
 
-// Traps
+        // Traps
         if (mapData != null && mapData.traps != null) {
             for (GameObject obj : mapData.traps) {
                 Rectangle r = obj.getBounds();
-                if (r != null) debugRenderer.rect(r.x, r.y, r.width, r.height);
+                if (r != null)
+                    debugRenderer.rect(r.x, r.y, r.width, r.height);
             }
         }
 
-// Keys
+        // Keys
         if (mapData != null && mapData.keys != null) {
             for (GameObject obj : mapData.keys) {
                 Rectangle r = obj.getBounds();
-                if (r != null) debugRenderer.rect(r.x, r.y, r.width, r.height);
+                if (r != null)
+                    debugRenderer.rect(r.x, r.y, r.width, r.height);
             }
         }
         debugRenderer.end();
@@ -636,7 +664,6 @@ public class GameScreen implements Screen {
         floatingTexts.add(new FloatingText(x, y + 16f, "-" + damage + " HP", 1.0f, 20f));
     }
 
-
     @Override
     public void resize(int width, int height) {
         camera.viewportWidth = width;
@@ -646,13 +673,24 @@ public class GameScreen implements Screen {
         hud.resize(width, height);
     }
 
-    @Override public void pause() { isPaused = true; }
-    @Override public void resume() { isPaused = false; }
-    @Override public void hide() {}
+    @Override
+    public void pause() {
+        isPaused = true;
+    }
+
+    @Override
+    public void resume() {
+        isPaused = false;
+    }
+
+    @Override
+    public void hide() {
+    }
 
     @Override
     public void dispose() {
-        if (hud != null) hud.dispose();
+        if (hud != null)
+            hud.dispose();
 
         if (tmxRenderer != null) {
             tmxRenderer.dispose();

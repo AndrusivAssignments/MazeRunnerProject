@@ -35,57 +35,24 @@ public class LevelScreen implements Screen {
 
         Table levelButtonTable = new Table(game.getSkin());
 
-        FileHandle mapsDir = Gdx.files.internal("maps");
-        Gdx.app.log("LevelScreen", "Checking maps directory: " + mapsDir.file().getAbsolutePath() + ", exists: " + mapsDir.exists() + ", isDirectory: " + mapsDir.isDirectory());
+        // Hardcoded level paths
+        java.util.Map<String, String> levels = new java.util.LinkedHashMap<>();
+        levels.put("Day 1", "maps/tiledMaps/Level_1.tmx");
+        levels.put("Day 2", "maps/level2/Level_2.tmx");
+        levels.put("Day 3", "maps/level3/level3-map.tmx");
+        levels.put("Day 4", "maps/level-4.properties");
+        levels.put("Day 5", "maps/level-5.properties");
 
-        if (!mapsDir.exists() || !mapsDir.isDirectory()) {
-            mapsDir = Gdx.files.internal("assets/maps");
-             Gdx.app.log("LevelScreen", "Checking assets/maps directory: " + mapsDir.file().getAbsolutePath() + ", exists: " + mapsDir.exists() + ", isDirectory: " + mapsDir.isDirectory());
-        }
+        for (java.util.Map.Entry<String, String> entry : levels.entrySet()) {
+            String dayName = entry.getKey();
+            String path = entry.getValue();
 
-        FileHandle[] levelFiles = mapsDir.list(".properties");
-        if (levelFiles == null || levelFiles.length == 0) {
-            Gdx.app.log("LevelScreen", "No files found via list(). Attempting fallback...");
-            java.util.List<FileHandle> fallbackFiles = new java.util.ArrayList<>();
-            String[] prefixes = {"maps/", "assets/maps/"};
-
-            for (String prefix : prefixes) {
-                for (int i = 1; i <= 5; i++) {
-                    String filename = "level-" + i + ".properties";
-                    FileHandle f = Gdx.files.internal(prefix + filename);
-                    if (f.exists()) {
-                        fallbackFiles.add(f);
-                        Gdx.app.log("LevelScreen", "Fallback found: " + f.path());
-                    }
-                }
-                if (!fallbackFiles.isEmpty()) break; // If we found files in this prefix, stop checking others
-            }
-            levelFiles = fallbackFiles.toArray(new FileHandle[0]);
-        } else {
-             Gdx.app.log("LevelScreen", "Found " + levelFiles.length + " files.");
-             for (FileHandle file : levelFiles) {
-                 Gdx.app.log("LevelScreen", " - " + file.name());
-             }
-        }
-
-        java.util.Arrays.sort(levelFiles, new java.util.Comparator<FileHandle>() {
-            @Override
-            public int compare(FileHandle f1, FileHandle f2) {
-                return f1.name().compareTo(f2.name());
-            }
-        });
-        for (FileHandle levelFile : levelFiles) {
-            String levelName = levelFile.nameWithoutExtension();
-            // Transform "level-1" to "Day 1"
-            if (levelName.startsWith("level-")) {
-                levelName = levelName.replace("level-", "Day ");
-            }
-
-            TextButton levelButton = new TextButton(levelName, game.getSkin());
+            TextButton levelButton = new TextButton(dayName, game.getSkin());
             levelButton.addListener(new ChangeListener() {
                 @Override
                 public void changed(ChangeEvent event, Actor actor) {
-                    game.goToGame(levelFile.path());
+                    Gdx.app.log("LevelScreen", "Loading " + dayName + " from " + path);
+                    game.goToGame(path);
                 }
             });
             levelButtonTable.add(levelButton).width(150).height(50).pad(10);

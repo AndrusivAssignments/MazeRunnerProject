@@ -6,7 +6,9 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
 public class CharacterAnimator {
 
-    public enum Direction { DOWN, RIGHT, UP, LEFT }
+    public enum Direction {
+        DOWN, RIGHT, UP, LEFT
+    }
 
     // Walk animations
     private Animation<TextureRegion> downAnim, rightAnim, upAnim, leftAnim;
@@ -38,15 +40,14 @@ public class CharacterAnimator {
         // Row 2 = Right
         // Row 3 = Left
         // WALK (matches ResourcePack):
-// Row 0 = Down
-// Row 1 = Right
-// Row 2 = Up
-// Row 3 = Left
-        downAnim  = createAnim(tmp[startRow + 0], 0, 4, Animation.PlayMode.LOOP);
+        // Row 0 = Down
+        // Row 1 = Right
+        // Row 2 = Up
+        // Row 3 = Left
+        downAnim = createAnim(tmp[startRow + 0], 0, 4, Animation.PlayMode.LOOP);
         rightAnim = createAnim(tmp[startRow + 1], 0, 4, Animation.PlayMode.LOOP);
-        upAnim    = createAnim(tmp[startRow + 2], 0, 4, Animation.PlayMode.LOOP);
-        leftAnim  = createAnim(tmp[startRow + 3], 0, 4, Animation.PlayMode.LOOP);
-
+        upAnim = createAnim(tmp[startRow + 2], 0, 4, Animation.PlayMode.LOOP);
+        leftAnim = createAnim(tmp[startRow + 3], 0, 4, Animation.PlayMode.LOOP);
 
         // ---- ATTACK ANIMATIONS via manual cut() ----
         // This matches the working code you pasted:
@@ -57,17 +58,21 @@ public class CharacterAnimator {
         //
         // Direction rows for attack (from their getRowNumber_atk):
         // DOWN -> 0
-        // UP   -> 1
+        // UP -> 1
         // RIGHT-> 2
         // LEFT -> 3
         int attackBaseY = 128;
         int atkW = 32, atkH = 32;
         int frameCount = 4;
 
-        downAttackAnim  = createManualAnim(texture, 0, attackBaseY + 0 * atkH, atkW, atkH, frameCount, 32, Animation.PlayMode.NORMAL);
-        upAttackAnim    = createManualAnim(texture, 0, attackBaseY + 1 * atkH, atkW, atkH, frameCount, 32, Animation.PlayMode.NORMAL);
-        rightAttackAnim = createManualAnim(texture, 0, attackBaseY + 2 * atkH, atkW, atkH, frameCount, 32, Animation.PlayMode.NORMAL);
-        leftAttackAnim  = createManualAnim(texture, 0, attackBaseY + 3 * atkH, atkW, atkH, frameCount, 32, Animation.PlayMode.NORMAL);
+        downAttackAnim = createManualAnim(texture, 0, attackBaseY + 0 * atkH, atkW, atkH, frameCount, 32,
+                Animation.PlayMode.NORMAL);
+        upAttackAnim = createManualAnim(texture, 0, attackBaseY + 1 * atkH, atkW, atkH, frameCount, 32,
+                Animation.PlayMode.NORMAL);
+        rightAttackAnim = createManualAnim(texture, 0, attackBaseY + 2 * atkH, atkW, atkH, frameCount, 32,
+                Animation.PlayMode.NORMAL);
+        leftAttackAnim = createManualAnim(texture, 0, attackBaseY + 3 * atkH, atkW, atkH, frameCount, 32,
+                Animation.PlayMode.NORMAL);
 
         // Default direction
         currentWalkAnim = downAnim;
@@ -78,16 +83,16 @@ public class CharacterAnimator {
      * ADVANCED CONSTRUCTOR (Mobs/Ghosts) — no attack animations
      */
     public CharacterAnimator(Texture texture, int downRow, int rightRow, int upRow, int leftRow,
-                             int startCol, int frameCount,
-                             int frameWidth, int frameHeight, float frameDuration) {
+            int startCol, int frameCount,
+            int frameWidth, int frameHeight, float frameDuration) {
         this.frameDuration = frameDuration;
 
         TextureRegion[][] tmp = TextureRegion.split(texture, frameWidth, frameHeight);
 
-        downAnim  = createAnim(tmp[downRow],  startCol, frameCount, Animation.PlayMode.LOOP);
+        downAnim = createAnim(tmp[downRow], startCol, frameCount, Animation.PlayMode.LOOP);
         rightAnim = createAnim(tmp[rightRow], startCol, frameCount, Animation.PlayMode.LOOP);
-        upAnim    = createAnim(tmp[upRow],    startCol, frameCount, Animation.PlayMode.LOOP);
-        leftAnim  = createAnim(tmp[leftRow],  startCol, frameCount, Animation.PlayMode.LOOP);
+        upAnim = createAnim(tmp[upRow], startCol, frameCount, Animation.PlayMode.LOOP);
+        leftAnim = createAnim(tmp[leftRow], startCol, frameCount, Animation.PlayMode.LOOP);
 
         currentWalkAnim = downAnim;
 
@@ -95,7 +100,8 @@ public class CharacterAnimator {
         currentAttackAnim = null;
     }
 
-    private Animation<TextureRegion> createAnim(TextureRegion[] row, int startCol, int length, Animation.PlayMode mode) {
+    private Animation<TextureRegion> createAnim(TextureRegion[] row, int startCol, int length,
+            Animation.PlayMode mode) {
         TextureRegion[] frames = new TextureRegion[length];
         System.arraycopy(row, startCol, frames, 0, length);
         Animation<TextureRegion> anim = new Animation<>(frameDuration, frames);
@@ -104,7 +110,8 @@ public class CharacterAnimator {
     }
 
     /**
-     * Manual frame cutting: creates frames from (startX + i*stepX, startY) with size (w,h).
+     * Manual frame cutting: creates frames from (startX + i*stepX, startY) with
+     * size (w,h).
      * Exactly how the working ResourcePack cuts the attack sprites.
      */
     private Animation<TextureRegion> createManualAnim(
@@ -144,7 +151,8 @@ public class CharacterAnimator {
 
     public void setDirection(Direction dir) {
         // Don't change direction mid-swing
-        if (attacking) return;
+        if (attacking)
+            return;
 
         switch (dir) {
             case DOWN:
@@ -167,14 +175,23 @@ public class CharacterAnimator {
     }
 
     public void playAttack(Direction dir) {
-        if (downAttackAnim == null) return;
+        if (downAttackAnim == null)
+            return;
 
         // Force correct attack animation row immediately
         switch (dir) {
-            case DOWN:  currentAttackAnim = downAttackAnim; break;
-            case RIGHT: currentAttackAnim = rightAttackAnim; break;
-            case UP:    currentAttackAnim = upAttackAnim; break;
-            case LEFT:  currentAttackAnim = leftAttackAnim; break;
+            case DOWN:
+                currentAttackAnim = downAttackAnim;
+                break;
+            case RIGHT:
+                currentAttackAnim = rightAttackAnim;
+                break;
+            case UP:
+                currentAttackAnim = upAttackAnim;
+                break;
+            case LEFT:
+                currentAttackAnim = leftAttackAnim;
+                break;
         }
 
         attacking = true;

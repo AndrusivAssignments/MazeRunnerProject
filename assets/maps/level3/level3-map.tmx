@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" width="50" height="50" tilewidth="16" tileheight="16" infinite="0" nextlayerid="11" nextobjectid="149">
+<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" width="50" height="50" tilewidth="16" tileheight="16" infinite="0" nextlayerid="11" nextobjectid="157">
  <tileset firstgid="1" source="Outdoors.tsx"/>
  <tileset firstgid="4265" source="Objects.tsx"/>
  <layer id="1" name="Ground" width="50" height="50" locked="1">
@@ -277,14 +277,14 @@
    <point/>
   </object>
  </objectgroup>
- <objectgroup id="7" name="Collision" visible="0" locked="1">
-  <object id="7" type="End" x="15.5124" y="23.7248" width="63.8744" height="101.287"/>
+ <objectgroup id="7" name="Collision">
+  <object id="7" type="End" x="8.26602" y="23.7248" width="63.8744" height="101.287"/>
   <object id="9" x="7.95967" y="135.314" width="9.28628" height="120.722"/>
   <object id="10" type="Bush" x="-2.65322" y="128.681" width="30.5121" height="673.919"/>
   <object id="11" x="9.28628" y="738.923" width="55.7177" height="22.5524"/>
   <object id="12" type="Bush" x="-1.32661" y="729.637" width="683.205" height="68.9838"/>
-  <object id="13" x="309.101" y="498.806" width="22.5524" height="92.8628"/>
-  <object id="14" type="Bush" x="302.467" y="494.826" width="35.8185" height="233.484"/>
+  <object id="13" x="309.101" y="499.453" width="22.5524" height="92.8628"/>
+  <object id="14" type="Bush" x="306.376" y="499.139" width="27.623" height="231.435"/>
   <object id="15" type="Bush" x="127.355" y="684.532" width="439.109" height="42.4516"/>
   <object id="19" type="Bush" x="473.913" y="640.994" width="21.7391" height="42.236"/>
   <object id="20" type="Bush" x="498.137" y="647.826" width="13.0435" height="37.2671"/>
@@ -298,7 +298,7 @@
   <object id="31" type="Bush" x="411.801" y="602.484" width="9.31677" height="27.3292"/>
   <object id="32" type="Bush" x="586.335" y="609.317" width="107.453" height="30.4348"/>
   <object id="33" type="Bush" x="656.522" y="544.72" width="32.2981" height="94.4099"/>
-  <object id="35" type="Bush" x="349.689" y="395.652" width="292.547" height="77.6398"/>
+  <object id="35" type="Bush" x="354.541" y="401.152" width="292.547" height="61.7611"/>
   <object id="36" type="Bush" x="517.391" y="383.851" width="23.6025" height="214.907"/>
   <object id="37" type="Bush" x="492.547" y="467.702" width="65.2174" height="130.435"/>
   <object id="39" type="Bush" x="542.857" y="464.596" width="97.5155" height="35.4037"/>
@@ -417,6 +417,30 @@
    <point/>
   </object>
   <object id="146" type="Enemy Spawn" x="727.438" y="365.664">
+   <point/>
+  </object>
+  <object id="149" x="678.358" y="493.542">
+   <point/>
+  </object>
+  <object id="150" x="373.832" y="651.055">
+   <point/>
+  </object>
+  <object id="151" x="498.792" y="199.517">
+   <point/>
+  </object>
+  <object id="152" x="517.694" y="349.68">
+   <point/>
+  </object>
+  <object id="153" x="317.127" y="448.388">
+   <point/>
+  </object>
+  <object id="154" x="725.612" y="583.85">
+   <point/>
+  </object>
+  <object id="155" x="469.39" y="498.792">
+   <point/>
+  </object>
+  <object id="156" x="346.529" y="120.76">
    <point/>
   </object>
  </objectgroup>
