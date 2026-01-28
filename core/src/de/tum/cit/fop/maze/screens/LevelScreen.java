@@ -37,8 +37,8 @@ public class LevelScreen implements Screen {
 
         // Hardcoded level paths
         java.util.Map<String, String> levels = new java.util.LinkedHashMap<>();
-        levels.put("Day 1", "maps/tiledMaps/Level_1.tmx");
-        levels.put("Day 2", "maps/level2/Level_2.tmx");
+        levels.put("Day 1", "maps/level1/Level_1.tmx");
+        levels.put("Day 2", "maps/Level_2/Level_2.tmx");
         levels.put("Day 3", "maps/level3/level3-map.tmx");
         levels.put("Day 4", "maps/level-4.properties");
         levels.put("Day 5", "maps/level-5.properties");

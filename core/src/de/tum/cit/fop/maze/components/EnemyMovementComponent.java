@@ -31,7 +31,8 @@ public class EnemyMovementComponent {
             if (isCollidingWithWalls() || isCollidingWithEnemies()) {
                 enemy.getPosition().x = oldX;
                 enemy.getBounds().setPosition(enemy.getPosition().x, enemy.getPosition().y);
-            } else movedX = true;
+            } else
+                movedX = true;
         }
 
         // Y
@@ -41,7 +42,8 @@ public class EnemyMovementComponent {
             if (isCollidingWithWalls() || isCollidingWithEnemies()) {
                 enemy.getPosition().y = oldY;
                 enemy.getBounds().setPosition(enemy.getPosition().x, enemy.getPosition().y);
-            } else movedY = true;
+            } else
+                movedY = true;
         }
 
         boolean moved = movedX || movedY;
@@ -56,18 +58,23 @@ public class EnemyMovementComponent {
     }
 
     public boolean isCollidingWithWalls() {
-        if (enemy.getWalls() == null) return false;
+        if (enemy.getWalls() == null)
+            return false;
         for (GameObject wall : enemy.getWalls()) {
-            if (enemy.getBounds().overlaps(wall.getBounds())) return true;
+            if (enemy.getBounds().overlaps(wall.getBounds()))
+                return true;
         }
         return false;
     }
 
     public boolean isCollidingWithEnemies() {
-        if (enemy.getEnemies() == null) return false;
+        if (enemy.getEnemies() == null)
+            return false;
         for (Enemy e : enemy.getEnemies()) {
-            if (e == enemy) continue;
-            if (enemy.getBounds().overlaps(e.getBounds())) return true;
+            if (e == enemy)
+                continue;
+            if (enemy.getBounds().overlaps(e.getBounds()))
+                return true;
         }
         return false;
     }
@@ -78,14 +85,17 @@ public class EnemyMovementComponent {
 
         if (enemy.getWalls() != null) {
             for (GameObject wall : enemy.getWalls()) {
-                if (next.overlaps(wall.getBounds())) return true;
+                if (next.overlaps(wall.getBounds()))
+                    return true;
             }
         }
 
         if (enemy.getEnemies() != null) {
             for (Enemy e : enemy.getEnemies()) {
-                if (e == enemy) continue;
-                if (next.overlaps(e.getBounds())) return true;
+                if (e == enemy)
+                    continue;
+                if (next.overlaps(e.getBounds()))
+                    return true;
             }
         }
 
@@ -93,7 +103,8 @@ public class EnemyMovementComponent {
     }
 
     public void pickBestChaseDirection(float moveDist) {
-        if (enemy.getPlayer() == null) return;
+        if (enemy.getPlayer() == null)
+            return;
 
         Rectangle pb = enemy.getPlayer().getBounds();
         float targetX = pb.x + pb.width / 2f;
@@ -110,7 +121,8 @@ public class EnemyMovementComponent {
         float bestScore = Float.MAX_VALUE;
 
         for (Vector2 cand : candidates) {
-            if (wouldCollide(cand, moveDist)) continue;
+            if (wouldCollide(cand, moveDist))
+                continue;
 
             float nx = enemy.getPosition().x + cand.x * moveDist;
             float ny = enemy.getPosition().y + cand.y * moveDist;
@@ -136,7 +148,8 @@ public class EnemyMovementComponent {
     }
 
     public void pickBestEvadeDirection(float moveDist) {
-        if (enemy.getPlayer() == null) return;
+        if (enemy.getPlayer() == null)
+            return;
 
         Rectangle pb = enemy.getPlayer().getBounds();
         float targetX = pb.x + pb.width / 2f;
@@ -153,7 +166,8 @@ public class EnemyMovementComponent {
         float bestScore = -Float.MAX_VALUE; // maximize
 
         for (Vector2 cand : candidates) {
-            if (wouldCollide(cand, moveDist)) continue;
+            if (wouldCollide(cand, moveDist))
+                continue;
 
             float nx = enemy.getPosition().x + cand.x * moveDist;
             float ny = enemy.getPosition().y + cand.y * moveDist;
@@ -184,17 +198,26 @@ public class EnemyMovementComponent {
         Random random = new Random();
         int i = random.nextInt(4);
         switch (i) {
-            case 0: enemy.getDirection().set(1, 0); break;  // Right
-            case 1: enemy.getDirection().set(-1, 0); break; // Left
-            case 2: enemy.getDirection().set(0, 1); break;  // Up
-            case 3: enemy.getDirection().set(0, -1); break; // Down
+            case 0:
+                enemy.getDirection().set(1, 0);
+                break; // Right
+            case 1:
+                enemy.getDirection().set(-1, 0);
+                break; // Left
+            case 2:
+                enemy.getDirection().set(0, 1);
+                break; // Up
+            case 3:
+                enemy.getDirection().set(0, -1);
+                break; // Down
         }
         // Update the animation to match the new vector
         enemy.updateAnimatorDirection();
     }
 
     public void applyKnockbackFrom(Rectangle sourceBounds) {
-        if (sourceBounds == null) return;
+        if (sourceBounds == null)
+            return;
 
         float sx = sourceBounds.x + sourceBounds.width / 2f;
         float sy = sourceBounds.y + sourceBounds.height / 2f;
@@ -206,7 +229,8 @@ public class EnemyMovementComponent {
         float dy = ey - sy;
 
         // Push away from source; pick a fallback if exactly centered
-        if (dx == 0 && dy == 0) dx = 1f;
+        if (dx == 0 && dy == 0)
+            dx = 1f;
 
         // Prefer axis push like your movement style
         if (Math.abs(dx) > Math.abs(dy)) {

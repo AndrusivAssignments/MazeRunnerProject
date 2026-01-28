@@ -98,8 +98,24 @@ public class Player extends GameObject {
         this.enemies = enemies;
     }
 
+    private int totalKeys = 0;
+
     public void setKeys(List<GameObject> keys) {
         this.keys = keys;
+        if (keys != null) {
+            this.totalKeys = keys.size();
+        } else {
+            this.totalKeys = 0;
+        }
+    }
+
+    public int getTotalKeys() {
+        return totalKeys;
+    }
+
+    public int getKeysCollectedCount() {
+        if (keys == null) return 0;
+        return totalKeys - keys.size();
     }
 
     public void setTraps(List<GameObject> traps) {

@@ -51,8 +51,8 @@ public class HUD implements Disposable {
         fullHeart = tiles[0][4];
         emptyHeart = tiles[0][8];
 
-        // Key: Row 5, Col 0 (Same as Key entity)
-        keyIcon = tiles[5][0];
+        // Key: Use the texture from the Key class (Apple.png)
+        keyIcon = de.tum.cit.fop.maze.entities.Key.getKeyTextureRegion();
     }
 
     public void resize(int width, int height) {
@@ -191,7 +191,7 @@ public class HUD implements Disposable {
         font.draw(batch, "Points: " + score, startX + col2Offset, startY);
 
         // Key Status
-        String keyStatus = player.hasKey() ? "Key: 1/1" : "Key: 0/1";
+        String keyStatus = "Apples: " + player.getKeysCollectedCount() + "/" + player.getTotalKeys();
         font.draw(batch, keyStatus, startX + col2Offset, startY - gap);
 
         // Reset Font Scale

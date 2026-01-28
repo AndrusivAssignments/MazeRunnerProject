@@ -40,6 +40,9 @@ import de.tum.cit.fop.maze.utils.MapLoaderForTiledMaps;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
 
+import com.badlogic.gdx.graphics.glutils.ShaderProgram;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
 import de.tum.cit.fop.maze.components.DamageVisualEffect;
@@ -73,6 +76,8 @@ public class GameScreen implements Screen {
     // --- Fog of War ---
     private boolean fogEnabled = true;
     private float fogRadius = 100f;
+    private ShaderProgram fogShader;
+    private Texture blankTexture;
 
     // --- TMX (level 1 only) ---
     private boolean useTmx = false;
@@ -88,6 +93,23 @@ public class GameScreen implements Screen {
         camera.zoom = 0.1f;
 
         screenShake = new ScreenShake();
+
+        // Initialize Shader
+        ShaderProgram.pedantic = false;
+        fogShader = new ShaderProgram(
+            Gdx.files.internal("assets/shaders/fog.vert"),
+            Gdx.files.internal("assets/shaders/fog.frag")
+        );
+        if (!fogShader.isCompiled()) {
+            Gdx.app.error("GameScreen", "Shader compilation failed: " + fogShader.getLog());
+        }
+
+        // Initialize Blank Texture
+        Pixmap pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        pixmap.setColor(1, 1, 1, 1);
+        pixmap.fill();
+        blankTexture = new Texture(pixmap);
+        pixmap.dispose();
 
         font = game.getSkin().getFont("font");
         // Decide which map to load
@@ -108,7 +130,7 @@ public class GameScreen implements Screen {
 
         if (isLevelOneProperties(this.mapPath)) {
             // ✅ LEVEL 1 is TMX
-            loadTmxMap("maps/tiledMaps/Level_1.tmx");
+            loadTmxMap("maps/level1/Level_1.tmx");
         } else if (isLevelThreeProperties(this.mapPath)) {
             // ✅ LEVEL 3 is TMX
             loadTmxMap("maps/level3/level3-map.tmx");
@@ -233,6 +255,13 @@ public class GameScreen implements Screen {
         mapData = new MapLoader.MapData();
 
         MapLayer collision = tmxData.map.getLayers().get(collisionLayerName);
+        if (collision == null) {
+            collision = tmxData.map.getLayers().get("Walls");
+        }
+        if (collision == null) {
+            collision = tmxData.map.getLayers().get("Collision");
+        }
+
         if (collision != null) {
             for (MapObject obj : collision.getObjects()) {
                 String type = safeType(obj);
@@ -548,50 +577,28 @@ public class GameScreen implements Screen {
 
         batch.end();
 
-        // --- FOG OVERLAY (Stencil) ---
-        if (fogEnabled && player != null) {
-            // 1. Enable Stencil Test
-            Gdx.gl.glEnable(GL20.GL_STENCIL_TEST);
-            Gdx.gl.glClear(GL20.GL_STENCIL_BUFFER_BIT);
+        // --- FOG OVERLAY (Shader) ---
+        if (fogEnabled && player != null && fogShader.isCompiled()) {
+            batch.setShader(fogShader);
+            batch.setProjectionMatrix(camera.combined);
+            batch.begin();
 
-            // 2. Draw Vision Circle to Stencil Buffer (Value = 1)
-            // Disable color and depth writes
-            Gdx.gl.glColorMask(false, false, false, false);
-            Gdx.gl.glDepthMask(false);
-
-            // Always pass test, replace stencil value with 1
-            Gdx.gl.glStencilFunc(GL20.GL_ALWAYS, 1, 1);
-            Gdx.gl.glStencilOp(GL20.GL_REPLACE, GL20.GL_REPLACE, GL20.GL_REPLACE);
-
-            debugRenderer.setProjectionMatrix(camera.combined);
-            debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
-
-            float pX = player.getPosition().x + 8;
-            float pY = player.getPosition().y + 16;
-            debugRenderer.circle(pX, pY, fogRadius, 32);
-            debugRenderer.end();
-
-            // 3. Draw Black Fog where Stencil != 1 (Everything except the circle)
-            // Enable color and depth writes
-            Gdx.gl.glColorMask(true, true, true, true);
-            Gdx.gl.glDepthMask(true);
-            Gdx.gl.glEnable(GL20.GL_BLEND);
-            Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
-
-            // Pass test if stencil value is NOT 1
-            Gdx.gl.glStencilFunc(GL20.GL_NOTEQUAL, 1, 1);
-            Gdx.gl.glStencilOp(GL20.GL_KEEP, GL20.GL_KEEP, GL20.GL_KEEP);
-
-            debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
-            debugRenderer.setColor(0f, 0f, 0f, 0.95f); // Dark fog overlay
+            // Center of the fog (player position)
+            float pX = player.getPosition().x + 8; // Assuming 16x16 sprite centered
+            float pY = player.getPosition().y + 16; 
+            
+            fogShader.setUniformf("u_center", pX, pY);
+            fogShader.setUniformf("u_radius", fogRadius);
+            fogShader.setUniformf("u_softness", 50f); // Gradient width
 
             float leftView = camera.position.x - viewW / 2;
             float bottomView = camera.position.y - viewH / 2;
 
-            debugRenderer.rect(leftView, bottomView, viewW, viewH);
-            debugRenderer.end();
-            // 4. Disable Stencil Test
-            Gdx.gl.glDisable(GL20.GL_STENCIL_TEST);
+            // Draw full screen quad
+            batch.draw(blankTexture, leftView, bottomView, viewW, viewH);
+
+            batch.end();
+            batch.setShader(null);
         }
         // Find closest exit
         Vector2 closestExitPos = null;
@@ -700,6 +707,8 @@ public class GameScreen implements Screen {
             tmxData.dispose();
             tmxData = null;
         }
+        if (fogShader != null) fogShader.dispose();
+        if (blankTexture != null) blankTexture.dispose();
         debugRenderer.dispose();
     }
 

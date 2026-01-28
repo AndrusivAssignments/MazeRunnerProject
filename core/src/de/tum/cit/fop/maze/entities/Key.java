@@ -2,6 +2,7 @@ package de.tum.cit.fop.maze.entities;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
@@ -9,8 +10,9 @@ import com.badlogic.gdx.math.Vector2;
 
 public class Key extends GameObject {
     private static Texture keyTexture;
-    private static TextureRegion keyTextureRegion;
+    private static Animation<TextureRegion> keyAnimation;
     private boolean isCollected = false;
+    private float stateTime = 0f;
 
     public Key(float x, float y) {
         this.position = new Vector2(x, y);
@@ -20,14 +22,16 @@ public class Key extends GameObject {
     
     public static TextureRegion getKeyTextureRegion() {
         ensureTextureLoaded();
-        return keyTextureRegion;
+        return keyAnimation.getKeyFrame(0);
     }
 
     private static void ensureTextureLoaded() {
         if (keyTexture == null) {
-            keyTexture = new Texture(Gdx.files.internal("textures/objects.png"));
-            TextureRegion[][] tmp = TextureRegion.split(keyTexture, 16, 16);
-            keyTextureRegion = tmp[5][0];
+            keyTexture = new Texture(Gdx.files.internal("textures/Apple.png"));
+            TextureRegion[][] frames = TextureRegion.split(keyTexture, 16, 16);
+            // Assuming horizontal strip (row 0)
+            keyAnimation = new Animation<>(0.1f, frames[0]);
+            keyAnimation.setPlayMode(Animation.PlayMode.LOOP);
         }
     }
 
@@ -41,6 +45,7 @@ public class Key extends GameObject {
 
     @Override
     public void update(float deltaTime) {
+        stateTime += deltaTime;
     }
 
     @Override
@@ -51,7 +56,8 @@ public class Key extends GameObject {
     @Override
     public void draw(SpriteBatch batch) {
         if (!isCollected) {
-            batch.draw(keyTextureRegion, position.x, position.y, 16, 16);
+            TextureRegion currentFrame = keyAnimation.getKeyFrame(stateTime, true);
+            batch.draw(currentFrame, position.x, position.y, 16, 16);
         }
     }
 }
