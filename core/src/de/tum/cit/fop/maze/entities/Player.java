@@ -115,7 +115,15 @@ public class Player extends GameObject {
 
     public int getKeysCollectedCount() {
         if (keys == null) return 0;
-        return totalKeys - keys.size();
+        int inListCollected = 0;
+        for (GameObject obj : keys) {
+            if (obj instanceof de.tum.cit.fop.maze.entities.Key) {
+                if (((de.tum.cit.fop.maze.entities.Key) obj).isCollected()) {
+                    inListCollected++;
+                }
+            }
+        }
+        return (totalKeys - keys.size()) + inListCollected;
     }
 
     public void setTraps(List<GameObject> traps) {
@@ -325,16 +333,22 @@ public class Player extends GameObject {
                 continue;
 
             de.tum.cit.fop.maze.entities.Key key = (de.tum.cit.fop.maze.entities.Key) obj;
+
+            // Remove key only after animation is done
+            if (key.isAnimationFinished()) {
+                it.remove();
+                continue;
+            }
+
             Rectangle kb = key.getBounds();
 
             if (kb != null && pb.overlaps(kb) && !key.isCollected()) {
-                key.collect(); // key disappears (draw() won’t render it)
-                collectKey(); // player now has the key
+                key.collect(); // Starts animation
+                collectKey(); // player now has the key (logic)
                 if (game != null) {
                     game.getScoreManager().keyCollected();
                 }
-                it.remove(); // remove from list so hitbox/debug also disappears
-                break;
+                // Do not remove yet!
             }
         }
     }

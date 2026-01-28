@@ -15,7 +15,7 @@ import com.badlogic.gdx.maps.objects.EllipseMapObject;
 import com.badlogic.gdx.maps.objects.PolygonMapObject;
 import com.badlogic.gdx.maps.objects.PolylineMapObject;
 import com.badlogic.gdx.maps.objects.RectangleMapObject;
-import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
+import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
 import com.badlogic.gdx.math.Ellipse;
 import com.badlogic.gdx.math.MathUtils;
@@ -254,40 +254,72 @@ public class GameScreen implements Screen {
 
         mapData = new MapLoader.MapData();
 
-        MapLayer collision = tmxData.map.getLayers().get(collisionLayerName);
-        if (collision == null) {
-            collision = tmxData.map.getLayers().get("Walls");
+        MapLayer collision = null;
+        String[] candidateNames = {"CollisionObjects", "Collision", "Walls"};
+
+        // 1. Try to find an Object Layer (not Tile Layer) with one of the names
+        for (String name : candidateNames) {
+            for (MapLayer layer : tmxData.map.getLayers()) {
+                if (layer.getName().equalsIgnoreCase(name) && !(layer instanceof TiledMapTileLayer)) {
+                    if (layer.getObjects().getCount() > 0) {
+                        collision = layer;
+                        break;
+                    }
+                }
+            }
+            if (collision != null) break;
         }
+
+        // 2. If no Object Layer found, try to find a Tile Layer with one of the names
         if (collision == null) {
-            collision = tmxData.map.getLayers().get("Collision");
+            for (String name : candidateNames) {
+                collision = tmxData.map.getLayers().get(name);
+                if (collision != null) break;
+            }
         }
 
         if (collision != null) {
-            for (MapObject obj : collision.getObjects()) {
-                String type = safeType(obj);
-                Rectangle r = boundsOf(obj);
-                if (r == null)
-                    continue;
+            if (collision instanceof TiledMapTileLayer) {
+                TiledMapTileLayer tileLayer = (TiledMapTileLayer) collision;
+                for (int x = 0; x < tileLayer.getWidth(); x++) {
+                    for (int y = 0; y < tileLayer.getHeight(); y++) {
+                        TiledMapTileLayer.Cell cell = tileLayer.getCell(x, y);
+                        if (cell != null && cell.getTile() != null) {
+                            float wx = x * tileLayer.getTileWidth() * tmxData.scale;
+                            float wy = y * tileLayer.getTileHeight() * tmxData.scale;
+                            float ww = tileLayer.getTileWidth() * tmxData.scale;
+                            float wh = tileLayer.getTileHeight() * tmxData.scale;
+                            addTiledWallsFromRect(new Rectangle(wx, wy, ww, wh), 16f);
+                        }
+                    }
+                }
+            } else {
+                for (MapObject obj : collision.getObjects()) {
+                    String type = safeType(obj);
+                    Rectangle r = boundsOf(obj);
+                    if (r == null)
+                        continue;
 
-                r.x *= tmxData.scale;
-                r.y *= tmxData.scale;
-                r.width *= tmxData.scale;
-                r.height *= tmxData.scale;
+                    r.x *= tmxData.scale;
+                    r.y *= tmxData.scale;
+                    r.width *= tmxData.scale;
+                    r.height *= tmxData.scale;
 
-                boolean blocks = type.isEmpty() ||
-                        type.equalsIgnoreCase("End") ||
-                        type.equalsIgnoreCase("Fence") ||
-                        type.equalsIgnoreCase("Water") ||
-                        type.equalsIgnoreCase("Stone") ||
-                        type.equalsIgnoreCase("Bush") ||
-                        type.equalsIgnoreCase("Tent") ||
-                        type.equalsIgnoreCase("Collision");
+                    boolean blocks = type.isEmpty() ||
+                            type.equalsIgnoreCase("End") ||
+                            type.equalsIgnoreCase("Fence") ||
+                            type.equalsIgnoreCase("Water") ||
+                            type.equalsIgnoreCase("Stone") ||
+                            type.equalsIgnoreCase("Bush") ||
+                            type.equalsIgnoreCase("Tent") ||
+                            type.equalsIgnoreCase("Collision");
 
-                if (blocks)
-                    addTiledWallsFromRect(r, 16f);
+                    if (blocks)
+                        addTiledWallsFromRect(r, 16f);
 
-                if (type.equalsIgnoreCase("Exit")) {
-                    mapData.exits.add(new Exit(r.x, r.y));
+                    if (type.equalsIgnoreCase("Exit")) {
+                        mapData.exits.add(new Exit(r.x, r.y));
+                    }
                 }
             }
         }
@@ -486,6 +518,11 @@ public class GameScreen implements Screen {
             if (mapData != null && mapData.traps != null) {
                 for (GameObject trap : mapData.traps)
                     trap.update(delta);
+            }
+
+            if (mapData != null && mapData.keys != null) {
+                for (GameObject key : mapData.keys)
+                    key.update(delta);
             }
 
             Iterator<FloatingText> it = floatingTexts.iterator();

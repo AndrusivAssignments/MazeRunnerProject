@@ -13,6 +13,11 @@ public class Key extends GameObject {
     private static Animation<TextureRegion> keyAnimation;
     private boolean isCollected = false;
     private float stateTime = 0f;
+    
+    // Animation
+    private boolean isCollecting = false;
+    private float collectTimer = 0f;
+    private static final float ANIMATION_DURATION = 0.5f;
 
     public Key(float x, float y) {
         this.position = new Vector2(x, y);
@@ -37,15 +42,24 @@ public class Key extends GameObject {
 
     public void collect() {
         this.isCollected = true;
+        this.isCollecting = true;
+        this.collectTimer = 0f;
     }
 
     public boolean isCollected() {
         return isCollected;
     }
 
+    public boolean isAnimationFinished() {
+        return isCollecting && collectTimer >= ANIMATION_DURATION;
+    }
+
     @Override
     public void update(float deltaTime) {
         stateTime += deltaTime;
+        if (isCollecting) {
+            collectTimer += deltaTime;
+        }
     }
 
     @Override
@@ -55,9 +69,24 @@ public class Key extends GameObject {
 
     @Override
     public void draw(SpriteBatch batch) {
-        if (!isCollected) {
+        // Base size: Scale down apple to 8x8 (instead of 16x16)
+        float baseSize = 8f;
+        float scale = 1.0f;
+
+        if (isCollecting) {
+            float progress = Math.min(collectTimer / ANIMATION_DURATION, 1f);
+            // Ease-In-Out (SmoothStep-like)
+            float alpha = progress < 0.5f ? 2 * progress * progress : 1 - (float)Math.pow(-2 * progress + 2, 2) / 2;
+            scale = 1.0f - alpha;
+        }
+
+        if (scale > 0) {
             TextureRegion currentFrame = keyAnimation.getKeyFrame(stateTime, true);
-            batch.draw(currentFrame, position.x, position.y, 16, 16);
+            float currentSize = baseSize * scale;
+            float offset = (16 - currentSize) / 2f; // Center in 16x16 tile
+            
+            // Apply scale
+            batch.draw(currentFrame, position.x + offset, position.y + offset, currentSize, currentSize);
         }
     }
 }

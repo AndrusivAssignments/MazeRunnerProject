@@ -10,6 +10,7 @@ import com.badlogic.gdx.maps.objects.PolygonMapObject;
 import com.badlogic.gdx.maps.objects.PolylineMapObject;
 import com.badlogic.gdx.maps.objects.RectangleMapObject;
 import com.badlogic.gdx.maps.tiled.TiledMap;
+import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import com.badlogic.gdx.math.Ellipse;
 import com.badlogic.gdx.math.Polygon;
@@ -74,13 +75,45 @@ public final class MapLoaderForTiledMaps {
 
         // -------------------- COLLISION --------------------
         String layerToUse = collisionLayerName;
-        if (layerToUse == null || layerToUse.isEmpty()) {
-            layerToUse = firstExistingLayerName(map, "Collision", "Collisions", "Walls", "Wall", "Solid", "solids");
+        MapLayer collisionLayer = null;
+
+        if (layerToUse != null && !layerToUse.isEmpty()) {
+            // Explicit name provided: check for Object Layer first, then any layer
+            for (MapLayer layer : map.getLayers()) {
+                if (layer.getName().equalsIgnoreCase(layerToUse) && !(layer instanceof TiledMapTileLayer)) {
+                     collisionLayer = layer;
+                     break;
+                }
+            }
+            if (collisionLayer == null) {
+                collisionLayer = map.getLayers().get(layerToUse);
+            }
+        } else {
+            // No name provided: search for candidates
+            String[] candidates = {"Collision", "Collisions", "Walls", "Wall", "Solid", "solids"};
+            // 1. Prefer Object Layer
+            for (String c : candidates) {
+                for (MapLayer layer : map.getLayers()) {
+                    if (layer.getName().equalsIgnoreCase(c) && !(layer instanceof TiledMapTileLayer)) {
+                        collisionLayer = layer;
+                        break;
+                    }
+                }
+                if (collisionLayer != null) break;
+            }
+            // 2. Fallback to any layer
+            if (collisionLayer == null) {
+                for (String c : candidates) {
+                    collisionLayer = map.getLayers().get(c);
+                    if (collisionLayer != null) break;
+                }
+            }
         }
 
-        if (layerToUse != null) {
-            MapLayer collisionLayer = map.getLayers().get(layerToUse);
-            if (collisionLayer != null) {
+        if (collisionLayer != null) {
+            if (collisionLayer instanceof TiledMapTileLayer) {
+                extractTileCollision((TiledMapTileLayer) collisionLayer, out.collisionRects, scale, out.tmxTileSize);
+            } else {
                 extractCollisionRects(collisionLayer.getObjects(), out.collisionRects, scale);
             }
         }
@@ -102,11 +135,21 @@ public final class MapLoaderForTiledMaps {
 
     // -------------------- helpers --------------------
 
-    private static String firstExistingLayerName(TiledMap map, String... names) {
-        for (String n : names) {
-            if (map.getLayers().get(n) != null) return n;
+    private static void extractTileCollision(TiledMapTileLayer layer, Array<Rectangle> out, float scale, int tileSize) {
+        for (int x = 0; x < layer.getWidth(); x++) {
+            for (int y = 0; y < layer.getHeight(); y++) {
+                TiledMapTileLayer.Cell cell = layer.getCell(x, y);
+                if (cell != null && cell.getTile() != null) {
+                    // Create a rectangle for this tile
+                    // In LibGDX Tiled maps, (0,0) is bottom-left.
+                    float rectX = x * tileSize * scale;
+                    float rectY = y * tileSize * scale;
+                    float rectW = tileSize * scale;
+                    float rectH = tileSize * scale;
+                    out.add(new Rectangle(rectX, rectY, rectW, rectH));
+                }
+            }
         }
-        return null;
     }
 
     private static void extractCollisionRects(MapObjects objects, Array<Rectangle> out, float scale) {
@@ -145,6 +188,7 @@ public final class MapLoaderForTiledMaps {
             if (kind == null) kind = "";
 
             boolean isPlayer =
+
                     "Player Spawn".equalsIgnoreCase(type)
                             || "PlayerSpawn".equalsIgnoreCase(name)
                             || "player".equalsIgnoreCase(type)

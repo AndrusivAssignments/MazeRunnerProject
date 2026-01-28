@@ -133,14 +133,14 @@
   <object id="104" type="Collision" x="128.571" y="961.02" width="15.1075" height="62.3421"/>
   <object id="105" type="Collision" x="15.416" y="960.379" width="48.1988" height="30.6463"/>
   <object id="106" type="Collision" x="0" y="867.973" width="14.5901" height="170.401"/>
-  <object id="107" type="Collision" x="15.416" y="802.18" width="101.58" height="76.5292"/>
+  <object id="107" type="Collision" x="41.4771" y="802.18" width="101.58" height="76.5292"/>
   <object id="108" type="Collision" x="33.3095" y="880.086" width="30.2372" height="30.8319"/>
   <object id="109" type="Collision" x="48.8272" y="903.402" width="14.9471" height="24.3139"/>
   <object id="110" type="Collision" x="50.4215" y="897.025" width="45.3998" height="30.2928"/>
   <object id="111" type="Collision" x="97.2557" y="913.167" width="14.1499" height="30.0935"/>
   <object id="112" type="Collision" x="81.4492" y="928.912" width="30.355" height="30.7548"/>
   <object id="113" type="Collision" x="96.8571" y="953.425" width="14.7478" height="22.0464"/>
-  <object id="114" type="Collision" x="113.199" y="864.54" width="30.0935" height="31.4885"/>
+  <object id="114" type="Collision" x="113.199" y="864.54" width="30.0935" height="29.8987"/>
   <object id="115" type="Collision" x="143.917" y="878.963" width="79.2669" height="16.3031"/>
   <object id="116" type="Collision" x="257.477" y="864.347" width="30.0765" height="30.3575"/>
   <object id="117" type="Collision" x="288.007" y="881.538" width="31.1634" height="44.4028"/>
