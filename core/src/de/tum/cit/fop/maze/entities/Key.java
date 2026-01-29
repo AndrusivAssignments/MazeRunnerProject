@@ -13,7 +13,7 @@ public class Key extends GameObject {
     private static Animation<TextureRegion> keyAnimation;
     private boolean isCollected = false;
     private float stateTime = 0f;
-    
+
     // Animation
     private boolean isCollecting = false;
     private float collectTimer = 0f;
@@ -24,7 +24,7 @@ public class Key extends GameObject {
         this.bounds = new Rectangle(x, y, 16, 16);
         ensureTextureLoaded();
     }
-    
+
     public static TextureRegion getKeyTextureRegion() {
         ensureTextureLoaded();
         return keyAnimation.getKeyFrame(0);
@@ -32,7 +32,8 @@ public class Key extends GameObject {
 
     private static void ensureTextureLoaded() {
         if (keyTexture == null) {
-            keyTexture = new Texture(Gdx.files.internal("textures/Apple.png"));
+            // Use heart texture instead of apple
+            keyTexture = new Texture(Gdx.files.internal("textures/heart.png"));
             TextureRegion[][] frames = TextureRegion.split(keyTexture, 16, 16);
             // Assuming horizontal strip (row 0)
             keyAnimation = new Animation<>(0.1f, frames[0]);
@@ -76,7 +77,7 @@ public class Key extends GameObject {
         if (isCollecting) {
             float progress = Math.min(collectTimer / ANIMATION_DURATION, 1f);
             // Ease-In-Out (SmoothStep-like)
-            float alpha = progress < 0.5f ? 2 * progress * progress : 1 - (float)Math.pow(-2 * progress + 2, 2) / 2;
+            float alpha = progress < 0.5f ? 2 * progress * progress : 1 - (float) Math.pow(-2 * progress + 2, 2) / 2;
             scale = 1.0f - alpha;
         }
 
@@ -84,7 +85,7 @@ public class Key extends GameObject {
             TextureRegion currentFrame = keyAnimation.getKeyFrame(stateTime, true);
             float currentSize = baseSize * scale;
             float offset = (16 - currentSize) / 2f; // Center in 16x16 tile
-            
+
             // Apply scale
             batch.draw(currentFrame, position.x + offset, position.y + offset, currentSize, currentSize);
         }

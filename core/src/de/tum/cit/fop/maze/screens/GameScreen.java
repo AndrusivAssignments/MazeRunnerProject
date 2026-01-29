@@ -92,6 +92,7 @@ public class GameScreen implements Screen {
     private int endlessDifficulty = 1;
     private float survivalTime = 0f;
     private long endlessSeed;
+    private static final float EXPANSION_BOUNDARY = 300f; // pixels from edge to trigger expansion
 
     // --- Endless Mode UI ---
     private com.badlogic.gdx.scenes.scene2d.Stage endlessStage;
@@ -384,7 +385,8 @@ public class GameScreen implements Screen {
         useTmx = true;
 
         String collisionLayerName = "Collision";
-        if (tmxPath.contains("level2") || tmxPath.contains("Level_2")) {
+        if (tmxPath.contains("level2") || tmxPath.contains("Level_2") ||
+                tmxPath.contains("level4") || tmxPath.contains("Level_4")) {
             collisionLayerName = "CollisionObjects";
         }
 
@@ -453,6 +455,10 @@ public class GameScreen implements Screen {
                             type.equalsIgnoreCase("Stone") ||
                             type.equalsIgnoreCase("Bush") ||
                             type.equalsIgnoreCase("Tent") ||
+                            type.equalsIgnoreCase("Wall") ||
+                            type.equalsIgnoreCase("Grass") ||
+                            type.equalsIgnoreCase("Tree") ||
+                            type.equalsIgnoreCase("House") ||
                             type.equalsIgnoreCase("Collision");
 
                     if (blocks)
@@ -627,6 +633,41 @@ public class GameScreen implements Screen {
                 // Track survival time in endless mode
                 if (isEndlessMode) {
                     survivalTime += delta;
+
+                    // Check if player is approaching map boundaries and expand
+                    float playerX = player.getPosition().x;
+                    float playerY = player.getPosition().y;
+                    float mapMaxX = mapData.gridWidth * 16f;
+                    float mapMaxY = mapData.gridHeight * 16f;
+
+                    // Expand north if near top edge
+                    if (playerY > mapMaxY - EXPANSION_BOUNDARY) {
+                        de.tum.cit.fop.maze.utils.ProceduralMapGenerator.expandMap(
+                                mapData, endlessSeed, endlessDifficulty, 0);
+                        updatePlayerReferences();
+                    }
+                    // Expand east if near right edge
+                    if (playerX > mapMaxX - EXPANSION_BOUNDARY) {
+                        de.tum.cit.fop.maze.utils.ProceduralMapGenerator.expandMap(
+                                mapData, endlessSeed, endlessDifficulty, 1);
+                        updatePlayerReferences();
+                    }
+                    // Expand south if near bottom edge
+                    if (playerY < EXPANSION_BOUNDARY) {
+                        de.tum.cit.fop.maze.utils.ProceduralMapGenerator.expandMap(
+                                mapData, endlessSeed, endlessDifficulty, 2);
+                        // Player position needs to be shifted too
+                        player.getPosition().y += 60 * 16f;
+                        updatePlayerReferences();
+                    }
+                    // Expand west if near left edge
+                    if (playerX < EXPANSION_BOUNDARY) {
+                        de.tum.cit.fop.maze.utils.ProceduralMapGenerator.expandMap(
+                                mapData, endlessSeed, endlessDifficulty, 3);
+                        // Player position needs to be shifted too
+                        player.getPosition().x += 60 * 16f;
+                        updatePlayerReferences();
+                    }
                 }
 
                 player.setHasKey(mapData.keys.isEmpty());
@@ -979,5 +1020,43 @@ public class GameScreen implements Screen {
 
     public float getFogRadius() {
         return fogRadius;
+    }
+
+    /**
+     * Update player's references to map entities after map expansion.
+     * Called when the endless map expands to ensure player interacts with new
+     * content.
+     */
+    private void updatePlayerReferences() {
+        if (player == null || mapData == null)
+            return;
+
+        player.setWalls(mapData.walls);
+        player.setEnemies(mapData.enemies);
+        player.setKeys(mapData.keys);
+        player.setTraps(mapData.traps);
+        player.setPowerups(mapData.powerups);
+        player.setExits(mapData.exits);
+
+        // Update enemy AI references
+        java.util.List<GameObject> enemyObstacles = new java.util.ArrayList<>();
+        enemyObstacles.addAll(mapData.walls);
+        enemyObstacles.addAll(mapData.exits);
+        enemyObstacles.addAll(mapData.entries);
+
+        java.util.List<Enemy> enemyList = new java.util.ArrayList<>();
+        for (GameObject obj : mapData.enemies) {
+            if (obj instanceof Enemy)
+                enemyList.add((Enemy) obj);
+        }
+
+        for (GameObject obj : mapData.enemies) {
+            if (obj instanceof Enemy) {
+                Enemy e = (Enemy) obj;
+                e.setWalls(enemyObstacles);
+                e.setPlayer(player);
+                e.setEnemies(enemyList);
+            }
+        }
     }
 }

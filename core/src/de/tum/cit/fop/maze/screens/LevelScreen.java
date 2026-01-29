@@ -24,7 +24,8 @@ public class LevelScreen implements Screen {
     public LevelScreen(MazeRunnerGame game) {
         this.game = game;
         this.stage = new Stage(new ScreenViewport());
-        this.backgroundTexture = new Texture(Gdx.files.internal("textures/Gemini_Generated_Image_chm37kchm37kchm3.png"));
+        this.backgroundTexture = new Texture(
+                Gdx.files.internal("textures/Gemini_Generated_Image_chm37kchm37kchm3.png"));
 
         Table table = new Table();
         table.setFillParent(true);
@@ -35,13 +36,12 @@ public class LevelScreen implements Screen {
 
         Table levelButtonTable = new Table(game.getSkin());
 
-        // Hardcoded level paths
+        // Hardcoded level paths - reorganized level order
         java.util.Map<String, String> levels = new java.util.LinkedHashMap<>();
         levels.put("Day 1", "maps/level1/Level_1.tmx");
-        levels.put("Day 2", "maps/Level_2/Level_2.tmx");
-        levels.put("Day 3", "maps/level3/level3-map.tmx");
-        levels.put("Day 4", "maps/level-4.properties");
-        levels.put("Day 5", "maps/level-5.properties");
+        levels.put("Day 2", "maps/level3/level3-map.tmx"); // Was Day 3
+        levels.put("Day 3", "maps/Level_4/Level_4.tmx"); // Level 4 assets
+        levels.put("Day 4", "maps/Level_2/Level_2.tmx"); // Was Day 2, now final level
 
         for (java.util.Map.Entry<String, String> entry : levels.entrySet()) {
             String dayName = entry.getKey();

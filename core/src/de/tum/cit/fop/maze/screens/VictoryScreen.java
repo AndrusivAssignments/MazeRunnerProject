@@ -28,30 +28,42 @@ public class VictoryScreen extends BaseScreen {
             backgroundTexture.dispose();
         backgroundTexture = new Texture(Gdx.files.internal("textures/victory.jpg"));
 
-        // Calculate next level using FileHandle for safety
+        // Calculate next level - supports both TMX and properties files
         if (currentMapPath != null) {
             try {
-                com.badlogic.gdx.files.FileHandle currentFile = Gdx.files.internal(currentMapPath);
-                String filename = currentFile.name();
+                // TMX level progression (hardcoded order since TMX files don't follow a
+                // numbering pattern)
+                if (currentMapPath.contains("Level_1.tmx") || currentMapPath.contains("level1")) {
+                    // Day 1 -> Day 2 (level3 map)
+                    nextMapPath = "maps/level3/level3-map.tmx";
+                    Gdx.app.log("VictoryScreen", "Next level: Day 2 (level3-map)");
+                } else if (currentMapPath.contains("level3-map.tmx") || currentMapPath.contains("level3/")) {
+                    // Day 2 -> Day 3 (Level_4 map)
+                    nextMapPath = "maps/Level_4/Level_4.tmx";
+                    Gdx.app.log("VictoryScreen", "Next level: Day 3 (Level_4)");
+                } else if (currentMapPath.contains("Level_4.tmx") || currentMapPath.contains("Level_4/")) {
+                    // Day 3 -> Day 4 (Level_2 map - final level)
+                    nextMapPath = "maps/Level_2/Level_2.tmx";
+                    Gdx.app.log("VictoryScreen", "Next level: Day 4 (Level_2) - Final!");
+                } else if (currentMapPath.contains("Level_2.tmx") || currentMapPath.contains("Level_2/")) {
+                    // Day 4 is the final level - no next level
+                    nextMapPath = null;
+                    Gdx.app.log("VictoryScreen", "Final level completed! No next level.");
+                } else if (currentMapPath.endsWith(".properties")) {
+                    // Properties file fallback (legacy support)
+                    com.badlogic.gdx.files.FileHandle currentFile = Gdx.files.internal(currentMapPath);
+                    String filename = currentFile.name();
 
-                if (filename.startsWith("level-") && filename.endsWith(".properties")) {
-                    String numberPart = filename.substring(6, filename.indexOf(".properties"));
-                    int currentLevel = Integer.parseInt(numberPart);
-                    int nextLevel = currentLevel + 1;
-                    String nextFilename = "level-" + nextLevel + ".properties";
+                    if (filename.startsWith("level-")) {
+                        String numberPart = filename.substring(6, filename.indexOf(".properties"));
+                        int currentLevel = Integer.parseInt(numberPart);
+                        int nextLevel = currentLevel + 1;
+                        String nextFilename = "level-" + nextLevel + ".properties";
 
-                    // Check in the same directory as the current map
-                    com.badlogic.gdx.files.FileHandle nextFile = currentFile.parent().child(nextFilename);
-
-                    if (nextFile.exists()) {
-                        nextMapPath = nextFile.path();
-                        Gdx.app.log("VictoryScreen", "Next level found: " + nextMapPath);
-                    } else {
-                        // Fallback: Check standard locations just in case parent() resolution was weird
-                        com.badlogic.gdx.files.FileHandle mapDirFile = Gdx.files.internal("maps/" + nextFilename);
-                        if (mapDirFile.exists()) {
-                            nextMapPath = "maps/" + nextFilename;
-                            Gdx.app.log("VictoryScreen", "Next level found in maps/: " + nextMapPath);
+                        com.badlogic.gdx.files.FileHandle nextFile = currentFile.parent().child(nextFilename);
+                        if (nextFile.exists()) {
+                            nextMapPath = nextFile.path();
+                            Gdx.app.log("VictoryScreen", "Next level found: " + nextMapPath);
                         }
                     }
                 }

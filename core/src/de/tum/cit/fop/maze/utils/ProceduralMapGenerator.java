@@ -8,34 +8,38 @@ import java.util.ArrayList;
 import java.util.Random;
 
 /**
- * Simple and reliable procedural map generator for endless survival mode.
- * Uses a straightforward room + corridor approach that always succeeds.
+ * Procedural map generator for endless survival mode.
+ * Uses chunk-based infinite generation - the map never ends!
+ * Generates new chunks dynamically as the player explores.
  */
 public class ProceduralMapGenerator {
 
     private static final int TILE_SIZE = 16;
+    private static final int CHUNK_SIZE = 30; // tiles per chunk
 
-    // Difficulty scaling
-    private static final int[] ENEMY_COUNT = { 0, 8, 12, 18, 25, 35 };
-    private static final int[] TRAP_COUNT = { 0, 3, 5, 8, 12, 16 };
-    private static final int[] KEY_COUNT = { 0, 4, 6, 8, 10, 12 };
+    // Difficulty scaling - significantly increased for more challenge
+    // Base counts per chunk, multiplied by number of chunks for total
+    private static final int[] ENEMY_COUNT = { 0, 25, 40, 60, 85, 120 };
+    private static final int[] TRAP_COUNT = { 0, 12, 20, 30, 45, 65 };
+    private static final int[] KEY_COUNT = { 0, 8, 12, 18, 25, 35 };
+    private static final int[] POWERUP_COUNT = { 0, 10, 16, 24, 35, 50 };
 
     /**
      * Generate a procedural map for endless mode.
-     * This version ALWAYS succeeds and creates a playable map.
+     * Creates an initial set of chunks and supports infinite expansion.
      */
     public static MapLoader.MapData generate(long seed, int difficulty) {
         Random rng = new Random(seed);
         int level = Math.max(1, Math.min(5, difficulty));
 
-        // Base size, grows with difficulty
-        int mapWidth = 60 + difficulty * 10;
-        int mapHeight = 60 + difficulty * 10;
-        mapWidth = Math.min(mapWidth, 150);
-        mapHeight = Math.min(mapHeight, 150);
+        // Initial map size - will expand infinitely as player moves
+        int initialChunksX = 4 + difficulty;
+        int initialChunksY = 4 + difficulty;
+        int mapWidth = initialChunksX * CHUNK_SIZE;
+        int mapHeight = initialChunksY * CHUNK_SIZE;
 
-        Gdx.app.log("ProceduralMapGenerator", "Generating " + mapWidth + "x" + mapHeight
-                + " map with seed=" + seed + ", difficulty=" + difficulty);
+        Gdx.app.log("ProceduralMapGenerator", "Generating infinite map starting with "
+                + mapWidth + "x" + mapHeight + " tiles, seed=" + seed + ", difficulty=" + difficulty);
 
         // Create tile grid (0 = wall, 1 = floor)
         int[][] tiles = new int[mapWidth][mapHeight];
@@ -114,20 +118,20 @@ public class ProceduralMapGenerator {
             mapData.entryPoint = new Vector2(mapWidth / 2 * TILE_SIZE, mapHeight / 2 * TILE_SIZE);
         }
 
-        // Place enemies (not in spawn room)
-        int enemyCount = ENEMY_COUNT[level] + (difficulty > 5 ? (difficulty - 5) * 5 : 0);
+        // Place enemies (not in spawn room) - significantly more enemies
+        int enemyCount = ENEMY_COUNT[level] + (difficulty > 5 ? (difficulty - 5) * 15 : 0);
         placeEntities(mapData.enemies, tiles, rng, enemyCount, roomCenters, mapWidth, mapHeight, true);
 
-        // Place traps
-        int trapCount = TRAP_COUNT[level] + (difficulty > 5 ? (difficulty - 5) * 3 : 0);
+        // Place traps - more traps for challenge
+        int trapCount = TRAP_COUNT[level] + (difficulty > 5 ? (difficulty - 5) * 10 : 0);
         placeTraps(mapData.traps, tiles, rng, trapCount, roomCenters, mapWidth, mapHeight);
 
-        // Place keys
-        int keyCount = KEY_COUNT[level] + (difficulty > 5 ? (difficulty - 5) * 2 : 0);
+        // Place collectables (gems/coins) - more collectables
+        int keyCount = KEY_COUNT[level] + (difficulty > 5 ? (difficulty - 5) * 8 : 0);
         placeKeys(mapData.keys, tiles, rng, keyCount, roomCenters, mapWidth, mapHeight);
 
-        // Place powerups (good mushrooms)
-        int powerupCount = 2 + level; // More powerups at higher difficulty
+        // Place powerups (good mushrooms) - significantly more powerups
+        int powerupCount = POWERUP_COUNT[level] + (difficulty > 5 ? (difficulty - 5) * 6 : 0);
         placePowerups(mapData.powerups, tiles, rng, powerupCount, roomCenters, mapWidth, mapHeight);
 
         Gdx.app.log("ProceduralMapGenerator", "Generated: " + mapData.walls.size() + " walls, "
@@ -234,5 +238,211 @@ public class ProceduralMapGenerator {
                 list.add(new PowerUp(x * TILE_SIZE, y * TILE_SIZE));
             }
         }
+    }
+
+    /**
+     * Expand the map in a given direction.
+     * Direction: 0=north, 1=east, 2=south, 3=west
+     */
+    public static void expandMap(MapLoader.MapData mapData, long seed, int difficulty, int direction) {
+        Random rng = new Random(seed + direction * 1000 + System.currentTimeMillis());
+        int level = Math.max(1, Math.min(5, difficulty));
+
+        int expansionSize = CHUNK_SIZE * 2; // tiles to add
+        int currentMaxX = 0, currentMaxY = 0;
+
+        // Find current map bounds from walls
+        for (GameObject wall : mapData.walls) {
+            if (wall.getPosition().x > currentMaxX)
+                currentMaxX = (int) wall.getPosition().x;
+            if (wall.getPosition().y > currentMaxY)
+                currentMaxY = (int) wall.getPosition().y;
+        }
+        currentMaxX = currentMaxX / TILE_SIZE + 1;
+        currentMaxY = currentMaxY / TILE_SIZE + 1;
+
+        int startX, startY, endX, endY;
+        int newWidth = currentMaxX;
+        int newHeight = currentMaxY;
+
+        // Determine expansion region based on direction
+        switch (direction) {
+            case 0: // North (expand Y+)
+                startX = 0;
+                endX = currentMaxX;
+                startY = currentMaxY;
+                endY = currentMaxY + expansionSize;
+                newHeight += expansionSize;
+                break;
+            case 1: // East (expand X+)
+                startX = currentMaxX;
+                endX = currentMaxX + expansionSize;
+                startY = 0;
+                endY = currentMaxY;
+                newWidth += expansionSize;
+                break;
+            case 2: // South (expand Y-)
+                startX = 0;
+                endX = currentMaxX;
+                startY = -expansionSize;
+                endY = 0;
+                // Shift existing elements up
+                shiftAllEntities(mapData, 0, expansionSize * TILE_SIZE);
+                startY = 0;
+                endY = expansionSize;
+                newHeight += expansionSize;
+                break;
+            case 3: // West (expand X-)
+                startX = -expansionSize;
+                endX = 0;
+                startY = 0;
+                endY = currentMaxY;
+                // Shift existing elements right
+                shiftAllEntities(mapData, expansionSize * TILE_SIZE, 0);
+                startX = 0;
+                endX = expansionSize;
+                newWidth += expansionSize;
+                break;
+            default:
+                return;
+        }
+
+        // Create new rooms in expansion area
+        ArrayList<int[]> newRooms = new ArrayList<>();
+        int roomSize = 10;
+        int roomSpacing = 15;
+
+        for (int rx = startX + roomSpacing / 2; rx < endX - roomSpacing / 2; rx += roomSpacing) {
+            for (int ry = startY + roomSpacing / 2; ry < endY - roomSpacing / 2; ry += roomSpacing) {
+                int ox = rng.nextInt(5) - 2;
+                int oy = rng.nextInt(5) - 2;
+                int cx = rx + ox;
+                int cy = ry + oy;
+
+                // Carve room (add floor space by not adding walls)
+                int halfSize = roomSize / 2 + rng.nextInt(3);
+                java.util.HashSet<String> floorTiles = new java.util.HashSet<>();
+
+                for (int x = cx - halfSize; x <= cx + halfSize; x++) {
+                    for (int y = cy - halfSize; y <= cy + halfSize; y++) {
+                        floorTiles.add(x + "," + y);
+                    }
+                }
+
+                // Add walls around the room
+                for (int x = startX; x < endX; x++) {
+                    for (int y = startY; y < endY; y++) {
+                        if (!floorTiles.contains(x + "," + y)) {
+                            // Only add wall if not already covered
+                            boolean exists = false;
+                            for (GameObject w : mapData.walls) {
+                                if (Math.abs(w.getPosition().x - x * TILE_SIZE) < 1 &&
+                                        Math.abs(w.getPosition().y - y * TILE_SIZE) < 1) {
+                                    exists = true;
+                                    break;
+                                }
+                            }
+                            if (!exists) {
+                                mapData.walls.add(new Wall(x * TILE_SIZE, y * TILE_SIZE));
+                            }
+                        }
+                    }
+                }
+
+                newRooms.add(new int[] { cx, cy });
+            }
+        }
+
+        // Connect new rooms with corridors (remove walls along corridor path)
+        for (int i = 0; i < newRooms.size() - 1; i++) {
+            int[] from = newRooms.get(i);
+            int[] to = newRooms.get(i + 1);
+            carveCorridorRemoveWalls(mapData, from[0], from[1], to[0], to[1]);
+        }
+
+        // Connect new area to existing map
+        if (!newRooms.isEmpty()) {
+            int[] firstNewRoom = newRooms.get(0);
+            int connectX = (direction == 1) ? startX - 5 : (direction == 3) ? endX + 5 : firstNewRoom[0];
+            int connectY = (direction == 0) ? startY - 5 : (direction == 2) ? endY + 5 : firstNewRoom[1];
+            carveCorridorRemoveWalls(mapData, connectX, connectY, firstNewRoom[0], firstNewRoom[1]);
+        }
+
+        // Add enemies, keys, powerups to new rooms
+        int enemyCount = Math.max(5, ENEMY_COUNT[level] / 3);
+        int keyCount = Math.max(2, KEY_COUNT[level] / 3);
+        int powerupCount = Math.max(2, POWERUP_COUNT[level] / 3);
+
+        for (int i = 0; i < enemyCount && !newRooms.isEmpty(); i++) {
+            int[] room = newRooms.get(rng.nextInt(newRooms.size()));
+            int x = room[0] + rng.nextInt(5) - 2;
+            int y = room[1] + rng.nextInt(5) - 2;
+            mapData.enemies.add(new Enemy(x * TILE_SIZE, y * TILE_SIZE));
+        }
+
+        for (int i = 0; i < keyCount && !newRooms.isEmpty(); i++) {
+            int[] room = newRooms.get(rng.nextInt(newRooms.size()));
+            int x = room[0] + rng.nextInt(3) - 1;
+            int y = room[1] + rng.nextInt(3) - 1;
+            mapData.keys.add(new Key(x * TILE_SIZE, y * TILE_SIZE));
+        }
+
+        for (int i = 0; i < powerupCount && !newRooms.isEmpty(); i++) {
+            int[] room = newRooms.get(rng.nextInt(newRooms.size()));
+            int x = room[0] + rng.nextInt(4) - 2;
+            int y = room[1] + rng.nextInt(4) - 2;
+            mapData.powerups.add(new PowerUp(x * TILE_SIZE, y * TILE_SIZE));
+        }
+
+        // Update map dimensions
+        mapData.gridWidth = newWidth;
+        mapData.gridHeight = newHeight;
+
+        Gdx.app.log("ProceduralMapGenerator", "Expanded map in direction " + direction +
+                ", new size: " + newWidth + "x" + newHeight +
+                ", added " + newRooms.size() + " rooms");
+    }
+
+    private static void shiftAllEntities(MapLoader.MapData mapData, float dx, float dy) {
+        for (GameObject obj : mapData.walls)
+            obj.getPosition().add(dx, dy);
+        for (GameObject obj : mapData.enemies)
+            obj.getPosition().add(dx, dy);
+        for (GameObject obj : mapData.keys)
+            obj.getPosition().add(dx, dy);
+        for (GameObject obj : mapData.powerups)
+            obj.getPosition().add(dx, dy);
+        for (GameObject obj : mapData.traps)
+            obj.getPosition().add(dx, dy);
+        for (GameObject obj : mapData.exits)
+            obj.getPosition().add(dx, dy);
+        for (GameObject obj : mapData.entries)
+            obj.getPosition().add(dx, dy);
+        mapData.entryPoint.add(dx, dy);
+    }
+
+    private static void carveCorridorRemoveWalls(MapLoader.MapData mapData, int x1, int y1, int x2, int y2) {
+        int cx = x1, cy = y1;
+        java.util.HashSet<String> corridorTiles = new java.util.HashSet<>();
+
+        // Horizontal first
+        while (cx != x2) {
+            corridorTiles.add(cx + "," + cy);
+            corridorTiles.add(cx + "," + (cy + 1));
+            cx += (x2 > cx) ? 1 : -1;
+        }
+        // Then vertical
+        while (cy != y2) {
+            corridorTiles.add(cx + "," + cy);
+            corridorTiles.add((cx + 1) + "," + cy);
+            cy += (y2 > cy) ? 1 : -1;
+        }
+
+        // Remove walls in corridor path
+        mapData.walls.removeIf(wall -> {
+            int wx = (int) (wall.getPosition().x / TILE_SIZE);
+            int wy = (int) (wall.getPosition().y / TILE_SIZE);
+            return corridorTiles.contains(wx + "," + wy);
+        });
     }
 }
