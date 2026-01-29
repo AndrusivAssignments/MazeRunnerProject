@@ -21,13 +21,13 @@ public class DebugConsole implements Disposable {
     public DebugConsole(SpriteBatch spriteBatch, Skin skin, MazeRunnerGame game) {
         this.game = game;
         this.commandManager = new de.tum.cit.fop.maze.game.debug.CommandManager();
-        
+
         consoleStage = new Stage(new ScreenViewport(), spriteBatch);
         consoleInput = new TextField("", skin);
         consoleInput.setMessageText("Enter command...");
         consoleInput.setWidth(Gdx.graphics.getWidth());
         consoleInput.setPosition(0, Gdx.graphics.getHeight() - consoleInput.getHeight()); // Top of screen
-        
+
         consoleInput.setTextFieldListener((textField, c) -> {
             if (c == '\r' || c == '\n') {
                 String input = textField.getText();
@@ -37,13 +37,14 @@ public class DebugConsole implements Disposable {
                 }
             }
         });
-        
+
         consoleStage.addActor(consoleInput);
     }
 
     public void render() {
         // Check for toggle input
-        if (Gdx.input.isKeyJustPressed(Input.Keys.C) && (Gdx.input.isKeyPressed(Input.Keys.SYM) || Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT))) {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.C)
+                && (Gdx.input.isKeyPressed(Input.Keys.SYM) || Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT))) {
             toggleConsole();
         }
 
@@ -66,7 +67,20 @@ public class DebugConsole implements Disposable {
             Gdx.input.setInputProcessor(consoleStage);
             consoleStage.setKeyboardFocus(consoleInput);
         } else {
-            Gdx.input.setInputProcessor(lastInputProcessor);
+            // Don't restore lastInputProcessor if screen changed while console was open
+            // Instead, let the current screen's show() method handle it, or use null
+            // The screen will restore its own input processor when it receives focus
+            com.badlogic.gdx.Screen currentScreen = game.getScreen();
+            if (currentScreen instanceof de.tum.cit.fop.maze.screens.BaseScreen) {
+                // BaseScreen has a stage, trigger its show() to restore input processor
+                currentScreen.show();
+            } else if (currentScreen instanceof de.tum.cit.fop.maze.screens.GameScreen) {
+                // GameScreen doesn't use scene2d, set to null
+                Gdx.input.setInputProcessor(null);
+            } else {
+                // Fallback to last known processor
+                Gdx.input.setInputProcessor(lastInputProcessor);
+            }
             consoleInput.setText(""); // Clear input on close
         }
     }

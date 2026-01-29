@@ -2,67 +2,41 @@ package de.tum.cit.fop.maze.entities;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 
+/**
+ * Trap entity - displays as bad mushroom (8x8 size).
+ * Reduces player HP by 10 when picked up.
+ */
 public class Trap extends GameObject {
 
-    // Your game uses 16x16 tiles
-    private static final int TILE_SIZE = 16;
+    private static final int SIZE = 8; // 8x8 mushroom size
 
-    // Fire animation: 7 frames (left -> right)
-    private static final int FIRE_FRAME_COUNT = 7;
-    private static final float FRAME_DURATION = 0.10f;
-
-    private static final int FIRE_ROW = 3;
-    private static final int FIRE_COL_START = 4;
-
-    // Loaded once for all traps
-    private static Texture objectsTexture;
-    private static Animation<TextureRegion> fireAnim;
-
-    // Per trap instance animation timer
-    private float stateTime = 0f;
+    private static Texture badMushroomTexture;
+    private static TextureRegion mushroomRegion;
 
     public Trap(float x, float y) {
-        this.position = new Vector2(x, y);
-        this.bounds = new Rectangle(x, y, TILE_SIZE, TILE_SIZE);
+        // Center the 8x8 mushroom in the 16x16 tile
+        this.position = new Vector2(x + 4, y + 4);
+        this.bounds = new Rectangle(x + 4, y + 4, SIZE, SIZE);
 
         ensureLoaded();
     }
 
-    /**
-     * Load the sprite sheet + build animation only once (static shared).
-     */
     private static void ensureLoaded() {
-        if (objectsTexture == null) {
-            // Make sure the file is in: assets/textures/objects.png
-            objectsTexture = new Texture(Gdx.files.internal("textures/objects.png"));
-            objectsTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-
-        }
-
-        if (fireAnim == null) {
-            // Split entire sheet into 16x16 tiles. Indexing is [row][col] from TOP-LEFT.
-            TextureRegion[][] tiles = TextureRegion.split(objectsTexture, TILE_SIZE, TILE_SIZE);
-
-            TextureRegion[] frames = new TextureRegion[FIRE_FRAME_COUNT];
-            for (int i = 0; i < FIRE_FRAME_COUNT; i++) {
-                frames[i] = tiles[FIRE_ROW][FIRE_COL_START + i];
-            }
-
-            fireAnim = new Animation<>(FRAME_DURATION, frames);
-            fireAnim.setPlayMode(Animation.PlayMode.LOOP);
+        if (badMushroomTexture == null) {
+            badMushroomTexture = new Texture(Gdx.files.internal("textures/badmushroom.png"));
+            badMushroomTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+            mushroomRegion = new TextureRegion(badMushroomTexture);
         }
     }
 
     @Override
     public void update(float deltaTime) {
-        // Advance animation time so the fire animates
-        stateTime += deltaTime;
+        // Static mushroom, no animation needed
     }
 
     @Override
@@ -72,7 +46,8 @@ public class Trap extends GameObject {
 
     @Override
     public void draw(SpriteBatch batch) {
-        TextureRegion frame = fireAnim.getKeyFrame(stateTime, true);
-        batch.draw(frame, position.x, position.y, TILE_SIZE, TILE_SIZE);
+        if (mushroomRegion != null) {
+            batch.draw(mushroomRegion, position.x, position.y, SIZE, SIZE);
+        }
     }
 }

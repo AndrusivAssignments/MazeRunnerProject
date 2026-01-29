@@ -35,6 +35,10 @@ public class ScreenManager {
         setScreen(new EndlessSurvivalScreen(game));
     }
 
+    public void showEndlessGameScreen(long seed, int difficulty) {
+        setScreen(new GameScreen(game, seed, difficulty));
+    }
+
     public void showDebugScreen() {
         setScreen(new DebugScreen(game));
     }
@@ -45,6 +49,10 @@ public class ScreenManager {
 
     public void showGameOverScreen(String mapPath) {
         setScreen(new GameOverScreen(game, mapPath));
+    }
+
+    public void showEndlessGameOverScreen(int survivalTime) {
+        setScreen(new EndlessGameOverScreen(game, survivalTime));
     }
 
     private void setScreen(Screen screen) {

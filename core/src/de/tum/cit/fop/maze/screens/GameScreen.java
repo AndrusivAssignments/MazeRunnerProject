@@ -84,6 +84,131 @@ public class GameScreen implements Screen {
     private MapLoaderForTiledMaps.TiledMapData tmxData;
     private OrthogonalTiledMapRenderer tmxRenderer;
 
+    // --- Background for properties maps ---
+    private Texture grassBackground;
+
+    // --- Endless Mode ---
+    private boolean isEndlessMode = false;
+    private int endlessDifficulty = 1;
+    private float survivalTime = 0f;
+    private long endlessSeed;
+
+    // --- Endless Mode UI ---
+    private com.badlogic.gdx.scenes.scene2d.Stage endlessStage;
+    private com.badlogic.gdx.scenes.scene2d.ui.TextButton exitButton;
+
+    // Constructor for endless mode with procedural generation
+    public GameScreen(MazeRunnerGame game, long seed, int difficulty) {
+        this.game = game;
+        this.keyBindings = game.getKeyBindings();
+        this.isEndlessMode = true;
+        this.endlessSeed = seed;
+        this.endlessDifficulty = difficulty;
+        this.mapPath = "endless_procedural";
+
+        camera = new OrthographicCamera();
+        camera.setToOrtho(false);
+        camera.zoom = 0.1f;
+
+        screenShake = new ScreenShake();
+
+        // Initialize Shader
+        ShaderProgram.pedantic = false;
+        fogShader = new ShaderProgram(
+                Gdx.files.internal("shaders/fog.vert"),
+                Gdx.files.internal("shaders/fog.frag"));
+        if (!fogShader.isCompiled()) {
+            Gdx.app.error("GameScreen", "Shader compilation failed: " + fogShader.getLog());
+        }
+
+        // Initialize Blank Texture
+        Pixmap pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        pixmap.setColor(1, 1, 1, 1);
+        pixmap.fill();
+        blankTexture = new Texture(pixmap);
+        pixmap.dispose();
+
+        // Initialize grass background
+        grassBackground = new Texture(Gdx.files.internal("maps/grass.jpg"));
+        grassBackground.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+
+        font = game.getSkin().getFont("font");
+
+        // Generate procedural map
+        Gdx.app.log("GameScreen", "Generating endless map with seed=" + seed + ", difficulty=" + difficulty);
+        mapData = de.tum.cit.fop.maze.utils.ProceduralMapGenerator.generate(seed, difficulty);
+
+        // Create player
+        player = new Player(mapData.entryPoint.x, mapData.entryPoint.y);
+        player.setKeyBindings(keyBindings);
+        player.setWalls(mapData.walls);
+        player.setEnemies(mapData.enemies);
+        player.setKeys(mapData.keys);
+        player.setTraps(mapData.traps);
+        player.setPowerups(mapData.powerups);
+        player.setExits(mapData.exits);
+        player.setGame(game);
+
+        this.initialEnemyCount = mapData.enemies.size();
+
+        // Enemy AI setup
+        List<GameObject> enemyObstacles = new ArrayList<>();
+        enemyObstacles.addAll(mapData.walls);
+        enemyObstacles.addAll(mapData.exits);
+        enemyObstacles.addAll(mapData.entries);
+
+        List<Enemy> enemyList = new ArrayList<>();
+        for (GameObject obj : mapData.enemies) {
+            if (obj instanceof Enemy)
+                enemyList.add((Enemy) obj);
+        }
+
+        for (GameObject obj : mapData.enemies) {
+            if (obj instanceof Enemy) {
+                Enemy e = (Enemy) obj;
+                e.setWalls(enemyObstacles);
+                e.setPlayer(player);
+                e.setEnemies(enemyList);
+            }
+        }
+
+        hud = new HUD(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), font);
+
+        // Apply skill bonuses
+        if (game.getSkillManager() != null) {
+            fogRadius = 100f + game.getSkillManager().getVisionBonus();
+            player.setSpeedBonus(game.getSkillManager().getSpeedMultiplier());
+            player.setInvincibilityDuration(game.getSkillManager().getInvincibilityDuration());
+        }
+
+        game.getScoreManager().reset();
+        game.setEndlessMode(true);
+
+        // Create endless mode UI with exit button
+        endlessStage = new com.badlogic.gdx.scenes.scene2d.Stage(
+                new com.badlogic.gdx.utils.viewport.ScreenViewport());
+        com.badlogic.gdx.scenes.scene2d.ui.Table uiTable = new com.badlogic.gdx.scenes.scene2d.ui.Table();
+        uiTable.setFillParent(true);
+        uiTable.top().right().padTop(80).padRight(10); // Below time counter
+
+        exitButton = new com.badlogic.gdx.scenes.scene2d.ui.TextButton("Exit", game.getSkin());
+        exitButton.getLabel().setFontScale(0.8f);
+        exitButton.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
+            @Override
+            public void clicked(com.badlogic.gdx.scenes.scene2d.InputEvent event, float x, float y) {
+                // End game and trigger leaderboard entry
+                game.showGameOver(mapPath, survivalTime);
+            }
+        });
+        uiTable.add(exitButton).width(100).height(40);
+        endlessStage.addActor(uiTable);
+
+        // Add stage to input processor
+        com.badlogic.gdx.InputMultiplexer multiplexer = new com.badlogic.gdx.InputMultiplexer();
+        multiplexer.addProcessor(endlessStage);
+        Gdx.input.setInputProcessor(multiplexer);
+    }
+
     public GameScreen(MazeRunnerGame game, String mapPath, de.tum.cit.fop.maze.game.gamedata.GameState state) {
         this.game = game;
         this.keyBindings = game.getKeyBindings();
@@ -97,9 +222,8 @@ public class GameScreen implements Screen {
         // Initialize Shader
         ShaderProgram.pedantic = false;
         fogShader = new ShaderProgram(
-            Gdx.files.internal("assets/shaders/fog.vert"),
-            Gdx.files.internal("assets/shaders/fog.frag")
-        );
+                Gdx.files.internal("shaders/fog.vert"),
+                Gdx.files.internal("shaders/fog.frag"));
         if (!fogShader.isCompiled()) {
             Gdx.app.error("GameScreen", "Shader compilation failed: " + fogShader.getLog());
         }
@@ -110,6 +234,10 @@ public class GameScreen implements Screen {
         pixmap.fill();
         blankTexture = new Texture(pixmap);
         pixmap.dispose();
+
+        // Initialize grass background for properties maps
+        grassBackground = new Texture(Gdx.files.internal("maps/grass.jpg"));
+        grassBackground.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
 
         font = game.getSkin().getFont("font");
         // Decide which map to load
@@ -159,6 +287,7 @@ public class GameScreen implements Screen {
         player.setEnemies(mapData.enemies);
         player.setKeys(mapData.keys);
         player.setTraps(mapData.traps);
+        player.setPowerups(mapData.powerups);
         player.setExits(mapData.exits);
         player.setGame(game);
 
@@ -187,6 +316,16 @@ public class GameScreen implements Screen {
         }
 
         hud = new HUD(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), font);
+
+        // Apply skill bonuses from SkillManager
+        if (game.getSkillManager() != null) {
+            // Apply vision bonus to fog radius
+            fogRadius = 100f + game.getSkillManager().getVisionBonus();
+
+            // Apply speed and invincibility to player
+            player.setSpeedBonus(game.getSkillManager().getSpeedMultiplier());
+            player.setInvincibilityDuration(game.getSkillManager().getInvincibilityDuration());
+        }
 
         // Score state (unchanged)
         if (state == null) {
@@ -255,7 +394,7 @@ public class GameScreen implements Screen {
         mapData = new MapLoader.MapData();
 
         MapLayer collision = null;
-        String[] candidateNames = {"CollisionObjects", "Collision", "Walls"};
+        String[] candidateNames = { "CollisionObjects", "Collision", "Walls" };
 
         // 1. Try to find an Object Layer (not Tile Layer) with one of the names
         for (String name : candidateNames) {
@@ -267,14 +406,16 @@ public class GameScreen implements Screen {
                     }
                 }
             }
-            if (collision != null) break;
+            if (collision != null)
+                break;
         }
 
         // 2. If no Object Layer found, try to find a Tile Layer with one of the names
         if (collision == null) {
             for (String name : candidateNames) {
                 collision = tmxData.map.getLayers().get(name);
-                if (collision != null) break;
+                if (collision != null)
+                    break;
             }
         }
 
@@ -440,7 +581,11 @@ public class GameScreen implements Screen {
     @Override
     public void show() {
         isPaused = false;
-        Gdx.input.setInputProcessor(null);
+        if (isEndlessMode && endlessStage != null) {
+            Gdx.input.setInputProcessor(endlessStage);
+        } else {
+            Gdx.input.setInputProcessor(null);
+        }
     }
 
     @Override
@@ -454,10 +599,16 @@ public class GameScreen implements Screen {
         }
         camera.zoom = MathUtils.clamp(camera.zoom, 0.2f, 1.0f);
 
-        // Pause
+        // Pause (or end game in endless mode)
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            game.goToPauseMenu();
-            return;
+            if (isEndlessMode) {
+                // In endless mode, ESC ends the game and prompts for leaderboard entry
+                game.showGameOver(mapPath, survivalTime);
+                return;
+            } else {
+                game.goToPauseMenu();
+                return;
+            }
         }
 
         boolean isConsoleOpen = game.getDebugConsole() != null && game.getDebugConsole().isOpen();
@@ -473,10 +624,19 @@ public class GameScreen implements Screen {
             if (player != null) {
                 player.update(delta);
 
+                // Track survival time in endless mode
+                if (isEndlessMode) {
+                    survivalTime += delta;
+                }
+
                 player.setHasKey(mapData.keys.isEmpty());
 
                 if (player.getStress() >= player.getMaxStress()) {
-                    game.showGameOver(mapPath);
+                    if (isEndlessMode) {
+                        game.showGameOver(mapPath, survivalTime);
+                    } else {
+                        game.showGameOver(mapPath);
+                    }
                     return;
                 }
 
@@ -523,6 +683,11 @@ public class GameScreen implements Screen {
             if (mapData != null && mapData.keys != null) {
                 for (GameObject key : mapData.keys)
                     key.update(delta);
+            }
+
+            if (mapData != null && mapData.powerups != null) {
+                for (GameObject powerup : mapData.powerups)
+                    powerup.update(delta);
             }
 
             Iterator<FloatingText> it = floatingTexts.iterator();
@@ -579,6 +744,19 @@ public class GameScreen implements Screen {
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
 
+        // ✅ Draw grass background for properties-based maps
+        if (!useTmx && mapData != null && grassBackground != null) {
+            float mapW = mapData.gridWidth * 16f;
+            float mapH = mapData.gridHeight * 16f;
+            float tileSize = 16f; // 16x16 tiles
+
+            for (float x = 0; x < mapW; x += tileSize) {
+                for (float y = 0; y < mapH; y += tileSize) {
+                    batch.draw(grassBackground, x, y, tileSize, tileSize);
+                }
+            }
+        }
+
         if (mapData != null) {
             for (GameObject obj : mapData.getAllObjects()) {
                 // Fog filtering removed from here because we overlay black now
@@ -622,8 +800,8 @@ public class GameScreen implements Screen {
 
             // Center of the fog (player position)
             float pX = player.getPosition().x + 8; // Assuming 16x16 sprite centered
-            float pY = player.getPosition().y + 16; 
-            
+            float pY = player.getPosition().y + 16;
+
             fogShader.setUniformf("u_center", pX, pY);
             fogShader.setUniformf("u_radius", fogRadius);
             fogShader.setUniformf("u_softness", 50f); // Gradient width
@@ -649,10 +827,6 @@ public class GameScreen implements Screen {
                 }
             }
         }
-
-        // HUD
-        int baseScore = (int) game.getScoreManager().getBaseScore();
-        hud.renderUI(batch, player, delta, isPaused || isConsoleOpen, baseScore, closestExitPos);
 
         // Debug hitboxes
         debugRenderer.setProjectionMatrix(camera.combined);
@@ -700,6 +874,40 @@ public class GameScreen implements Screen {
         }
         debugRenderer.end();
 
+        // --- BRIGHTNESS OVERLAY ---
+        float brightness = game.getBrightness();
+        if (brightness < 1.0f) {
+            Gdx.gl.glEnable(GL20.GL_BLEND);
+            Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+
+            // Calculate darkness (inverse of brightness)
+            float darkness = 1.0f - brightness;
+
+            debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
+            debugRenderer.setColor(0f, 0f, 0f, darkness);
+
+            // Draw overlay covering the entire screen
+            float leftView = camera.position.x - camera.viewportWidth * camera.zoom / 2;
+            float bottomView = camera.position.y - camera.viewportHeight * camera.zoom / 2;
+            float viewWidth = camera.viewportWidth * camera.zoom;
+            float viewHeight = camera.viewportHeight * camera.zoom;
+
+            debugRenderer.rect(leftView, bottomView, viewWidth, viewHeight);
+            debugRenderer.end();
+
+            Gdx.gl.glDisable(GL20.GL_BLEND);
+        }
+
+        // HUD - Rendered AFTER brightness overlay to stay bright
+        int baseScore = (int) game.getScoreManager().getBaseScore();
+        hud.renderUI(game.getSpriteBatch(), player, delta, isPaused || isConsoleOpen, baseScore, closestExitPos);
+
+        // --- ENDLESS MODE UI (Exit Button) ---
+        if (isEndlessMode && endlessStage != null) {
+            endlessStage.act(delta);
+            endlessStage.draw();
+        }
+
     }
 
     // ✅ Called from Player.attack() to show floating damage numbers
@@ -744,8 +952,10 @@ public class GameScreen implements Screen {
             tmxData.dispose();
             tmxData = null;
         }
-        if (fogShader != null) fogShader.dispose();
-        if (blankTexture != null) blankTexture.dispose();
+        if (fogShader != null)
+            fogShader.dispose();
+        if (blankTexture != null)
+            blankTexture.dispose();
         debugRenderer.dispose();
     }
 

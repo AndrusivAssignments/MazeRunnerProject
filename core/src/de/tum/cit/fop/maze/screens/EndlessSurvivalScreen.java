@@ -18,24 +18,17 @@ public class EndlessSurvivalScreen extends BaseScreen {
         Label title = new Label("Endless Survival Mode", game.getSkin());
         table.add(title).padBottom(80).row();
 
-        // Play Button
+        // Play Button - generates procedural map with random seed
         TextButton playButton = new TextButton("Play", game.getSkin());
         table.add(playButton).width(300).row();
         playButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
-                game.setEndlessMode(true);
-                game.goToGame("maps/level-1.properties");
-            }
-        });
-
-        // Load Game Button
-        TextButton loadGameButton = new TextButton("Load Game", game.getSkin());
-        table.add(loadGameButton).width(300).padTop(20).row();
-        loadGameButton.addListener(new ChangeListener() {
-            @Override
-            public void changed(ChangeEvent event, Actor actor) {
-                game.loadGame();
+                // Generate random seed
+                long seed = System.currentTimeMillis();
+                int startDifficulty = 1;
+                Gdx.app.log("EndlessSurvivalScreen", "Starting endless mode with seed: " + seed);
+                game.goToEndlessGame(seed, startDifficulty);
             }
         });
 

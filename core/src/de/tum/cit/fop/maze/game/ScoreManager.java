@@ -4,7 +4,7 @@ public class ScoreManager {
     private int enemiesKilled;
     private int keysCollected;
     private int extraScore = 0;
-    
+
     private static final int ENEMY_POINTS = 100;
     private static final int KEY_POINTS = 200;
 
@@ -15,7 +15,7 @@ public class ScoreManager {
     public void keyCollected() {
         keysCollected++;
     }
-    
+
     public void reset() {
         enemiesKilled = 0;
         keysCollected = 0;
@@ -38,16 +38,32 @@ public class ScoreManager {
     }
 
     public int calculateFinalScore(float timeTaken) {
-        return (int) getBaseScore() + calculateBonus(timeTaken);
+        // Base score from kills and keys
+        int base = (int) getBaseScore();
+        // Time bonus (decays over time for standard mode)
+        int timeBonus = calculateBonus(timeTaken);
+        // Survival bonus (rewards for longer survival, 10 points per second)
+        int survivalBonus = (int) (timeTaken * 10);
+        return base + timeBonus + survivalBonus;
     }
-    
+
     // Getters
-    public int getEnemiesKilled() { return enemiesKilled; }
-    public int getKeysCollected() { return keysCollected; }
-    
+    public int getEnemiesKilled() {
+        return enemiesKilled;
+    }
+
+    public int getKeysCollected() {
+        return keysCollected;
+    }
+
     // Setters for loading game
-    public void setEnemiesKilled(int enemiesKilled) { this.enemiesKilled = enemiesKilled; }
-    public void setKeysCollected(int keysCollected) { this.keysCollected = keysCollected; }
+    public void setEnemiesKilled(int enemiesKilled) {
+        this.enemiesKilled = enemiesKilled;
+    }
+
+    public void setKeysCollected(int keysCollected) {
+        this.keysCollected = keysCollected;
+    }
 
     public void addScore(int value) {
         this.extraScore += value;
@@ -55,7 +71,8 @@ public class ScoreManager {
 
     public void setScore(int targetScore, float timeTaken) {
         // Calculate current score without extraScore
-        int currentScore = (int)(enemiesKilled * ENEMY_POINTS + keysCollected * KEY_POINTS) + calculateBonus(timeTaken);
+        int currentScore = (int) (enemiesKilled * ENEMY_POINTS + keysCollected * KEY_POINTS)
+                + calculateBonus(timeTaken);
         // Adjust extraScore so that total equals targetScore
         this.extraScore = targetScore - currentScore;
     }

@@ -2,7 +2,9 @@ package de.tum.cit.fop.maze.entities;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
@@ -48,6 +50,7 @@ public class Player extends GameObject {
     private List<GameObject> keys;
     private List<GameObject> traps;
     private List<GameObject> exits;
+    private List<GameObject> powerups;
 
     // --- Attack settings ---
     private float attackCooldown = 0.25f; // seconds between attacks
@@ -71,6 +74,18 @@ public class Player extends GameObject {
     private DamageVisualEffect damageEffect;
     private float timeSinceLastHit = 1000f;
 
+    // --- Invincibility settings (from Skill Tree) ---
+    private boolean isInvincible = false;
+    private float invincibilityTimer = 0f;
+    private float invincibilityDuration = 0f; // Set from SkillManager
+    private float speedBonus = 1.0f; // Set from SkillManager
+    private BitmapFont invincibilityFont; // For countdown display
+
+    // --- Invincibility cooldown ---
+    private static final float INVINCIBILITY_COOLDOWN = 10f;
+    private float invincibilityCooldownTimer = 0f;
+    private boolean isOnCooldown = false;
+
     public Player(float x, float y) {
         this.position = new Vector2(x, y);
         this.bounds = new Rectangle(x + 3, y + 3, 10, 10);
@@ -84,6 +99,10 @@ public class Player extends GameObject {
         // startRow = 0 because the player is at the top of the image
         this.animator = new CharacterAnimator(playerTexture, 0, 16, 32, 0.1f);
         this.damageEffect = new DamageVisualEffect(0.25f);
+
+        // Initialize font for invincibility countdown
+        this.invincibilityFont = new BitmapFont();
+        this.invincibilityFont.getData().setScale(0.3f); // Bigger font for visibility
     }
 
     public void setKeyBindings(KeyBindings keyBindings) {
@@ -114,7 +133,8 @@ public class Player extends GameObject {
     }
 
     public int getKeysCollectedCount() {
-        if (keys == null) return 0;
+        if (keys == null)
+            return 0;
         int inListCollected = 0;
         for (GameObject obj : keys) {
             if (obj instanceof de.tum.cit.fop.maze.entities.Key) {
@@ -128,6 +148,10 @@ public class Player extends GameObject {
 
     public void setTraps(List<GameObject> traps) {
         this.traps = traps;
+    }
+
+    public void setPowerups(List<GameObject> powerups) {
+        this.powerups = powerups;
     }
 
     public void setExits(List<GameObject> exits) {
@@ -169,13 +193,44 @@ public class Player extends GameObject {
         enemyDamageTimer -= delta;
         timeSinceLastHit += delta;
 
+        // Update invincibility timer
+        if (isInvincible) {
+            invincibilityTimer -= delta;
+            if (invincibilityTimer <= 0) {
+                isInvincible = false;
+                invincibilityTimer = 0f;
+                // Start cooldown
+                isOnCooldown = true;
+                invincibilityCooldownTimer = INVINCIBILITY_COOLDOWN;
+                Gdx.app.log("Player", "Invincibility ended. Cooldown started (" + INVINCIBILITY_COOLDOWN + "s)");
+            }
+        }
+
+        // Update cooldown timer
+        if (isOnCooldown) {
+            invincibilityCooldownTimer -= delta;
+            if (invincibilityCooldownTimer <= 0) {
+                isOnCooldown = false;
+                invincibilityCooldownTimer = 0f;
+                Gdx.app.log("Player", "Invincibility cooldown finished. Skill ready.");
+            }
+        }
+
+        // Check for invincibility toggle (Y key by default)
+        if (keyBindings != null && invincibilityDuration > 0 && !isInvincible && !isOnCooldown) {
+            if (Gdx.input.isKeyJustPressed(keyBindings.get(KeyBindings.Action.INVINCIBILITY))) {
+                activateInvincibility();
+            }
+        }
+
         damageEffect.update(delta);
 
         checkKeyPickup();
         checkTrapDamage();
         checkEnemyContactDamage();
+        checkPowerupPickup();
 
-        float currentSpeed = speed;
+        float currentSpeed = speed * speedBonus; // Apply skill speed bonus
         boolean isSprinting = false;
 
         // Determine if player intends to move
@@ -289,6 +344,9 @@ public class Player extends GameObject {
             return;
         if (enemyDamageTimer > 0f)
             return;
+        // Skip enemy collision entirely when invincible (walk through enemies)
+        if (isInvincible)
+            return;
 
         Rectangle pb = getBounds();
         for (GameObject obj : enemies) {
@@ -310,12 +368,40 @@ public class Player extends GameObject {
             return;
 
         Rectangle pb = getBounds();
-        for (GameObject obj : traps) {
+        Iterator<GameObject> it = traps.iterator();
+        while (it.hasNext()) {
+            GameObject obj = it.next();
             Rectangle tb = obj.getBounds();
             if (tb != null && pb.overlaps(tb)) {
-                takeDamage();
-                trapDamageTimer = trapDamageCooldown;
-                break; // only take 1 tick per cooldown
+                // Bad mushroom: reduce HP by 10 (add 10 stress)
+                if (!isInvincible && stress < maxStress) {
+                    stress = Math.min(stress + 10, maxStress);
+                    damageEffect.trigger();
+                    timeSinceLastHit = 0f;
+                    if (game != null && game.getScreen() instanceof de.tum.cit.fop.maze.screens.GameScreen) {
+                        ((de.tum.cit.fop.maze.screens.GameScreen) game.getScreen()).triggerScreenShake(2.0f, 0.2f);
+                    }
+                }
+                it.remove(); // Remove collected mushroom
+                break;
+            }
+        }
+    }
+
+    private void checkPowerupPickup() {
+        if (powerups == null)
+            return;
+
+        Rectangle pb = getBounds();
+        Iterator<GameObject> it = powerups.iterator();
+        while (it.hasNext()) {
+            GameObject obj = it.next();
+            Rectangle tb = obj.getBounds();
+            if (tb != null && pb.overlaps(tb)) {
+                // Good mushroom: increase HP by 20 (reduce stress by 20)
+                stress = Math.max(stress - 20, 0);
+                it.remove(); // Remove collected mushroom
+                break;
             }
         }
     }
@@ -478,6 +564,9 @@ public class Player extends GameObject {
 
         if (damageEffect.isActive()) {
             batch.setColor(1f, 0f, 0f, 1f);
+        } else if (isInvincible) {
+            // Grey translucent effect when invincible
+            batch.setColor(0.6f, 0.6f, 0.7f, 0.5f);
         }
 
         if (animator.isAttacking()) {
@@ -491,6 +580,25 @@ public class Player extends GameObject {
         // Restore batch color so nothing else becomes red
         batch.setColor(old);
 
+        // Draw invincibility countdown timer above player
+        if (isInvincible && invincibilityFont != null) {
+            int secondsLeft = (int) Math.ceil(invincibilityTimer);
+            String timerText = String.valueOf(secondsLeft);
+
+            // Color cycle: yellow (0), orange (1), red (2) based on seconds
+            Color timerColor;
+            int colorIndex = secondsLeft % 3;
+            switch (colorIndex) {
+                case 0 -> timerColor = Color.RED;
+                case 1 -> timerColor = Color.ORANGE;
+                default -> timerColor = Color.YELLOW;
+            }
+
+            invincibilityFont.setColor(timerColor);
+            // Draw timer above player's head
+            invincibilityFont.draw(batch, timerText, drawX + 4, drawY + 48);
+        }
+
         if (hasKey) {
             TextureRegion keyReg = Key.getKeyTextureRegion();
             if (keyReg != null) {
@@ -501,6 +609,11 @@ public class Player extends GameObject {
     }
 
     public void takeDamage() {
+        // Skip damage if invincible
+        if (isInvincible) {
+            return;
+        }
+
         if (stress < maxStress)
             stress += 20;
         damageEffect.trigger();
@@ -509,6 +622,55 @@ public class Player extends GameObject {
         if (game != null && game.getScreen() instanceof de.tum.cit.fop.maze.screens.GameScreen) {
             ((de.tum.cit.fop.maze.screens.GameScreen) game.getScreen()).triggerScreenShake(3.0f, 0.4f);
         }
+    }
+
+    /**
+     * Activate invincibility for the duration set by the skill level.
+     */
+    public void activateInvincibility() {
+        if (invincibilityDuration > 0 && !isOnCooldown) {
+            isInvincible = true;
+            invincibilityTimer = invincibilityDuration;
+            Gdx.app.log("Player", "Invincibility activated for " + invincibilityDuration + " seconds");
+        } else if (isOnCooldown) {
+            Gdx.app.log("Player", "Cannot activate invincibility - on cooldown ("
+                    + (int) Math.ceil(invincibilityCooldownTimer) + "s remaining)");
+        } else {
+            Gdx.app.log("Player", "Cannot activate invincibility - duration is 0 (skill not unlocked)");
+        }
+    }
+
+    public boolean isInvincible() {
+        return isInvincible;
+    }
+
+    public void setInvincibilityDuration(float duration) {
+        this.invincibilityDuration = duration;
+    }
+
+    // --- Cooldown getters for HUD ---
+    public boolean isOnInvincibilityCooldown() {
+        return isOnCooldown;
+    }
+
+    public float getInvincibilityCooldownTimer() {
+        return invincibilityCooldownTimer;
+    }
+
+    public float getInvincibilityCooldownMax() {
+        return INVINCIBILITY_COOLDOWN;
+    }
+
+    public float getInvincibilityTimer() {
+        return invincibilityTimer;
+    }
+
+    public float getInvincibilityDuration() {
+        return invincibilityDuration;
+    }
+
+    public void setSpeedBonus(float bonus) {
+        this.speedBonus = bonus;
     }
 
     public float getTimeSinceLastHit() {

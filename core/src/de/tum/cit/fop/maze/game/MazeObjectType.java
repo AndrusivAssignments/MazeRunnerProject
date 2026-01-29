@@ -6,8 +6,8 @@ public enum MazeObjectType {
     EXIT(2),
     TRAP(3),
     ENEMY(4),
-    KEY(5);
-
+    KEY(5),
+    POWERUP(6);
 
     private final int id;
 
@@ -18,7 +18,8 @@ public enum MazeObjectType {
     // Helper function to get the Enum from the raw number in the file
     public static MazeObjectType fromId(int id) {
         for (MazeObjectType type : values()) {
-            if (type.id == id) return type;
+            if (type.id == id)
+                return type;
         }
         return WALL; // Default case
     }

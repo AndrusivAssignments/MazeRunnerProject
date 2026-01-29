@@ -63,8 +63,10 @@ public class HUD implements Disposable {
     /**
      * Renders fixed UI elements (Timer, Keys) in SCREEN coordinates.
      */
-    public void renderUI(SpriteBatch batch, Player player, float delta, boolean isPaused, int score, com.badlogic.gdx.math.Vector2 closestExitPos) {
-        if (player == null) return;
+    public void renderUI(SpriteBatch batch, Player player, float delta, boolean isPaused, int score,
+            com.badlogic.gdx.math.Vector2 closestExitPos) {
+        if (player == null)
+            return;
 
         if (!isPaused) {
             elapsedTime += delta;
@@ -84,12 +86,12 @@ public class HUD implements Disposable {
         // Background Fill
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.rect(
-            0, camera.viewportHeight - barHeight,
-            barWidth, barHeight,
-            new Color(0f, 0f, 0.5f, 0f),  // Bottom Left
-            new Color(0f, 0f, 0.5f, 0f),  // Bottom Right
-            new Color(0f, 0f, 0.5f, 0.8f), // Top Right
-            new Color(0f, 0f, 0.5f, 0.8f)  // Top Left
+                0, camera.viewportHeight - barHeight,
+                barWidth, barHeight,
+                new Color(0f, 0f, 0.5f, 0f), // Bottom Left
+                new Color(0f, 0f, 0.5f, 0f), // Bottom Right
+                new Color(0f, 0f, 0.5f, 0.8f), // Top Right
+                new Color(0f, 0f, 0.5f, 0.8f) // Top Left
         );
         shapeRenderer.end();
 
@@ -105,7 +107,7 @@ public class HUD implements Disposable {
             float pX = player.getPosition().x;
             float pY = player.getPosition().y;
             float angleRad = com.badlogic.gdx.math.MathUtils.atan2(closestExitPos.y - pY, closestExitPos.x - pX);
-            
+
             // Arrow configuration
             float arrowCenterX = camera.viewportWidth / 2f;
             float arrowCenterY = camera.viewportHeight - 120f;
@@ -115,16 +117,16 @@ public class HUD implements Disposable {
             // Tip (arrowSize, 0)
             // Back Left (-arrowSize, arrowSize/2)
             // Back Right (-arrowSize, -arrowSize/2)
-            
+
             float cos = com.badlogic.gdx.math.MathUtils.cos(angleRad);
             float sin = com.badlogic.gdx.math.MathUtils.sin(angleRad);
-            
+
             float tipX = arrowCenterX + (cos * arrowSize);
             float tipY = arrowCenterY + (sin * arrowSize);
-            
+
             float backLeftX = arrowCenterX + (cos * -arrowSize - sin * (arrowSize / 2));
             float backLeftY = arrowCenterY + (sin * -arrowSize + cos * (arrowSize / 2));
-            
+
             float backRightX = arrowCenterX + (cos * -arrowSize - sin * (-arrowSize / 2));
             float backRightY = arrowCenterY + (sin * -arrowSize + cos * (-arrowSize / 2));
 
@@ -135,7 +137,6 @@ public class HUD implements Disposable {
         }
 
         Gdx.gl.glDisable(GL20.GL_BLEND);
-
 
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
@@ -197,7 +198,6 @@ public class HUD implements Disposable {
         // Reset Font Scale
         font.getData().setScale(originalScaleX, originalScaleY);
 
-
         // 2. Draw Timer (Top Right)
         int minutes = (int) (elapsedTime / 60);
         int seconds = (int) (elapsedTime % 60);
@@ -209,6 +209,69 @@ public class HUD implements Disposable {
         font.draw(batch, timerText, timerX, timerY);
 
         batch.end();
+
+        // --- Draw Invincibility Cooldown Bar (Left side) ---
+        if (player.getInvincibilityDuration() > 0) {
+            float cooldownBarWidth = 20f;
+            float cooldownBarHeight = 150f;
+            float cooldownBarX = PADDING;
+            float cooldownBarY = camera.viewportHeight / 2 - cooldownBarHeight / 2;
+
+            Gdx.gl.glEnable(GL20.GL_BLEND);
+            Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+            shapeRenderer.setProjectionMatrix(camera.combined);
+
+            // Background (dark)
+            shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+            shapeRenderer.setColor(0.2f, 0.2f, 0.2f, 0.8f);
+            shapeRenderer.rect(cooldownBarX, cooldownBarY, cooldownBarWidth, cooldownBarHeight);
+
+            // Fill bar based on state
+            float fillPercent;
+            Color barColor;
+            String label;
+
+            if (player.isInvincible()) {
+                // During invincibility: yellow bar decreasing
+                fillPercent = player.getInvincibilityTimer() / player.getInvincibilityDuration();
+                barColor = Color.YELLOW;
+                label = "INVINCIBLE";
+            } else if (player.isOnInvincibilityCooldown()) {
+                // During cooldown: red bar increasing
+                fillPercent = 1f - (player.getInvincibilityCooldownTimer() / player.getInvincibilityCooldownMax());
+                barColor = Color.RED;
+                label = "COOLDOWN";
+            } else {
+                // Ready to use: green full bar
+                fillPercent = 1f;
+                barColor = Color.GREEN;
+                label = "READY [Y]";
+            }
+
+            // Draw fill
+            shapeRenderer.setColor(barColor);
+            float fillHeight = cooldownBarHeight * fillPercent;
+            shapeRenderer.rect(cooldownBarX, cooldownBarY, cooldownBarWidth, fillHeight);
+            shapeRenderer.end();
+
+            // Border
+            shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
+            shapeRenderer.setColor(Color.WHITE);
+            shapeRenderer.rect(cooldownBarX, cooldownBarY, cooldownBarWidth, cooldownBarHeight);
+            shapeRenderer.end();
+
+            Gdx.gl.glDisable(GL20.GL_BLEND);
+
+            // Label
+            batch.begin();
+            float labelScale = 0.3f;
+            font.getData().setScale(labelScale);
+            font.setColor(barColor);
+            font.draw(batch, label, cooldownBarX + cooldownBarWidth + 5, cooldownBarY + cooldownBarHeight / 2 + 5);
+            font.setColor(Color.WHITE);
+            font.getData().setScale(originalScaleX, originalScaleY);
+            batch.end();
+        }
     }
 
     @Override

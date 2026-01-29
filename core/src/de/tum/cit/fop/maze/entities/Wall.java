@@ -17,20 +17,17 @@ public class Wall extends GameObject {
 
         // 1. Load the texture ONLY ONCE
         if (tilesTexture == null) {
-            tilesTexture = new Texture(Gdx.files.internal("textures/basictiles.png"));
+            tilesTexture = new Texture(Gdx.files.internal("maps/tree.png"));
+            tilesTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
 
-            // 2. Split it into 16x16 tiles
-            TextureRegion[][] tmp = TextureRegion.split(tilesTexture, 16, 16);
-
-            // 3. Select the Wall tile
-            // Row 0, Column 2 is a solid grey stone block in basictiles.png
-            // (You can change these numbers to pick a different tile)
-            wallRegion = tmp[0][2];
+            // Use entire texture as wall region (will be scaled to 16x16 in draw)
+            wallRegion = new TextureRegion(tilesTexture);
         }
     }
 
     @Override
-    public void update(float deltaTime) {}
+    public void update(float deltaTime) {
+    }
 
     @Override
     public void render(SpriteBatch batch) {

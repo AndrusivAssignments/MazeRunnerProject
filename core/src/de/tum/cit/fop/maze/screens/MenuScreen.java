@@ -10,7 +10,8 @@ import de.tum.cit.fop.maze.game.MazeRunnerGame;
 
 /**
  * The MenuScreen class is responsible for displaying the main menu of the game.
- * It extends the LibGDX Screen class and sets up the UI components for the menu.
+ * It extends the LibGDX Screen class and sets up the UI components for the
+ * menu.
  */
 
 public class MenuScreen extends BaseScreen {
@@ -55,6 +56,15 @@ public class MenuScreen extends BaseScreen {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
                 game.goToSettings();
+            }
+        });
+
+        TextButton skillTreeButton = new TextButton("Skill Tree", game.getSkin());
+        table.add(skillTreeButton).width(300).padTop(20).row();
+        skillTreeButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                game.goToSkillTree();
             }
         });
 
@@ -114,4 +124,3 @@ public class MenuScreen extends BaseScreen {
         }
     }
 }
-

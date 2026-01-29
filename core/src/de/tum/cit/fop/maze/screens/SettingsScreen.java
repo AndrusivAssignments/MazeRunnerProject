@@ -85,8 +85,23 @@ public class SettingsScreen implements Screen {
         });
         container.add(volumeSlider).width(300).padTop(5).row();
 
+        // Brightness Slider
+        Label brightnessLabel = new Label("Brightness", game.getSkin());
+        container.add(brightnessLabel).padTop(10).row();
+
+        final Slider brightnessSlider = new Slider(0.2f, 1f, 0.01f, false, game.getSkin());
+        brightnessSlider.setValue(game.getBrightness());
+        brightnessSlider.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                game.setBrightness(brightnessSlider.getValue());
+            }
+        });
+        container.add(brightnessSlider).width(300).padTop(5).row();
+
         for (KeyBindings.Action action : KeyBindings.Action.values()) {
-            String keyString = (waitingForInput == action) ? "Press any key..." : Input.Keys.toString(keyBindings.get(action));
+            String keyString = (waitingForInput == action) ? "Press any key..."
+                    : Input.Keys.toString(keyBindings.get(action));
             TextButton keyButton = new TextButton(keyString, game.getSkin());
             keyButton.addListener(new ChangeListener() {
                 @Override
@@ -127,11 +142,11 @@ public class SettingsScreen implements Screen {
     @Override
     public void render(float delta) {
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-        
+
         game.getSpriteBatch().begin();
         game.getSpriteBatch().draw(backgroundTexture, 0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         game.getSpriteBatch().end();
-        
+
         stage.act(delta);
         stage.draw();
     }
@@ -180,4 +195,3 @@ public class SettingsScreen implements Screen {
     public void resume() {
     }
 }
-

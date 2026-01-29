@@ -25,8 +25,9 @@ public class MapLoader {
         public List<GameObject> enemies = new ArrayList<>();
         public List<GameObject> traps = new ArrayList<>();
         public List<GameObject> keys = new ArrayList<>();
-        public List<GameObject> exits = new  ArrayList<>();
+        public List<GameObject> exits = new ArrayList<>();
         public List<GameObject> entries = new ArrayList<>();
+        public List<GameObject> powerups = new ArrayList<>();
         public Vector2 entryPoint = new Vector2(0, 0); // Default start position
 
         // Dimensions of the maze in grid units (useful for camera boundaries)
@@ -42,13 +43,16 @@ public class MapLoader {
             all.addAll(keys);
             all.addAll(exits);
             all.addAll(entries);
+            all.addAll(powerups);
             return all;
         }
     }
 
     /**
      * Parses a map file and creates the corresponding GameObjects.
-     * * @param mapPath internal path to the .properties file (e.g. "maps/level-1.properties")
+     * * @param mapPath internal path to the .properties file (e.g.
+     * "maps/level-1.properties")
+     * 
      * @return MapData object containing all entities and level info
      */
     public static MapData loadMap(String mapPath) {
@@ -81,11 +85,14 @@ public class MapLoader {
                 int typeId = Integer.parseInt(value.trim());
 
                 // Update Map Boundaries (used for Camera clamping later)
-                if (gridX > mapData.gridWidth) mapData.gridWidth = gridX;
-                if (gridY > mapData.gridHeight) mapData.gridHeight = gridY;
+                if (gridX > mapData.gridWidth)
+                    mapData.gridWidth = gridX;
+                if (gridY > mapData.gridHeight)
+                    mapData.gridHeight = gridY;
 
                 // Convert Grid Coordinate to World Pixel Coordinate
-                // SCALE FACTOR: Assuming 16x16 pixel tiles. Change 16f if your assets are larger.
+                // SCALE FACTOR: Assuming 16x16 pixel tiles. Change 16f if your assets are
+                // larger.
                 float pixelX = gridX * 16f;
                 float pixelY = gridY * 16f;
 
@@ -117,6 +124,10 @@ public class MapLoader {
 
                     case KEY:
                         mapData.keys.add(new Key(pixelX, pixelY));
+                        break;
+
+                    case POWERUP:
+                        mapData.powerups.add(new PowerUp(pixelX, pixelY));
                         break;
 
                     default:

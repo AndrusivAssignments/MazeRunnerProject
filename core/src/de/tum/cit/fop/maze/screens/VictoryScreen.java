@@ -19,7 +19,13 @@ public class VictoryScreen extends BaseScreen {
         this.score = score;
         this.timeTaken = timeTaken;
 
-        if (backgroundTexture != null) backgroundTexture.dispose();
+        // Add score as XP to SkillManager for skill tree progression
+        if (game.getSkillManager() != null && score > 0) {
+            game.getSkillManager().addXP(score);
+            Gdx.app.log("VictoryScreen", "Added " + score + " XP to skill tree");
+        }
+        if (backgroundTexture != null)
+            backgroundTexture.dispose();
         backgroundTexture = new Texture(Gdx.files.internal("textures/victory.jpg"));
 
         // Calculate next level using FileHandle for safety
@@ -67,7 +73,6 @@ public class VictoryScreen extends BaseScreen {
         // --- Left Side: Stats Block ---
         statsTable = new com.badlogic.gdx.scenes.scene2d.ui.Table();
         statsTable.pad(40);
-
 
         Label message = new Label("You found the Way!", game.getSkin());
         statsTable.add(message).padBottom(20).row();

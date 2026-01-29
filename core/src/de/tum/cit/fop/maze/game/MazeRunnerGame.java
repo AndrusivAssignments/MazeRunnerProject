@@ -31,6 +31,7 @@ public class MazeRunnerGame extends Game {
     private AchievementManager achievementManager;
     private ScoreManager scoreManager;
     private LeaderboardManager leaderboardManager;
+    private SkillManager skillManager;
 
     private SpriteBatch spriteBatch;
     private Skin skin;
@@ -60,6 +61,7 @@ public class MazeRunnerGame extends Game {
         achievementManager = new AchievementManager();
         scoreManager = new ScoreManager();
         leaderboardManager = new LeaderboardManager();
+        skillManager = new SkillManager();
 
         // Initialize music
         menuMusic = Gdx.audio.newMusic(Gdx.files.internal("music/mainmusic.mp3"));
@@ -91,9 +93,12 @@ public class MazeRunnerGame extends Game {
 
     private void updateMusic() {
         if (!isMusicEnabled()) {
-            if (menuMusic.isPlaying()) menuMusic.stop();
-            if (gameMusic.isPlaying()) gameMusic.stop();
-            if (heartbeatMusic.isPlaying()) heartbeatMusic.stop();
+            if (menuMusic.isPlaying())
+                menuMusic.stop();
+            if (gameMusic.isPlaying())
+                gameMusic.stop();
+            if (heartbeatMusic.isPlaying())
+                heartbeatMusic.stop();
             return;
         }
 
@@ -103,7 +108,8 @@ public class MazeRunnerGame extends Game {
         heartbeatMusic.setVolume(volume);
 
         Screen currentScreen = getScreen();
-        boolean isGameScreen = currentScreen instanceof GameScreen || currentScreen instanceof PauseMenuScreen || currentScreen instanceof GameOverScreen;
+        boolean isGameScreen = currentScreen instanceof GameScreen || currentScreen instanceof PauseMenuScreen
+                || currentScreen instanceof GameOverScreen;
         boolean lowHealth = false;
 
         if (isGameScreen) {
@@ -119,26 +125,34 @@ public class MazeRunnerGame extends Game {
             if (gs != null && gs.getPlayer() != null) {
                 // High stress (> 50%)
                 if (gs.getPlayer().getStress() > 50) {
-                    lowHealth = true; // reusing variable name 'lowHealth' for 'highStress' scenario to avoid renaming everything
+                    lowHealth = true; // reusing variable name 'lowHealth' for 'highStress' scenario to avoid renaming
+                                      // everything
                 }
             }
         }
 
         if (isGameScreen) {
-            if (menuMusic.isPlaying()) menuMusic.stop();
+            if (menuMusic.isPlaying())
+                menuMusic.stop();
 
-            if (!gameMusic.isPlaying()) gameMusic.play();
+            if (!gameMusic.isPlaying())
+                gameMusic.play();
 
             if (lowHealth) {
-                if (!heartbeatMusic.isPlaying()) heartbeatMusic.play();
+                if (!heartbeatMusic.isPlaying())
+                    heartbeatMusic.play();
             } else {
-                if (heartbeatMusic.isPlaying()) heartbeatMusic.stop();
+                if (heartbeatMusic.isPlaying())
+                    heartbeatMusic.stop();
             }
         } else {
-            if (gameMusic.isPlaying()) gameMusic.stop();
-            if (heartbeatMusic.isPlaying()) heartbeatMusic.stop();
+            if (gameMusic.isPlaying())
+                gameMusic.stop();
+            if (heartbeatMusic.isPlaying())
+                heartbeatMusic.stop();
 
-            if (!menuMusic.isPlaying()) menuMusic.play();
+            if (!menuMusic.isPlaying())
+                menuMusic.play();
         }
     }
 
@@ -178,6 +192,16 @@ public class MazeRunnerGame extends Game {
         updateMusic();
     }
 
+    public float getBrightness() {
+        Preferences prefs = Gdx.app.getPreferences("MazeRunnerSettings");
+        return prefs.getFloat("brightness", 1.0f);
+    }
+
+    public void setBrightness(float brightness) {
+        Preferences prefs = Gdx.app.getPreferences("MazeRunnerSettings");
+        prefs.putFloat("brightness", brightness);
+        prefs.flush();
+    }
 
     public KeyBindings getKeyBindings() {
         return keyBindings;
@@ -188,10 +212,6 @@ public class MazeRunnerGame extends Game {
     }
 
     public void goToMenu() {
-        if (previousScreen != null) {
-            previousScreen.dispose();
-            previousScreen = null;
-        }
         screenManager.showMenuScreen();
     }
 
@@ -200,21 +220,25 @@ public class MazeRunnerGame extends Game {
         setScreen(new de.tum.cit.fop.maze.screens.AchievementsScreen(this));
     }
 
-        public void goToStoryScreen()
+    public void goToSkillTree() {
+        setScreen(new de.tum.cit.fop.maze.screens.SkillTreeScreen(this));
+    }
 
-        {
+    public void goToStoryScreen()
 
-            // setScreen(new StoryScreen(this));
+    {
 
-        }
+        // setScreen(new StoryScreen(this));
 
-        public void goToRuleScreen()
+    }
 
-        {
+    public void goToRuleScreen()
 
-            // setScreen(new RulesScreen(this));
+    {
 
-        }
+        // setScreen(new RulesScreen(this));
+
+    }
 
     public void goToSettings() {
         boolean fromPause = getScreen() instanceof PauseMenuScreen;
@@ -223,6 +247,11 @@ public class MazeRunnerGame extends Game {
 
     public void goToEndlessSurvival() {
         screenManager.showEndlessSurvivalScreen();
+    }
+
+    public void goToEndlessGame(long seed, int difficulty) {
+        isEndlessMode = true;
+        screenManager.showEndlessGameScreen(seed, difficulty);
     }
 
     public void goToDebug() {
@@ -318,7 +347,8 @@ public class MazeRunnerGame extends Game {
             }
 
             if (state != null) {
-                Gdx.app.log("Game", "Loaded player position: (" + state.playerPositionX + ", " + state.playerPositionY + ")");
+                Gdx.app.log("Game",
+                        "Loaded player position: (" + state.playerPositionX + ", " + state.playerPositionY + ")");
                 Gdx.app.log("Game", "Loaded player stress: " + state.playerStress);
                 Gdx.app.log("Game", "Loaded player has key: " + state.playerHasKey);
                 Gdx.app.log("Game", "Loaded map path: " + state.mapPath);
@@ -343,26 +373,7 @@ public class MazeRunnerGame extends Game {
 
     public void showGameOver(String mapPath, float timeTaken) {
         if (isEndlessMode) {
-            Input.TextInputListener listener = new Input.TextInputListener() {
-                @Override
-                public void input(String text) {
-                    if (text == null || text.trim().isEmpty()) text = "Survivor";
-                    int score = scoreManager.calculateFinalScore(timeTaken);
-                    de.tum.cit.fop.maze.game.leaderboard.HighScore highScore =
-                        new de.tum.cit.fop.maze.game.leaderboard.HighScore(text, score, timeTaken);
-                    leaderboardManager.addScore(highScore);
-
-                    // Go to leaderboard after saving
-                    Gdx.app.postRunnable(() -> goToLeaderboard());
-                }
-
-                @Override
-                public void canceled() {
-                    // If canceled, just show game over
-                     Gdx.app.postRunnable(() -> screenManager.showGameOverScreen(mapPath));
-                }
-            };
-            Gdx.input.getTextInput(listener, "New High Score!", "Enter your name:", "Survivor");
+            Gdx.app.postRunnable(() -> screenManager.showEndlessGameOverScreen((int) timeTaken));
         } else {
             screenManager.showGameOverScreen(mapPath);
         }
@@ -431,6 +442,10 @@ public class MazeRunnerGame extends Game {
         return leaderboardManager;
     }
 
+    public SkillManager getSkillManager() {
+        return skillManager;
+    }
+
     public void goToLeaderboard() {
         setScreen(new LeaderboardScreen(this));
     }
@@ -444,17 +459,13 @@ public class MazeRunnerGame extends Game {
     }
 
     /*
-    * @params
-    *
-    */
+     * @params
+     *
+     */
     // sets endless
-    //bubblesort
+    // bubblesort
 
     public void setEndlessMode(boolean endlessMode) {
         isEndlessMode = endlessMode;
     }
 }
-
-
-
-

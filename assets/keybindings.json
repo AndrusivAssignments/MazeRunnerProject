@@ -3,21 +3,45 @@ SPRINT: {
 	class: java.lang.Integer
 	value: 59
 }
+INVINCIBILITY: {
+	class: java.lang.Integer
+	value: 53
+}
+UP: {
+	class: java.lang.Integer
+	value: 19
+}
+DOWN: {
+	class: java.lang.Integer
+	value: 20
+}
+INVINCIBILITY: {
+	class: java.lang.Integer
+	value: 53
+}
+DOWN: {
+	class: java.lang.Integer
+	value: 20
+}
+ATTACK: {
+	class: java.lang.Integer
+	value: 62
+}
+RIGHT: {
+	class: java.lang.Integer
+	value: 22
+}
+LEFT: {
+	class: java.lang.Integer
+	value: 21
+}
 SPRINT: {
 	class: java.lang.Integer
 	value: 59
 }
-ATTACK: {
+LEFT: {
 	class: java.lang.Integer
-	value: 62
-}
-DOWN: {
-	class: java.lang.Integer
-	value: 20
-}
-RIGHT: {
-	class: java.lang.Integer
-	value: 22
+	value: 21
 }
 RIGHT: {
 	class: java.lang.Integer
@@ -27,24 +51,8 @@ UP: {
 	class: java.lang.Integer
 	value: 19
 }
-LEFT: {
-	class: java.lang.Integer
-	value: 21
-}
-LEFT: {
-	class: java.lang.Integer
-	value: 21
-}
-DOWN: {
-	class: java.lang.Integer
-	value: 20
-}
 ATTACK: {
 	class: java.lang.Integer
 	value: 62
-}
-UP: {
-	class: java.lang.Integer
-	value: 19
 }
 }
