@@ -66,7 +66,7 @@ public class HUD implements Disposable {
      * Renders fixed UI elements (Timer, Keys) in SCREEN coordinates.
      */
     public void renderUI(SpriteBatch batch, Player player, float delta, boolean isPaused, int score,
-            com.badlogic.gdx.math.Vector2 closestExitPos) {
+            com.badlogic.gdx.math.Vector2 closestExitPos, float worldZoom) {
         if (player == null)
             return;
 
@@ -108,34 +108,146 @@ public class HUD implements Disposable {
         if (closestExitPos != null) {
             float pX = player.getPosition().x;
             float pY = player.getPosition().y;
-            float angleRad = com.badlogic.gdx.math.MathUtils.atan2(closestExitPos.y - pY, closestExitPos.x - pX);
+            
+            // Vector from player to exit in world coordinates
+            float dx = closestExitPos.x - pX;
+            float dy = closestExitPos.y - pY;
+            float distWorld = com.badlogic.gdx.math.Vector2.dst(0, 0, dx, dy);
+            float angleRad = com.badlogic.gdx.math.MathUtils.atan2(dy, dx);
 
-            // Arrow configuration
-            float arrowCenterX = camera.viewportWidth / 2f;
-            float arrowCenterY = camera.viewportHeight - 120f;
+            // Screen center
+            float centerX = camera.viewportWidth / 2f;
+            float centerY = camera.viewportHeight / 2f;
+            
+            // Map world vector to screen vector
+            // 1 world unit = (1 / zoom) screen pixels
+            // But we must check if zoom is 0 to avoid div by zero (unlikely but safe)
+            float scale = (worldZoom > 0.001f) ? (1f / worldZoom) : 1f;
+            float screenDx = dx * scale;
+            float screenDy = dy * scale;
+            
+            // Target position on screen relative to center
+            float targetX = centerX + screenDx;
+            float targetY = centerY + screenDy;
+            
+            // Clamp to screen bounds with padding
+            float padding = 40f;
+            float minX = padding;
+            float maxX = camera.viewportWidth - padding;
+            float minY = padding;
+            float maxY = camera.viewportHeight - padding;
+            
+            float clampedX = com.badlogic.gdx.math.MathUtils.clamp(targetX, minX, maxX);
+            float clampedY = com.badlogic.gdx.math.MathUtils.clamp(targetY, minY, maxY);
+            
+            // If the target is way off screen, we want the arrow on the edge pointing towards it.
+            // But strict clamping to rect behaves slightly different than "direction on circle".
+            // Rect clamping is usually better for HUD.
+            // However, if we just clamp (targetX, targetY), we preserve the correct visual direction 
+            // from the center ONLY if we intersect the ray from center with the screen bounds.
+            // Simple clamp might distort direction at corners.
+            // Ray intersection is better.
+            
+            // Ray from (centerX, centerY) with direction (screenDx, screenDy)
+            // Intersect with [minX, maxX] x [minY, maxY]
+            
+            // Slope m = screenDy / screenDx
+            // Check intersections with vertical edges x=minX, x=maxX
+            // Check intersections with horizontal edges y=minY, y=maxY
+            
+            float intersectX = targetX;
+            float intersectY = targetY;
+            
+            boolean offScreen = (targetX < minX || targetX > maxX || targetY < minY || targetY > maxY);
+            
+            if (offScreen) {
+                float tMin = Float.MAX_VALUE;
+                
+                // Ray: P(t) = Center + t * Dir
+                // We want to find smallest positive t such that P(t) is on boundary.
+                // Dir = (screenDx, screenDy)
+                
+                // x = minX
+                if (screenDx != 0) {
+                   float t = (minX - centerX) / screenDx;
+                   if (t > 0 && t < tMin) tMin = t;
+                   t = (maxX - centerX) / screenDx;
+                   if (t > 0 && t < tMin) tMin = t;
+                }
+                
+                // y = minY
+                if (screenDy != 0) {
+                    float t = (minY - centerY) / screenDy;
+                    if (t > 0 && t < tMin) tMin = t;
+                    t = (maxY - centerY) / screenDy;
+                    if (t > 0 && t < tMin) tMin = t;
+                }
+                
+                if (tMin != Float.MAX_VALUE) {
+                    intersectX = centerX + tMin * screenDx;
+                    intersectY = centerY + tMin * screenDy;
+                    
+                    // Additional clamp to handle corner precision issues
+                    intersectX = com.badlogic.gdx.math.MathUtils.clamp(intersectX, minX, maxX);
+                    intersectY = com.badlogic.gdx.math.MathUtils.clamp(intersectY, minY, maxY);
+                }
+            }
+
+            // Draw Arrow at intersectX, intersectY
             float arrowSize = 20f;
-
-            // Vertices of the arrow (pointing right at 0 radians)
-            // Tip (arrowSize, 0)
-            // Back Left (-arrowSize, arrowSize/2)
-            // Back Right (-arrowSize, -arrowSize/2)
 
             float cos = com.badlogic.gdx.math.MathUtils.cos(angleRad);
             float sin = com.badlogic.gdx.math.MathUtils.sin(angleRad);
 
-            float tipX = arrowCenterX + (cos * arrowSize);
-            float tipY = arrowCenterY + (sin * arrowSize);
-
-            float backLeftX = arrowCenterX + (cos * -arrowSize - sin * (arrowSize / 2));
-            float backLeftY = arrowCenterY + (sin * -arrowSize + cos * (arrowSize / 2));
-
-            float backRightX = arrowCenterX + (cos * -arrowSize - sin * (-arrowSize / 2));
-            float backRightY = arrowCenterY + (sin * -arrowSize + cos * (-arrowSize / 2));
+            // Points relative to (0,0) with rotation
+            // Tip
+            float tX = cos * arrowSize;
+            float tY = sin * arrowSize;
+            // Back Left
+            float blX = cos * -arrowSize - sin * (arrowSize / 2);
+            float blY = sin * -arrowSize + cos * (arrowSize / 2);
+            // Back Right
+            float brX = cos * -arrowSize - sin * (-arrowSize / 2);
+            float brY = sin * -arrowSize + cos * (-arrowSize / 2);
 
             shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
             shapeRenderer.setColor(Color.GOLD);
-            shapeRenderer.triangle(tipX, tipY, backLeftX, backLeftY, backRightX, backRightY);
+            shapeRenderer.triangle(
+                intersectX + tX, intersectY + tY, 
+                intersectX + blX, intersectY + blY, 
+                intersectX + brX, intersectY + brY
+            );
             shapeRenderer.end();
+            
+            // Draw Distance Text
+            batch.setProjectionMatrix(camera.combined);
+            batch.begin();
+            // font is member variable
+            float oldScaleX = font.getData().scaleX;
+            float oldScaleY = font.getData().scaleY;
+            font.getData().setScale(0.4f);
+            
+            String distText = (int)distWorld + "m";
+            // Position text near arrow (offset towards center)
+            float textOffset = 30f;
+            float textX = intersectX - cos * textOffset - 10; // Simple center adjustment
+            float textY = intersectY - sin * textOffset;
+            
+            // Ensure text stays on screen
+            textX = com.badlogic.gdx.math.MathUtils.clamp(textX, padding + 10, camera.viewportWidth - padding - 30);
+            textY = com.badlogic.gdx.math.MathUtils.clamp(textY, padding + 10, camera.viewportHeight - padding - 10);
+            
+            font.draw(batch, distText, textX, textY);
+            
+            font.getData().setScale(oldScaleX, oldScaleY);
+            batch.end();
+            
+            // Resume blending for next shapes if needed, but we ended shapeRenderer
+            // And started batch.
+            // Need to restore state if outer code expects it? 
+            // renderUI main block handles shape/batch begin/end.
+            
+            // Re-enable blend for next ops in this function? No, next is batch begin.
         }
 
         Gdx.gl.glDisable(GL20.GL_BLEND);

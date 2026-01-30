@@ -1356,7 +1356,7 @@ public class GameScreen implements Screen {
 
         // HUD - Rendered AFTER brightness overlay to stay bright
         int baseScore = (int) game.getScoreManager().getBaseScore();
-        hud.renderUI(game.getSpriteBatch(), player, delta, isPaused || isConsoleOpen, baseScore, closestExitPos);
+        hud.renderUI(game.getSpriteBatch(), player, delta, isPaused || isConsoleOpen, baseScore, closestExitPos, camera.zoom);
 
         // --- ENDLESS MODE UI (Exit Button) ---
         if (isEndlessMode && endlessStage != null) {
