@@ -6,6 +6,7 @@ import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.maps.MapLayer;
@@ -31,7 +32,10 @@ import de.tum.cit.fop.maze.entities.Exit;
 import de.tum.cit.fop.maze.entities.GameObject;
 import de.tum.cit.fop.maze.entities.Key;
 import de.tum.cit.fop.maze.entities.Player;
+import de.tum.cit.fop.maze.entities.TeleportGate;
 import de.tum.cit.fop.maze.entities.Wall;
+import de.tum.cit.fop.maze.entities.Collectible;
+import de.tum.cit.fop.maze.entities.Door;
 import de.tum.cit.fop.maze.game.HUD;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
 import de.tum.cit.fop.maze.utils.KeyBindings;
@@ -39,6 +43,7 @@ import de.tum.cit.fop.maze.utils.MapLoader;
 import de.tum.cit.fop.maze.utils.MapLoaderForTiledMaps;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.graphics.Texture;
@@ -49,9 +54,9 @@ import de.tum.cit.fop.maze.components.DamageVisualEffect;
 import de.tum.cit.fop.maze.components.FloatingText;
 import de.tum.cit.fop.maze.components.ScreenShake;
 
-import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.ArrayList;
 
 public class GameScreen implements Screen {
 
@@ -71,7 +76,12 @@ public class GameScreen implements Screen {
 
     private final ShapeRenderer debugRenderer = new ShapeRenderer();
     private final List<FloatingText> floatingTexts = new ArrayList<>();
+    private final List<FloatingText> hintTexts = new ArrayList<>();
     private ScreenShake screenShake;
+    private BitmapFont hintFont;
+    private float doorHintTimer = 0f;
+    private boolean doorHintShown = false;
+    private static final float DOOR_HINT_DELAY = 3f;
 
     // --- Fog of War ---
     private boolean fogEnabled = true;
@@ -93,6 +103,13 @@ public class GameScreen implements Screen {
     private float survivalTime = 0f;
     private long endlessSeed;
     private static final float EXPANSION_BOUNDARY = 300f; // pixels from edge to trigger expansion
+    private static final float TELEPORT_COOLDOWN = 0.4f;
+    private float teleportCooldown = 0f;
+    private boolean mustLeaveTeleport = false;
+    private static final float DAY2_EFFECT_START = 15f;
+    private static final float DAY2_EFFECT_DURATION = 5f;
+    private static final float DAY2_EFFECT_PERIOD = DAY2_EFFECT_START + DAY2_EFFECT_DURATION;
+    private float day2ShakeCooldown = 0f;
 
     // --- Endless Mode UI ---
     private com.badlogic.gdx.scenes.scene2d.Stage endlessStage;
@@ -134,6 +151,7 @@ public class GameScreen implements Screen {
         grassBackground.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
 
         font = game.getSkin().getFont("font");
+        initHintFont();
 
         // Generate procedural map
         Gdx.app.log("GameScreen", "Generating endless map with seed=" + seed + ", difficulty=" + difficulty);
@@ -145,6 +163,8 @@ public class GameScreen implements Screen {
         player.setWalls(mapData.walls);
         player.setEnemies(mapData.enemies);
         player.setKeys(mapData.keys);
+        player.setCollectibles(mapData.collectibles);
+        player.setDoors(mapData.doors);
         player.setTraps(mapData.traps);
         player.setPowerups(mapData.powerups);
         player.setExits(mapData.exits);
@@ -241,6 +261,7 @@ public class GameScreen implements Screen {
         grassBackground.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
 
         font = game.getSkin().getFont("font");
+        initHintFont();
         // Decide which map to load
         // -------------------- LOAD MAP (CLEAN) --------------------
         if (state != null)
@@ -259,14 +280,18 @@ public class GameScreen implements Screen {
 
         if (isLevelOneProperties(this.mapPath)) {
             // ✅ LEVEL 1 is TMX
+            setKeyTextureForMap("maps/level1/Level_1.tmx");
             loadTmxMap("maps/level1/Level_1.tmx");
         } else if (isLevelThreeProperties(this.mapPath)) {
             // ✅ LEVEL 3 is TMX
+            setKeyTextureForMap("maps/level3/level3-map.tmx");
             loadTmxMap("maps/level3/level3-map.tmx");
         } else if (this.mapPath.endsWith(".tmx")) {
+            setKeyTextureForMap(this.mapPath);
             loadTmxMap(this.mapPath);
         } else {
             // ✅ other levels stay properties
+            setKeyTextureForMap(this.mapPath);
             mapData = MapLoader.loadMap(this.mapPath);
         }
 
@@ -287,6 +312,8 @@ public class GameScreen implements Screen {
         player.setWalls(mapData.walls);
         player.setEnemies(mapData.enemies);
         player.setKeys(mapData.keys);
+        player.setCollectibles(mapData.collectibles);
+        player.setDoors(mapData.doors);
         player.setTraps(mapData.traps);
         player.setPowerups(mapData.powerups);
         player.setExits(mapData.exits);
@@ -381,6 +408,69 @@ public class GameScreen implements Screen {
         return mapPath != null && mapPath.endsWith("level-3.properties");
     }
 
+    private void setKeyTextureForMap(String mapPath) {
+        if (mapPath != null &&
+                (mapPath.contains("Level_2") || mapPath.contains("level2"))) {
+            de.tum.cit.fop.maze.entities.Key.setTexturePath("textures/keys/Key_corr.png");
+        } else {
+            de.tum.cit.fop.maze.entities.Key.setTexturePath("textures/heart.png");
+        }
+    }
+
+    private boolean isLevel2Tmx() {
+        return "maps/Level_2/Level_2.tmx".equals(mapPath);
+    }
+
+    private void renderTmxLayersBefore(String layerName) {
+        int idx = tmxData.map.getLayers().getIndex(layerName);
+        if (idx < 0) {
+            tmxRenderer.render();
+            return;
+        }
+        int[] layers = tileLayerIndices(0, idx - 1);
+        tmxRenderer.render(layers);
+    }
+
+    private void renderTmxLayersFrom(String layerName) {
+        int idx = tmxData.map.getLayers().getIndex(layerName);
+        if (idx < 0) {
+            tmxRenderer.render();
+            return;
+        }
+        int[] layers = tileLayerIndices(idx, tmxData.map.getLayers().getCount() - 1);
+        tmxRenderer.render(layers);
+    }
+
+    private int[] tileLayerIndices(int start, int end) {
+        List<Integer> indices = new ArrayList<>();
+        int max = tmxData.map.getLayers().getCount() - 1;
+        int s = Math.max(0, start);
+        int e = Math.min(end, max);
+        for (int i = s; i <= e; i++) {
+            MapLayer layer = tmxData.map.getLayers().get(i);
+            if (layer instanceof TiledMapTileLayer) {
+                indices.add(i);
+            }
+        }
+        int[] arr = new int[indices.size()];
+        for (int i = 0; i < indices.size(); i++) {
+            arr[i] = indices.get(i);
+        }
+        return arr;
+    }
+
+    private void drawKeysUnderPlants() {
+        if (mapData == null || mapData.keys == null)
+            return;
+        SpriteBatch batch = game.getSpriteBatch();
+        batch.setProjectionMatrix(camera.combined);
+        batch.begin();
+        for (GameObject obj : mapData.keys) {
+            obj.draw(batch);
+        }
+        batch.end();
+    }
+
     private void loadTmxMap(String tmxPath) {
         useTmx = true;
 
@@ -471,10 +561,51 @@ public class GameScreen implements Screen {
             }
         }
 
-        spawnKeysFromLayer("Apples");
+        // Handle Exit layer objects (e.g., Exit + fences)
+        MapLayer exitLayer = tmxData.map.getLayers().get("Exit");
+        if (exitLayer != null) {
+            for (MapObject obj : exitLayer.getObjects()) {
+                String type = safeType(obj);
+                Rectangle r = boundsOf(obj);
+                if (r == null)
+                    continue;
+
+                r.x *= tmxData.scale;
+                r.y *= tmxData.scale;
+                r.width *= tmxData.scale;
+                r.height *= tmxData.scale;
+
+                if (type.equalsIgnoreCase("Fence")) {
+                    addTiledWallsFromRect(r, 16f);
+                } else if (type.equalsIgnoreCase("Exit")) {
+                    mapData.exits.add(new Exit(r.x, r.y));
+                }
+            }
+        }
+
+        // Handle Doors layer objects (e.g., Door_bedroom)
+        MapLayer doorsLayer = tmxData.map.getLayers().get("Doors");
+        if (doorsLayer != null) {
+            for (MapObject obj : doorsLayer.getObjects()) {
+                String type = safeType(obj);
+                Rectangle r = boundsOf(obj);
+                if (r == null)
+                    continue;
+
+                r.x *= tmxData.scale;
+                r.y *= tmxData.scale;
+                r.width *= tmxData.scale;
+                r.height *= tmxData.scale;
+
+                mapData.doors.add(new Door(r.x, r.y, r.width, r.height, type));
+            }
+        }
+
+        spawnCollectiblesFromLayer("Apples");
         spawnKeysFromLayer("Gems");
-        spawnKeysFromLayer("Collectables");
+        spawnCollectiblesFromLayer("Collectables");
         spawnKeysFromLayer("Key");
+        spawnTeleportsFromLayer("Teleport");
 
         for (Vector2 p : tmxData.enemySpawns) {
             mapData.enemies.add(new Enemy(p.x, p.y));
@@ -521,6 +652,140 @@ public class GameScreen implements Screen {
 
             mapData.keys.add(new Key(x, y));
         }
+    }
+
+    private void spawnCollectiblesFromLayer(String layerName) {
+        if (tmxData == null)
+            return;
+
+        MapLayer layer = tmxData.map.getLayers().get(layerName);
+        if (layer == null)
+            return;
+
+        for (MapObject obj : layer.getObjects()) {
+            Rectangle r = boundsOf(obj);
+            if (r == null)
+                continue;
+
+            float x = r.x * tmxData.scale;
+            float y = r.y * tmxData.scale;
+
+            String type = safeType(obj);
+            Collectible.Type ctype = switch (type.toLowerCase()) {
+                case "apple" -> Collectible.Type.APPLE;
+                case "hp" -> Collectible.Type.HP;
+                case "shield" -> Collectible.Type.SHIELD;
+                case "teddy" -> Collectible.Type.TEDDY;
+                case "letter" -> Collectible.Type.LETTER;
+                case "code" -> Collectible.Type.CODE;
+                default -> null;
+            };
+
+            if (ctype != null) {
+                mapData.collectibles.add(new Collectible(x, y, ctype));
+            }
+        }
+    }
+
+    private void spawnTeleportsFromLayer(String layerName) {
+        if (tmxData == null)
+            return;
+
+        MapLayer layer = tmxData.map.getLayers().get(layerName);
+        if (layer == null)
+            return;
+
+        for (MapObject obj : layer.getObjects()) {
+            Rectangle r = boundsOf(obj);
+            if (r == null)
+                continue;
+
+            float x = r.x * tmxData.scale;
+            float y = r.y * tmxData.scale;
+            float w = r.width * tmxData.scale;
+            float h = r.height * tmxData.scale;
+
+            String type = safeType(obj);
+            String name = obj.getName() == null ? "" : obj.getName();
+            String gateId = !type.isEmpty() ? type : name;
+
+            mapData.teleports.add(new TeleportGate(x, y, w, h, gateId));
+        }
+    }
+
+    private void handleTeleport(float delta) {
+        if (player == null || mapData == null || mapData.teleports == null || mapData.teleports.isEmpty())
+            return;
+
+        if (teleportCooldown > 0f) {
+            teleportCooldown -= delta;
+            return;
+        }
+
+        Rectangle pb = player.getBounds();
+
+        if (mustLeaveTeleport) {
+            boolean stillOnGate = false;
+            for (GameObject obj : mapData.teleports) {
+                Rectangle gb = obj.getBounds();
+                if (gb != null && pb.overlaps(gb)) {
+                    stillOnGate = true;
+                    break;
+                }
+            }
+            if (stillOnGate)
+                return;
+            mustLeaveTeleport = false;
+        }
+
+        TeleportGate hitGate = null;
+        for (GameObject obj : mapData.teleports) {
+            if (!(obj instanceof TeleportGate))
+                continue;
+            TeleportGate gate = (TeleportGate) obj;
+            if (pb.overlaps(gate.getBounds())) {
+                hitGate = gate;
+                break;
+            }
+        }
+
+        if (hitGate == null)
+            return;
+
+        TeleportGate target = null;
+        String id = hitGate.getGateId();
+        if ("Gate1".equalsIgnoreCase(id)) {
+            target = findGateById("Gate2");
+        } else if ("Gate2".equalsIgnoreCase(id)) {
+            target = findGateById("Gate1");
+        }
+        if (target == null) {
+            for (GameObject obj : mapData.teleports) {
+                if (obj instanceof TeleportGate && obj != hitGate) {
+                    target = (TeleportGate) obj;
+                    break;
+                }
+            }
+        }
+
+        if (target != null) {
+            player.teleportTo(target.getBounds().x, target.getBounds().y);
+            teleportCooldown = TELEPORT_COOLDOWN;
+            mustLeaveTeleport = true;
+        }
+    }
+
+    private TeleportGate findGateById(String id) {
+        if (mapData == null || mapData.teleports == null)
+            return null;
+        for (GameObject obj : mapData.teleports) {
+            if (obj instanceof TeleportGate) {
+                TeleportGate gate = (TeleportGate) obj;
+                if (gate.getGateId().equalsIgnoreCase(id))
+                    return gate;
+            }
+        }
+        return null;
     }
 
     private static String safeType(MapObject obj) {
@@ -629,6 +894,14 @@ public class GameScreen implements Screen {
         if (!isPaused && !isConsoleOpen) {
             if (player != null) {
                 player.update(delta);
+                handleTeleport(delta);
+                if (isLevel2Tmx() && !doorHintShown) {
+                    doorHintTimer += delta;
+                    if (doorHintTimer >= DOOR_HINT_DELAY) {
+                        spawnHintText(player.getPosition().x, player.getPosition().y + 24f, "Find all the bears");
+                        doorHintShown = true;
+                    }
+                }
 
                 // Track survival time in endless mode
                 if (isEndlessMode) {
@@ -726,18 +999,31 @@ public class GameScreen implements Screen {
                     key.update(delta);
             }
 
+            if (mapData != null && mapData.collectibles != null) {
+                for (GameObject collectible : mapData.collectibles)
+                    collectible.update(delta);
+            }
+
             if (mapData != null && mapData.powerups != null) {
                 for (GameObject powerup : mapData.powerups)
                     powerup.update(delta);
             }
 
-            Iterator<FloatingText> it = floatingTexts.iterator();
-            while (it.hasNext()) {
-                FloatingText text = it.next();
-                if (text.update(delta)) {
-                    it.remove();
-                }
+        Iterator<FloatingText> it = floatingTexts.iterator();
+        while (it.hasNext()) {
+            FloatingText text = it.next();
+            if (text.update(delta)) {
+                it.remove();
             }
+        }
+
+        Iterator<FloatingText> hit = hintTexts.iterator();
+        while (hit.hasNext()) {
+            FloatingText text = hit.next();
+            if (text.update(delta)) {
+                hit.remove();
+            }
+        }
         }
 
         // Camera clamping
@@ -778,7 +1064,13 @@ public class GameScreen implements Screen {
         // ✅ Draw TMX background for level 1
         if (useTmx && tmxRenderer != null) {
             tmxRenderer.setView(camera);
-            tmxRenderer.render();
+            if (isLevel2Tmx()) {
+                renderTmxLayersBefore("Plants");
+                drawKeysUnderPlants();
+                renderTmxLayersFrom("Plants");
+            } else {
+                tmxRenderer.render();
+            }
         }
 
         SpriteBatch batch = game.getSpriteBatch();
@@ -813,8 +1105,12 @@ public class GameScreen implements Screen {
                 // Let's remove filtering to ensure objects near edge are visible inside the
                 // circle.
 
-                if (useTmx && obj instanceof Wall)
+                if (useTmx && (obj instanceof Wall || obj instanceof Exit))
                     continue; // skip wall drawing only in TMX mode
+                if (useTmx && obj instanceof Door)
+                    continue;
+                if (useTmx && isLevel2Tmx() && obj instanceof Key)
+                    continue; // already drawn between layers in Level_2
                 obj.draw(batch);
             }
         }
@@ -830,6 +1126,16 @@ public class GameScreen implements Screen {
             text.draw(batch, font);
         }
         font.getData().setScale(oldScaleX, oldScaleY);
+
+        if (hintFont != null) {
+            float oldHintScaleX = hintFont.getData().scaleX;
+            float oldHintScaleY = hintFont.getData().scaleY;
+            hintFont.getData().setScale(0.4f);
+            for (FloatingText text : hintTexts) {
+                text.draw(batch, hintFont);
+            }
+            hintFont.getData().setScale(oldHintScaleX, oldHintScaleY);
+        }
 
         batch.end();
 
@@ -913,6 +1219,22 @@ public class GameScreen implements Screen {
                     debugRenderer.rect(r.x, r.y, r.width, r.height);
             }
         }
+
+        if (mapData != null && mapData.collectibles != null) {
+            for (GameObject obj : mapData.collectibles) {
+                Rectangle r = obj.getBounds();
+                if (r != null)
+                    debugRenderer.rect(r.x, r.y, r.width, r.height);
+            }
+        }
+
+        if (mapData != null && mapData.teleports != null) {
+            for (GameObject obj : mapData.teleports) {
+                Rectangle r = obj.getBounds();
+                if (r != null)
+                    debugRenderer.rect(r.x, r.y, r.width, r.height);
+            }
+        }
         debugRenderer.end();
 
         // --- BRIGHTNESS OVERLAY ---
@@ -939,6 +1261,43 @@ public class GameScreen implements Screen {
             Gdx.gl.glDisable(GL20.GL_BLEND);
         }
 
+        // --- Day 2 effect (after 15s): red/black overlay + shake ---
+        if (day2ShakeCooldown > 0f) {
+            day2ShakeCooldown -= delta;
+        }
+        float elapsed = (hud != null) ? hud.getElapsedTime() : 0f;
+        boolean day2Map = "maps/level3/level3-map.tmx".equals(mapPath);
+        float cycle = elapsed % DAY2_EFFECT_PERIOD;
+        boolean day2Active = day2Map &&
+                cycle >= DAY2_EFFECT_START &&
+                cycle < DAY2_EFFECT_START + DAY2_EFFECT_DURATION &&
+                !isPaused && !isConsoleOpen;
+
+        if (day2Active) {
+            float t = elapsed - DAY2_EFFECT_START;
+            float pulse = 0.5f + 0.5f * MathUtils.sin(t * 4f);
+            float alpha = 0.25f + 0.35f * pulse;
+
+            Gdx.gl.glEnable(GL20.GL_BLEND);
+            Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+            debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
+            debugRenderer.setColor(0.5f, 0.0f, 0.0f, alpha);
+
+            float leftView = camera.position.x - camera.viewportWidth * camera.zoom / 2;
+            float bottomView = camera.position.y - camera.viewportHeight * camera.zoom / 2;
+            float viewWidth = camera.viewportWidth * camera.zoom;
+            float viewHeight = camera.viewportHeight * camera.zoom;
+
+            debugRenderer.rect(leftView, bottomView, viewWidth, viewHeight);
+            debugRenderer.end();
+            Gdx.gl.glDisable(GL20.GL_BLEND);
+
+            if (day2ShakeCooldown <= 0f) {
+                triggerScreenShake(1.8f, 0.2f);
+                day2ShakeCooldown = 0.25f;
+            }
+        }
+
         // HUD - Rendered AFTER brightness overlay to stay bright
         int baseScore = (int) game.getScoreManager().getBaseScore();
         hud.renderUI(game.getSpriteBatch(), player, delta, isPaused || isConsoleOpen, baseScore, closestExitPos);
@@ -955,6 +1314,26 @@ public class GameScreen implements Screen {
     public void spawnDamageText(float x, float y, int damage) {
         // small offset so it appears above the enemy
         floatingTexts.add(new FloatingText(x, y + 16f, "-" + damage + " HP", 1.0f, 20f));
+    }
+
+    public void spawnHintText(float x, float y, String text) {
+        String clean = text == null ? "" : text.trim().replaceAll("\\s+", " ");
+        if (clean.isEmpty())
+            return;
+        hintTexts.add(new FloatingText(x, y + 32f, clean, 5.5f, 4f,
+                new Color(1f, 1f, 1f, 1f), 10f));
+    }
+
+    private void initHintFont() {
+        if (hintFont != null)
+            return;
+        FreeTypeFontGenerator generator = new FreeTypeFontGenerator(
+                Gdx.files.internal("craft/newfont/Game Paused DEMO.otf"));
+        FreeTypeFontGenerator.FreeTypeFontParameter param = new FreeTypeFontGenerator.FreeTypeFontParameter();
+        param.size = 14;
+        param.color = Color.WHITE;
+        hintFont = generator.generateFont(param);
+        generator.dispose();
     }
 
     @Override
@@ -997,6 +1376,8 @@ public class GameScreen implements Screen {
             fogShader.dispose();
         if (blankTexture != null)
             blankTexture.dispose();
+        if (hintFont != null)
+            hintFont.dispose();
         debugRenderer.dispose();
     }
 
@@ -1034,6 +1415,8 @@ public class GameScreen implements Screen {
         player.setWalls(mapData.walls);
         player.setEnemies(mapData.enemies);
         player.setKeys(mapData.keys);
+        player.setCollectibles(mapData.collectibles);
+        player.setDoors(mapData.doors);
         player.setTraps(mapData.traps);
         player.setPowerups(mapData.powerups);
         player.setExits(mapData.exits);

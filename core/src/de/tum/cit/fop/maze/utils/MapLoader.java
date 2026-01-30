@@ -28,6 +28,9 @@ public class MapLoader {
         public List<GameObject> exits = new ArrayList<>();
         public List<GameObject> entries = new ArrayList<>();
         public List<GameObject> powerups = new ArrayList<>();
+        public List<GameObject> teleports = new ArrayList<>();
+        public List<GameObject> collectibles = new ArrayList<>();
+        public List<GameObject> doors = new ArrayList<>();
         public Vector2 entryPoint = new Vector2(0, 0); // Default start position
 
         // Dimensions of the maze in grid units (useful for camera boundaries)
@@ -44,6 +47,9 @@ public class MapLoader {
             all.addAll(exits);
             all.addAll(entries);
             all.addAll(powerups);
+            all.addAll(teleports);
+            all.addAll(collectibles);
+            all.addAll(doors);
             return all;
         }
     }

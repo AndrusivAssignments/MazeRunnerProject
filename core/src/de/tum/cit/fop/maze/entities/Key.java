@@ -11,6 +11,7 @@ import com.badlogic.gdx.math.Vector2;
 public class Key extends GameObject {
     private static Texture keyTexture;
     private static Animation<TextureRegion> keyAnimation;
+    private static String texturePath = "textures/heart.png";
     private boolean isCollected = false;
     private float stateTime = 0f;
 
@@ -30,13 +31,29 @@ public class Key extends GameObject {
         return keyAnimation.getKeyFrame(0);
     }
 
+    public static void setTexturePath(String path) {
+        if (path == null || path.isEmpty())
+            return;
+        if (!path.equals(texturePath)) {
+            texturePath = path;
+            keyTexture = null;
+            keyAnimation = null;
+        }
+    }
+
     private static void ensureTextureLoaded() {
         if (keyTexture == null) {
-            // Use heart texture instead of apple
-            keyTexture = new Texture(Gdx.files.internal("textures/heart.png"));
-            TextureRegion[][] frames = TextureRegion.split(keyTexture, 16, 16);
-            // Assuming horizontal strip (row 0)
-            keyAnimation = new Animation<>(0.1f, frames[0]);
+            keyTexture = new Texture(Gdx.files.internal(texturePath));
+            if ("textures/heart.png".equals(texturePath)) {
+                TextureRegion[][] frames = TextureRegion.split(keyTexture, 16, 16);
+                keyAnimation = new Animation<>(0.1f, frames[0]);
+            } else if ("textures/keys/Key_corr.png".equals(texturePath)) {
+                TextureRegion region = new TextureRegion(keyTexture);
+                keyAnimation = new Animation<>(0.1f, region);
+            } else {
+                TextureRegion region = new TextureRegion(keyTexture, 0, 0, 16, 16);
+                keyAnimation = new Animation<>(0.1f, region);
+            }
             keyAnimation.setPlayMode(Animation.PlayMode.LOOP);
         }
     }
@@ -71,7 +88,8 @@ public class Key extends GameObject {
     @Override
     public void draw(SpriteBatch batch) {
         // Base size: Scale down apple to 8x8 (instead of 16x16)
-        float baseSize = 8f;
+        boolean isCorr = "textures/keys/Key_corr.png".equals(texturePath);
+        float baseSize = isCorr ? 16f : 8f;
         float scale = 1.0f;
 
         if (isCollecting) {
@@ -84,10 +102,18 @@ public class Key extends GameObject {
         if (scale > 0) {
             TextureRegion currentFrame = keyAnimation.getKeyFrame(stateTime, true);
             float currentSize = baseSize * scale;
-            float offset = (16 - currentSize) / 2f; // Center in 16x16 tile
+            float width = currentSize;
+            float height = currentSize;
+            float offsetX = (16 - width) / 2f;
+            float offsetY = (16 - height) / 2f;
+            if (isCorr) {
+                width = currentSize * 1.4f;
+                height = currentSize;
+                offsetX = (16 - width) / 2f;
+            }
 
             // Apply scale
-            batch.draw(currentFrame, position.x + offset, position.y + offset, currentSize, currentSize);
+            batch.draw(currentFrame, position.x + offsetX, position.y + offsetY, width, height);
         }
     }
 }

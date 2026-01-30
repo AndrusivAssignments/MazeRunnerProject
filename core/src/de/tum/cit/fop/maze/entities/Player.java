@@ -48,6 +48,8 @@ public class Player extends GameObject {
     private List<GameObject> walls;
     private List<GameObject> enemies;
     private List<GameObject> keys;
+    private List<GameObject> collectibles;
+    private List<GameObject> doors;
     private List<GameObject> traps;
     private List<GameObject> exits;
     private List<GameObject> powerups;
@@ -84,6 +86,11 @@ public class Player extends GameObject {
     // --- Invincibility cooldown ---
     private static final float INVINCIBILITY_COOLDOWN = 10f;
     private float invincibilityCooldownTimer = 0f;
+    private int shieldHits = 0;
+    private float shieldFlashTimer = 0f;
+    private static final float SHIELD_FLASH_DURATION = 0.15f;
+    private int teddyCollected = 0;
+    private float doorMessageCooldown = 0f;
     private boolean isOnCooldown = false;
 
     public Player(float x, float y) {
@@ -126,6 +133,14 @@ public class Player extends GameObject {
         } else {
             this.totalKeys = 0;
         }
+    }
+
+    public void setCollectibles(List<GameObject> collectibles) {
+        this.collectibles = collectibles;
+    }
+
+    public void setDoors(List<GameObject> doors) {
+        this.doors = doors;
     }
 
     public int getTotalKeys() {
@@ -224,8 +239,15 @@ public class Player extends GameObject {
         }
 
         damageEffect.update(delta);
+        if (shieldFlashTimer > 0f) {
+            shieldFlashTimer -= delta;
+        }
+        if (doorMessageCooldown > 0f) {
+            doorMessageCooldown -= delta;
+        }
 
         checkKeyPickup();
+        checkCollectiblePickup();
         checkTrapDamage();
         checkEnemyContactDamage();
         checkPowerupPickup();
@@ -406,6 +428,31 @@ public class Player extends GameObject {
         }
     }
 
+    private void checkCollectiblePickup() {
+        if (collectibles == null)
+            return;
+
+        Rectangle pb = getBounds();
+        Iterator<GameObject> it = collectibles.iterator();
+        while (it.hasNext()) {
+            GameObject obj = it.next();
+            if (!(obj instanceof de.tum.cit.fop.maze.entities.Collectible))
+                continue;
+            Rectangle cb = obj.getBounds();
+            if (cb != null && pb.overlaps(cb)) {
+                de.tum.cit.fop.maze.entities.Collectible c =
+                        (de.tum.cit.fop.maze.entities.Collectible) obj;
+                if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.SHIELD) {
+                    shieldHits = 3;
+                } else if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.TEDDY) {
+                    teddyCollected++;
+                }
+                it.remove();
+                break;
+            }
+        }
+    }
+
     private void checkKeyPickup() {
         if (keys == null)
             return;
@@ -531,11 +578,36 @@ public class Player extends GameObject {
         bounds.setPosition(position.x + 3, position.y + 3);
     }
 
+    public void teleportTo(float x, float y) {
+        position.set(x, y);
+        updateBounds();
+    }
+
     private boolean isCollidingWithWalls() {
         if (walls != null) {
             for (GameObject wall : walls) {
                 if (bounds.overlaps(wall.getBounds()))
                     return true;
+            }
+        }
+        if (doors != null) {
+            for (GameObject obj : doors) {
+                if (!(obj instanceof de.tum.cit.fop.maze.entities.Door))
+                    continue;
+                de.tum.cit.fop.maze.entities.Door door = (de.tum.cit.fop.maze.entities.Door) obj;
+                if (!"Door_bedroom".equalsIgnoreCase(door.getDoorId()) || teddyCollected < 14) {
+                    if (bounds.overlaps(door.getBounds())) {
+                        if ("Door_bedroom".equalsIgnoreCase(door.getDoorId()) &&
+                                teddyCollected < 14 && doorMessageCooldown <= 0f &&
+                                game != null && game.getScreen() instanceof de.tum.cit.fop.maze.screens.GameScreen) {
+                            ((de.tum.cit.fop.maze.screens.GameScreen) game.getScreen())
+                                    .spawnHintText(getPosition().x, getPosition().y + 24f,
+                                            "Find all the bears");
+                            doorMessageCooldown = 1.0f;
+                        }
+                        return true;
+                    }
+                }
             }
         }
         if (!hasKey && exits != null) {
@@ -564,6 +636,8 @@ public class Player extends GameObject {
 
         if (damageEffect.isActive()) {
             batch.setColor(1f, 0f, 0f, 1f);
+        } else if (shieldFlashTimer > 0f) {
+            batch.setColor(1f, 1f, 0.2f, 1f);
         } else if (isInvincible) {
             // Grey translucent effect when invincible
             batch.setColor(0.6f, 0.6f, 0.7f, 0.5f);
@@ -614,6 +688,12 @@ public class Player extends GameObject {
             return;
         }
 
+        if (shieldHits > 0) {
+            shieldHits--;
+            shieldFlashTimer = SHIELD_FLASH_DURATION;
+            return;
+        }
+
         if (stress < maxStress)
             stress += 20;
         damageEffect.trigger();
@@ -646,6 +726,10 @@ public class Player extends GameObject {
 
     public void setInvincibilityDuration(float duration) {
         this.invincibilityDuration = duration;
+    }
+
+    public int getTeddyCollected() {
+        return teddyCollected;
     }
 
     // --- Cooldown getters for HUD ---
