@@ -76,12 +76,17 @@ public class GameScreen implements Screen {
 
     private final ShapeRenderer debugRenderer = new ShapeRenderer();
     private final List<FloatingText> floatingTexts = new ArrayList<>();
-    private final List<FloatingText> hintTexts = new ArrayList<>();
     private ScreenShake screenShake;
     private BitmapFont hintFont;
     private float doorHintTimer = 0f;
     private boolean doorHintShown = false;
     private static final float DOOR_HINT_DELAY = 3f;
+    private static final float DOOR_HINT_DURATION = 5.5f;
+    private static final float DOOR_HINT_CHARS_PER_SEC = 10f;
+    private static final float DOOR_HINT_OFFSET_Y = 32f;
+    private String doorHintText = "";
+    private boolean doorHintActive = false;
+    private float doorHintElapsed = 0f;
 
     // --- Fog of War ---
     private boolean fogEnabled = true;
@@ -1016,12 +1021,10 @@ public class GameScreen implements Screen {
                 it.remove();
             }
         }
-
-        Iterator<FloatingText> hit = hintTexts.iterator();
-        while (hit.hasNext()) {
-            FloatingText text = hit.next();
-            if (text.update(delta)) {
-                hit.remove();
+        if (doorHintActive) {
+            doorHintElapsed += delta;
+            if (doorHintElapsed >= DOOR_HINT_DURATION) {
+                doorHintActive = false;
             }
         }
         }
@@ -1118,6 +1121,17 @@ public class GameScreen implements Screen {
             player.draw(batch);
         }
 
+        if (doorHintActive && player != null && hintFont != null) {
+            int count = Math.min(doorHintText.length(), (int) (doorHintElapsed * DOOR_HINT_CHARS_PER_SEC));
+            String drawText = doorHintText.substring(0, count);
+            hintFont.getData().setScale(0.4f);
+            hintFont.setColor(1f, 1f, 1f, 1f);
+            float hx = (float) Math.floor(player.getPosition().x);
+            float hy = (float) Math.floor(player.getPosition().y + DOOR_HINT_OFFSET_Y);
+            hintFont.draw(batch, drawText, hx, hy);
+            hintFont.setColor(1f, 1f, 1f, 1f);
+        }
+
         // Draw floating texts
         float oldScaleX = font.getData().scaleX;
         float oldScaleY = font.getData().scaleY;
@@ -1126,16 +1140,6 @@ public class GameScreen implements Screen {
             text.draw(batch, font);
         }
         font.getData().setScale(oldScaleX, oldScaleY);
-
-        if (hintFont != null) {
-            float oldHintScaleX = hintFont.getData().scaleX;
-            float oldHintScaleY = hintFont.getData().scaleY;
-            hintFont.getData().setScale(0.4f);
-            for (FloatingText text : hintTexts) {
-                text.draw(batch, hintFont);
-            }
-            hintFont.getData().setScale(oldHintScaleX, oldHintScaleY);
-        }
 
         batch.end();
 
@@ -1317,11 +1321,19 @@ public class GameScreen implements Screen {
     }
 
     public void spawnHintText(float x, float y, String text) {
-        String clean = text == null ? "" : text.trim().replaceAll("\\s+", " ");
-        if (clean.isEmpty())
+        if (text == null)
             return;
-        hintTexts.add(new FloatingText(x, y + 32f, clean, 5.5f, 4f,
-                new Color(1f, 1f, 1f, 1f), 10f));
+        if ("Find all the bears".equalsIgnoreCase(text.trim())) {
+            doorHintText = "Find  all  the  bears";
+        } else {
+            String clean = text.trim().replaceAll("\\s+", " ");
+            if (clean.isEmpty())
+                return;
+            clean = Character.toUpperCase(clean.charAt(0)) + clean.substring(1);
+            doorHintText = clean;
+        }
+        doorHintElapsed = 0f;
+        doorHintActive = true;
     }
 
     private void initHintFont() {

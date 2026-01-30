@@ -90,6 +90,11 @@ public class Player extends GameObject {
     private float shieldFlashTimer = 0f;
     private static final float SHIELD_FLASH_DURATION = 0.15f;
     private int teddyCollected = 0;
+    private int letterCollected = 0;
+    private int codeCollected = 0;
+    private int teddyTotal = 0;
+    private int letterTotal = 0;
+    private int codeTotal = 0;
     private float doorMessageCooldown = 0f;
     private boolean isOnCooldown = false;
 
@@ -137,6 +142,22 @@ public class Player extends GameObject {
 
     public void setCollectibles(List<GameObject> collectibles) {
         this.collectibles = collectibles;
+        teddyTotal = 0;
+        letterTotal = 0;
+        codeTotal = 0;
+        if (collectibles != null) {
+            for (GameObject obj : collectibles) {
+                if (obj instanceof de.tum.cit.fop.maze.entities.Collectible c) {
+                    switch (c.getType()) {
+                        case TEDDY -> teddyTotal++;
+                        case LETTER -> letterTotal++;
+                        case CODE -> codeTotal++;
+                        default -> {
+                        }
+                    }
+                }
+            }
+        }
     }
 
     public void setDoors(List<GameObject> doors) {
@@ -174,7 +195,7 @@ public class Player extends GameObject {
     }
 
     public boolean isFinished() {
-        if (!hasKey || exits == null)
+        if (!hasAllObjectives() || exits == null)
             return false;
         for (GameObject exit : exits) {
             if (bounds.overlaps(exit.getBounds()))
@@ -446,6 +467,10 @@ public class Player extends GameObject {
                     shieldHits = 3;
                 } else if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.TEDDY) {
                     teddyCollected++;
+                } else if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.LETTER) {
+                    letterCollected++;
+                } else if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.CODE) {
+                    codeCollected++;
                 }
                 it.remove();
                 break;
@@ -595,25 +620,49 @@ public class Player extends GameObject {
                 if (!(obj instanceof de.tum.cit.fop.maze.entities.Door))
                     continue;
                 de.tum.cit.fop.maze.entities.Door door = (de.tum.cit.fop.maze.entities.Door) obj;
-                if (!"Door_bedroom".equalsIgnoreCase(door.getDoorId()) || teddyCollected < 14) {
-                    if (bounds.overlaps(door.getBounds())) {
-                        if ("Door_bedroom".equalsIgnoreCase(door.getDoorId()) &&
-                                teddyCollected < 14 && doorMessageCooldown <= 0f &&
-                                game != null && game.getScreen() instanceof de.tum.cit.fop.maze.screens.GameScreen) {
+                boolean lockedBedroom = "Door_bedroom".equalsIgnoreCase(door.getDoorId());
+                boolean lockedTreehouse = "Door_treehouse".equalsIgnoreCase(door.getDoorId());
+                if (!lockedBedroom && !lockedTreehouse)
+                    continue;
+                if (bounds.overlaps(door.getBounds())) {
+                    boolean hasAllBears = teddyTotal == 0 || teddyCollected >= teddyTotal;
+                    if (doorMessageCooldown <= 0f &&
+                            game != null && game.getScreen() instanceof de.tum.cit.fop.maze.screens.GameScreen) {
+                        if (lockedTreehouse) {
+                            if (!hasAllBears) {
+                                ((de.tum.cit.fop.maze.screens.GameScreen) game.getScreen())
+                                        .spawnHintText(getPosition().x, getPosition().y + 24f,
+                                                "First collect all the bears!");
+                            } else if (!hasKey) {
+                                ((de.tum.cit.fop.maze.screens.GameScreen) game.getScreen())
+                                        .spawnHintText(getPosition().x, getPosition().y + 24f, "Find the  key");
+                            }
+                        } else if (lockedBedroom && teddyCollected < 13) {
                             ((de.tum.cit.fop.maze.screens.GameScreen) game.getScreen())
                                     .spawnHintText(getPosition().x, getPosition().y + 24f,
                                             "Find all the bears");
-                            doorMessageCooldown = 1.0f;
                         }
-                        return true;
+                        doorMessageCooldown = 1.0f;
                     }
+                    if (lockedTreehouse && (!hasAllBears || !hasKey))
+                        return true;
+                    if (lockedBedroom && teddyCollected < 13)
+                        return true;
                 }
             }
         }
-        if (!hasKey && exits != null) {
+        if (!hasAllObjectives() && exits != null) {
             for (GameObject exit : exits) {
-                if (bounds.overlaps(exit.getBounds()))
+                if (bounds.overlaps(exit.getBounds())) {
+                    if (doorMessageCooldown <= 0f &&
+                            game != null && game.getScreen() instanceof de.tum.cit.fop.maze.screens.GameScreen) {
+                        ((de.tum.cit.fop.maze.screens.GameScreen) game.getScreen())
+                                .spawnHintText(getPosition().x, getPosition().y + 24f,
+                                        "Find all the objects");
+                        doorMessageCooldown = 1.0f;
+                    }
                     return true;
+                }
             }
         }
         return false;
@@ -730,6 +779,13 @@ public class Player extends GameObject {
 
     public int getTeddyCollected() {
         return teddyCollected;
+    }
+
+    private boolean hasAllObjectives() {
+        boolean teddyOk = teddyTotal == 0 || teddyCollected >= teddyTotal;
+        boolean letterOk = letterTotal == 0 || letterCollected >= letterTotal;
+        boolean codeOk = codeTotal == 0 || codeCollected >= codeTotal;
+        return teddyOk && letterOk && codeOk;
     }
 
     // --- Cooldown getters for HUD ---

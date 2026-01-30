@@ -62,7 +62,6 @@
   <object id="331" type="Teddy" gid="6279" x="113.866" y="444.558" width="8.881" height="8.55822"/>
   <object id="332" type="Teddy" gid="6279" x="435.372" y="379.994" width="8.881" height="8.55822"/>
   <object id="336" type="Teddy" gid="6279" x="322.917" y="188.406" width="8.881" height="8.55822"/>
-  <object id="338" type="Teddy" gid="6279" x="115.335" y="251.995" width="8.881" height="8.55822"/>
   <object id="339" type="Code" gid="6384" x="193.681" y="109.568" width="12.6773" height="11.9472"/>
  </objectgroup>
  <objectgroup id="18" name="Object Layer 9"/>
@@ -241,7 +240,7 @@
   <object id="274" type="Collision" x="305.411" y="416.576" width="13.0953" height="14.4048"/>
   <object id="275" type="Collision" x="208.206" y="495.027" width="30.5852" height="31.2649"/>
   <object id="276" type="Collision" x="241.736" y="497.066" width="77.4825" height="45.538"/>
-  <object id="322" type="Collision" x="59.9346" y="566.364" width="29.787" height="37.2558"/>
+  <object id="322" type="Collision" x="64.6213" y="566.364" width="25.1003" height="37.2558"/>
  </objectgroup>
  <objectgroup id="19" name="Exit">
   <object id="310" type="Exit" x="416.469" y="224.594" width="15.165" height="15.032"/>
@@ -253,12 +252,6 @@
  </objectgroup>
  <objectgroup id="17" name="Enemy Spawn">
   <object id="280" type="Enemy Spawn 1st floor" x="27.815" y="923.173">
-   <point/>
-  </object>
-  <object id="281" type="Enemy Spawn 1st floor" x="104.841" y="895.216">
-   <point/>
-  </object>
-  <object id="283" type="Enemy Spawn 1st floor" x="135.652" y="920.035">
    <point/>
   </object>
   <object id="284" type="Enemy Spawn 1st floor" x="80.307" y="972.242">
@@ -279,9 +272,6 @@
   <object id="291" type="Enemy Spawn 2nd floor" x="369.43" y="554.529">
    <point/>
   </object>
-  <object id="292" type="Enemy Spawn 2nd floor" x="329.216" y="570.692">
-   <point/>
-  </object>
   <object id="293" type="Enemy Spawn 2nd floor" x="244.362" y="563.38">
    <point/>
   </object>
@@ -298,12 +288,6 @@
    <point/>
   </object>
   <object id="298" type="Enemy Spawn 3rd floor" x="424.716" y="390.524">
-   <point/>
-  </object>
-  <object id="299" type="Enemy Spawn 3rd floor" x="418.366" y="409.33">
-   <point/>
-  </object>
-  <object id="300" type="Enemy Spawn 3rd floor" x="359.751" y="364.635">
    <point/>
   </object>
   <object id="301" type="Enemy Spawn 3rd floor" x="325.803" y="304.799">
