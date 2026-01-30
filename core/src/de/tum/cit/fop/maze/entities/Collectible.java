@@ -62,6 +62,17 @@ public class Collectible extends GameObject {
         return type;
     }
 
+    public static Texture getTexture(Type type) {
+        return switch (type) {
+            case APPLE -> appleTexture;
+            case HP -> hpTexture;
+            case SHIELD -> shieldTexture;
+            case TEDDY -> teddyTexture;
+            case LETTER -> letterTexture;
+            case CODE -> codeTexture;
+        };
+    }
+
     @Override
     public void update(float deltaTime) {
         if (type == Type.APPLE) {

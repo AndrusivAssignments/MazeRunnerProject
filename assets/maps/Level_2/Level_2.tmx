@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" width="30" height="65" tilewidth="16" tileheight="16" infinite="0" nextlayerid="20" nextobjectid="340">
+<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" width="30" height="65" tilewidth="16" tileheight="16" infinite="0" nextlayerid="20" nextobjectid="341">
  <tileset firstgid="1" source="Outdoors(Spring).tsx"/>
  <tileset firstgid="4265" source="Saloon.tsx"/>
  <tileset firstgid="5415" source="Treehouse.tsx"/>
@@ -241,6 +241,7 @@
   <object id="275" type="Collision" x="208.206" y="495.027" width="30.5852" height="31.2649"/>
   <object id="276" type="Collision" x="241.736" y="497.066" width="77.4825" height="45.538"/>
   <object id="322" type="Collision" x="64.6213" y="566.364" width="25.1003" height="37.2558"/>
+  <object id="340" type="Collision" x="48.2554" y="473.521" width="270.005" height="20.1728"/>
  </objectgroup>
  <objectgroup id="19" name="Exit">
   <object id="310" type="Exit" x="416.469" y="224.594" width="15.165" height="15.032"/>

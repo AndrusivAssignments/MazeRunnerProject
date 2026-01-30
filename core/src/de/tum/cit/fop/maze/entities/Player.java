@@ -98,6 +98,11 @@ public class Player extends GameObject {
     private float doorMessageCooldown = 0f;
     private boolean isOnCooldown = false;
 
+    // --- Inventory ---
+    private static final int INVENTORY_SIZE = 9;
+    private InventoryItem[] inventory;
+    private int selectedSlot = 0;
+
     public Player(float x, float y) {
         this.position = new Vector2(x, y);
         this.bounds = new Rectangle(x + 3, y + 3, 10, 10);
@@ -115,6 +120,9 @@ public class Player extends GameObject {
         // Initialize font for invincibility countdown
         this.invincibilityFont = new BitmapFont();
         this.invincibilityFont.getData().setScale(0.3f); // Bigger font for visibility
+
+        // Initialize inventory
+        this.inventory = new InventoryItem[INVENTORY_SIZE];
     }
 
     public void setKeyBindings(KeyBindings keyBindings) {
@@ -472,6 +480,10 @@ public class Player extends GameObject {
                 } else if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.CODE) {
                     codeCollected++;
                 }
+                
+                // Add to inventory
+                addItem(c.getType(), 1);
+                
                 it.remove();
                 break;
             }
@@ -881,5 +893,57 @@ public class Player extends GameObject {
 
     public boolean hasRunOutOfStamina() {
         return hasRunOutOfStamina;
+    }
+
+    // --- Inventory Management ---
+
+    public boolean addItem(de.tum.cit.fop.maze.entities.Collectible.Type type, int amount) {
+        // 1. Check if item already exists in a slot
+        for (int i = 0; i < INVENTORY_SIZE; i++) {
+            if (inventory[i] != null && inventory[i].getType() == type) {
+                inventory[i].addQuantity(amount);
+                return true;
+            }
+        }
+
+        // 2. Find first empty slot
+        for (int i = 0; i < INVENTORY_SIZE; i++) {
+            if (inventory[i] == null) {
+                inventory[i] = new InventoryItem(type, amount);
+                return true;
+            }
+        }
+        return false; // Inventory full
+    }
+
+    public boolean removeItem(de.tum.cit.fop.maze.entities.Collectible.Type type, int amount) {
+        for (int i = 0; i < INVENTORY_SIZE; i++) {
+            if (inventory[i] != null && inventory[i].getType() == type) {
+                if (inventory[i].getQuantity() > amount) {
+                    inventory[i].removeQuantity(amount);
+                    return true;
+                } else if (inventory[i].getQuantity() == amount) {
+                    inventory[i] = null;
+                    return true;
+                } else {
+                    return false; // Not enough quantity
+                }
+            }
+        }
+        return false;
+    }
+
+    public InventoryItem[] getInventory() {
+        return inventory;
+    }
+
+    public int getSelectedSlot() {
+        return selectedSlot;
+    }
+
+    public void setSelectedSlot(int index) {
+        if (index >= 0 && index < INVENTORY_SIZE) {
+            this.selectedSlot = index;
+        }
     }
 }

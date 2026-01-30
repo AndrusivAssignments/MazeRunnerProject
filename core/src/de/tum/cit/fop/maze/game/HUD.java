@@ -8,6 +8,8 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.Disposable;
 import de.tum.cit.fop.maze.entities.Player;
+import de.tum.cit.fop.maze.entities.InventoryItem;
+import de.tum.cit.fop.maze.entities.Collectible;
 
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.graphics.Color;
@@ -272,6 +274,81 @@ public class HUD implements Disposable {
             font.getData().setScale(originalScaleX, originalScaleY);
             batch.end();
         }
+        
+        renderInventory(batch, player);
+    }
+
+    private void renderInventory(SpriteBatch batch, Player player) {
+        InventoryItem[] inventory = player.getInventory();
+        if (inventory == null) return;
+        
+        int slotSize = 40;
+        int padding = 5;
+        int numSlots = inventory.length;
+        float totalWidth = numSlots * slotSize + (numSlots - 1) * padding;
+        float startX = (camera.viewportWidth - totalWidth) / 2;
+        float startY = 10; // Bottom of screen
+
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        shapeRenderer.setProjectionMatrix(camera.combined);
+        
+        // Draw slots
+        for (int i = 0; i < numSlots; i++) {
+            float x = startX + i * (slotSize + padding);
+            
+            // Slot background
+            shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+            if (i == player.getSelectedSlot()) {
+                shapeRenderer.setColor(1f, 1f, 1f, 0.4f); // Highlight selected
+            } else {
+                shapeRenderer.setColor(0f, 0f, 0f, 0.5f);
+            }
+            shapeRenderer.rect(x, startY, slotSize, slotSize);
+            shapeRenderer.end();
+            
+            // Border
+            shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
+            if (i == player.getSelectedSlot()) {
+                shapeRenderer.setColor(Color.YELLOW);
+            } else {
+                shapeRenderer.setColor(Color.WHITE);
+            }
+            shapeRenderer.rect(x, startY, slotSize, slotSize);
+            shapeRenderer.end();
+        }
+        Gdx.gl.glDisable(GL20.GL_BLEND);
+
+        batch.setProjectionMatrix(camera.combined);
+        batch.begin();
+        
+        // Save font scale
+        float oldScaleX = font.getData().scaleX;
+        float oldScaleY = font.getData().scaleY;
+
+        // Draw items
+        for (int i = 0; i < numSlots; i++) {
+            if (inventory[i] != null) {
+                float x = startX + i * (slotSize + padding);
+                Texture tex = Collectible.getTexture(inventory[i].getType());
+                if (tex != null) {
+                    batch.draw(tex, x + 4, startY + 4, slotSize - 8, slotSize - 8);
+                    
+                    // Draw quantity if > 1
+                    if (inventory[i].getQuantity() > 1) {
+                         font.getData().setScale(0.4f);
+                         font.setColor(Color.WHITE);
+                         String qty = String.valueOf(inventory[i].getQuantity());
+                         // specific positioning for quantity
+                         font.draw(batch, qty, x + slotSize - 15, startY + 15);
+                    }
+                }
+            }
+        }
+        
+        // Restore font scale
+        font.getData().setScale(oldScaleX, oldScaleY);
+        batch.end();
     }
 
     @Override

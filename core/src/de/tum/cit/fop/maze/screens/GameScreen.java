@@ -76,6 +76,7 @@ public class GameScreen implements Screen {
 
     private final ShapeRenderer debugRenderer = new ShapeRenderer();
     private final List<FloatingText> floatingTexts = new ArrayList<>();
+    private final List<FloatingText> hintTexts = new ArrayList<>();
     private ScreenShake screenShake;
     private BitmapFont hintFont;
     private float doorHintTimer = 0f;
@@ -115,6 +116,10 @@ public class GameScreen implements Screen {
     private static final float DAY2_EFFECT_DURATION = 5f;
     private static final float DAY2_EFFECT_PERIOD = DAY2_EFFECT_START + DAY2_EFFECT_DURATION;
     private float day2ShakeCooldown = 0f;
+
+    // --- Expansion Cooldown ---
+    private float expansionCooldown = 0f;
+    private static final float EXPANSION_COOLDOWN_TIME = 1.0f;
 
     // --- Endless Mode UI ---
     private com.badlogic.gdx.scenes.scene2d.Stage endlessStage;
@@ -896,6 +901,35 @@ public class GameScreen implements Screen {
                 player.attack();
         }
 
+        // Inventory Selection & Interaction
+        if (!isPaused && !isConsoleOpen && player != null) {
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1)) player.setSelectedSlot(0);
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_2)) player.setSelectedSlot(1);
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_3)) player.setSelectedSlot(2);
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_4)) player.setSelectedSlot(3);
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_5)) player.setSelectedSlot(4);
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_6)) player.setSelectedSlot(5);
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_7)) player.setSelectedSlot(6);
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_8)) player.setSelectedSlot(7);
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_9)) player.setSelectedSlot(8);
+
+            // Drop Item (G)
+            if (Gdx.input.isKeyJustPressed(Input.Keys.G)) {
+                de.tum.cit.fop.maze.entities.InventoryItem[] inv = player.getInventory();
+                int slot = player.getSelectedSlot();
+                if (inv[slot] != null) {
+                    de.tum.cit.fop.maze.entities.Collectible.Type type = inv[slot].getType();
+                    if (player.removeItem(type, 1)) {
+                        // Spawn in world
+                        if (mapData != null && mapData.collectibles != null) {
+                            mapData.collectibles.add(new de.tum.cit.fop.maze.entities.Collectible(
+                                    player.getPosition().x, player.getPosition().y, type));
+                        }
+                    }
+                }
+            }
+        }
+
         if (!isPaused && !isConsoleOpen) {
             if (player != null) {
                 player.update(delta);
@@ -1027,6 +1061,14 @@ public class GameScreen implements Screen {
                 doorHintActive = false;
             }
         }
+
+            Iterator<FloatingText> hit = hintTexts.iterator();
+            while (hit.hasNext()) {
+                FloatingText text = hit.next();
+                if (text.update(delta)) {
+                    hit.remove();
+                }
+            }
         }
 
         // Camera clamping
@@ -1140,6 +1182,16 @@ public class GameScreen implements Screen {
             text.draw(batch, font);
         }
         font.getData().setScale(oldScaleX, oldScaleY);
+
+        if (hintFont != null) {
+            float oldHintScaleX = hintFont.getData().scaleX;
+            float oldHintScaleY = hintFont.getData().scaleY;
+            hintFont.getData().setScale(0.4f);
+            for (FloatingText text : hintTexts) {
+                text.draw(batch, hintFont);
+            }
+            hintFont.getData().setScale(oldHintScaleX, oldHintScaleY);
+        }
 
         batch.end();
 
@@ -1321,19 +1373,11 @@ public class GameScreen implements Screen {
     }
 
     public void spawnHintText(float x, float y, String text) {
-        if (text == null)
+        String clean = text == null ? "" : text.trim().replaceAll("\\s+", " ");
+        if (clean.isEmpty())
             return;
-        if ("Find all the bears".equalsIgnoreCase(text.trim())) {
-            doorHintText = "Find  all  the  bears";
-        } else {
-            String clean = text.trim().replaceAll("\\s+", " ");
-            if (clean.isEmpty())
-                return;
-            clean = Character.toUpperCase(clean.charAt(0)) + clean.substring(1);
-            doorHintText = clean;
-        }
-        doorHintElapsed = 0f;
-        doorHintActive = true;
+        hintTexts.add(new FloatingText(x, y + 32f, clean, 5.5f, 4f,
+                new Color(1f, 1f, 1f, 1f), 10f));
     }
 
     private void initHintFont() {
@@ -1413,6 +1457,66 @@ public class GameScreen implements Screen {
 
     public float getFogRadius() {
         return fogRadius;
+    }
+
+    /**
+     * Check if player is near map boundaries and expand the map if needed.
+     * This enables infinite procedural map generation in endless mode.
+     */
+    private void checkAndExpandMap(float delta) {
+        if (!isEndlessMode || player == null || mapData == null)
+            return;
+
+        // Update cooldown
+        if (expansionCooldown > 0) {
+            expansionCooldown -= delta;
+            return;
+        }
+
+        float playerX = player.getPosition().x;
+        float playerY = player.getPosition().y;
+        float mapWidth = mapData.gridWidth * 16f;
+        float mapHeight = mapData.gridHeight * 16f;
+
+        boolean expanded = false;
+
+        // Check North boundary (player near top edge)
+        if (playerY > mapHeight - EXPANSION_BOUNDARY) {
+            Gdx.app.log("GameScreen", "Expanding map NORTH - player at Y=" + playerY + ", mapHeight=" + mapHeight);
+            de.tum.cit.fop.maze.utils.ProceduralMapGenerator.expandMap(mapData, endlessSeed, endlessDifficulty, 0);
+            expanded = true;
+        }
+
+        // Check East boundary (player near right edge)
+        if (playerX > mapWidth - EXPANSION_BOUNDARY) {
+            Gdx.app.log("GameScreen", "Expanding map EAST - player at X=" + playerX + ", mapWidth=" + mapWidth);
+            de.tum.cit.fop.maze.utils.ProceduralMapGenerator.expandMap(mapData, endlessSeed, endlessDifficulty, 1);
+            expanded = true;
+        }
+
+        // Check South boundary (player near bottom edge)
+        if (playerY < EXPANSION_BOUNDARY) {
+            Gdx.app.log("GameScreen", "Expanding map SOUTH - player at Y=" + playerY);
+            de.tum.cit.fop.maze.utils.ProceduralMapGenerator.expandMap(mapData, endlessSeed, endlessDifficulty, 2);
+            // Also update player position since entities shifted
+            player.getPosition().add(0, 60 * 16f); // CHUNK_SIZE * 2 * TILE_SIZE
+            expanded = true;
+        }
+
+        // Check West boundary (player near left edge)
+        if (playerX < EXPANSION_BOUNDARY) {
+            Gdx.app.log("GameScreen", "Expanding map WEST - player at X=" + playerX);
+            de.tum.cit.fop.maze.utils.ProceduralMapGenerator.expandMap(mapData, endlessSeed, endlessDifficulty, 3);
+            // Also update player position since entities shifted
+            player.getPosition().add(60 * 16f, 0); // CHUNK_SIZE * 2 * TILE_SIZE
+            expanded = true;
+        }
+
+        if (expanded) {
+            updatePlayerReferences();
+            expansionCooldown = EXPANSION_COOLDOWN_TIME;
+            Gdx.app.log("GameScreen", "Map expanded - new size: " + mapData.gridWidth + "x" + mapData.gridHeight);
+        }
     }
 
     /**
