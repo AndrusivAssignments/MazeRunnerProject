@@ -668,9 +668,14 @@ public class Player extends GameObject {
                 if (bounds.overlaps(exit.getBounds())) {
                     if (doorMessageCooldown <= 0f &&
                             game != null && game.getScreen() instanceof de.tum.cit.fop.maze.screens.GameScreen) {
+                        boolean teddyOk = teddyTotal == 0 || teddyCollected >= teddyTotal;
+                        boolean letterOk = letterTotal == 0 || letterCollected >= letterTotal;
+                        boolean codeOk = codeTotal == 0 || codeCollected >= codeTotal;
+                        String msg = hasKey && (!letterOk || !codeOk || !teddyOk)
+                                ? "Something is missing..."
+                                : "Find all the objects";
                         ((de.tum.cit.fop.maze.screens.GameScreen) game.getScreen())
-                                .spawnHintText(getPosition().x, getPosition().y + 24f,
-                                        "Find all the objects");
+                                .spawnHintText(getPosition().x, getPosition().y + 24f, msg);
                         doorMessageCooldown = 1.0f;
                     }
                     return true;

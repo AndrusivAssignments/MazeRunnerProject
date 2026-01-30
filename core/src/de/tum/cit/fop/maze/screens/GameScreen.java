@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.maps.MapLayer;
 import com.badlogic.gdx.maps.MapObject;
@@ -76,18 +77,19 @@ public class GameScreen implements Screen {
 
     private final ShapeRenderer debugRenderer = new ShapeRenderer();
     private final List<FloatingText> floatingTexts = new ArrayList<>();
-    private final List<FloatingText> hintTexts = new ArrayList<>();
     private ScreenShake screenShake;
     private BitmapFont hintFont;
+    private final GlyphLayout hintLayout = new GlyphLayout();
     private float doorHintTimer = 0f;
     private boolean doorHintShown = false;
     private static final float DOOR_HINT_DELAY = 3f;
-    private static final float DOOR_HINT_DURATION = 5.5f;
+    private static final float DOOR_HINT_DURATION = 3f;
     private static final float DOOR_HINT_CHARS_PER_SEC = 10f;
-    private static final float DOOR_HINT_OFFSET_Y = 32f;
+    private static final float DOOR_HINT_OFFSET_Y = 40f;
     private String doorHintText = "";
     private boolean doorHintActive = false;
     private float doorHintElapsed = 0f;
+    private float doorHintDuration = DOOR_HINT_DURATION;
 
     // --- Fog of War ---
     private boolean fogEnabled = true;
@@ -1061,18 +1063,11 @@ public class GameScreen implements Screen {
             }
             if (doorHintActive) {
                 doorHintElapsed += delta;
-                if (doorHintElapsed >= DOOR_HINT_DURATION) {
+                if (doorHintElapsed >= doorHintDuration) {
                     doorHintActive = false;
                 }
             }
 
-            Iterator<FloatingText> hit = hintTexts.iterator();
-            while (hit.hasNext()) {
-                FloatingText text = hit.next();
-                if (text.update(delta)) {
-                    hit.remove();
-                }
-            }
         }
 
         // Camera clamping
@@ -1170,10 +1165,14 @@ public class GameScreen implements Screen {
         if (doorHintActive && player != null && hintFont != null) {
             int count = Math.min(doorHintText.length(), (int) (doorHintElapsed * DOOR_HINT_CHARS_PER_SEC));
             String drawText = doorHintText.substring(0, count);
-            hintFont.getData().setScale(0.4f);
+            hintFont.getData().setScale(0.5f);
             hintFont.setColor(1f, 1f, 1f, 1f);
-            float hx = (float) Math.floor(player.getPosition().x);
-            float hy = (float) Math.floor(player.getPosition().y + DOOR_HINT_OFFSET_Y);
+            hintLayout.setText(hintFont, drawText);
+            float drawX = (float) Math.floor(player.getPosition().x);
+            float drawY = (float) Math.floor(player.getPosition().y);
+            float centerX = drawX + 8f;
+            float hx = (float) Math.floor(centerX - hintLayout.width / 2f);
+            float hy = (float) Math.floor(drawY + DOOR_HINT_OFFSET_Y);
             hintFont.draw(batch, drawText, hx, hy);
             hintFont.setColor(1f, 1f, 1f, 1f);
         }
@@ -1186,16 +1185,6 @@ public class GameScreen implements Screen {
             text.draw(batch, font);
         }
         font.getData().setScale(oldScaleX, oldScaleY);
-
-        if (hintFont != null) {
-            float oldHintScaleX = hintFont.getData().scaleX;
-            float oldHintScaleY = hintFont.getData().scaleY;
-            hintFont.getData().setScale(0.4f);
-            for (FloatingText text : hintTexts) {
-                text.draw(batch, hintFont);
-            }
-            hintFont.getData().setScale(oldHintScaleX, oldHintScaleY);
-        }
 
         batch.end();
 
@@ -1386,8 +1375,10 @@ public class GameScreen implements Screen {
         String clean = text == null ? "" : text.trim().replaceAll("\\s+", " ");
         if (clean.isEmpty())
             return;
-        hintTexts.add(new FloatingText(x, y + 32f, clean, 5.5f, 4f,
-                new Color(1f, 1f, 1f, 1f), 10f));
+        doorHintText = clean;
+        doorHintElapsed = 0f;
+        doorHintDuration = "First collect all the bears!".equals(clean) ? DOOR_HINT_DURATION + 1f : DOOR_HINT_DURATION;
+        doorHintActive = true;
     }
 
     private void initHintFont() {
@@ -1396,9 +1387,13 @@ public class GameScreen implements Screen {
         FreeTypeFontGenerator generator = new FreeTypeFontGenerator(
                 Gdx.files.internal("craft/newfont/Game Paused DEMO.otf"));
         FreeTypeFontGenerator.FreeTypeFontParameter param = new FreeTypeFontGenerator.FreeTypeFontParameter();
-        param.size = 14;
+        param.size = 16;
         param.color = Color.WHITE;
         hintFont = generator.generateFont(param);
+        hintFont.setUseIntegerPositions(true);
+        hintFont.getRegion().getTexture().setFilter(
+                com.badlogic.gdx.graphics.Texture.TextureFilter.Nearest,
+                com.badlogic.gdx.graphics.Texture.TextureFilter.Nearest);
         generator.dispose();
     }
 
