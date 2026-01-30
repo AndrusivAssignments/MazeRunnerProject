@@ -1,11 +1,15 @@
 package de.tum.cit.fop.maze.screens;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
+import com.badlogic.gdx.utils.Scaling;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
 import de.tum.cit.fop.maze.game.SkillManager;
 
@@ -16,9 +20,30 @@ import de.tum.cit.fop.maze.game.SkillManager;
 public class SkillTreeScreen extends BaseScreen {
 
     private Label xpLabel;
+    private Texture visionIcon;
+    private Texture speedIcon;
+    private Texture invincibilityIcon;
 
     public SkillTreeScreen(MazeRunnerGame game) {
         super(game);
+        // Textures are loaded here but createUI is called in super(), 
+        // so we need to ensure createUI can handle nulls or load them before if possible.
+        // However, super() calls createUI immediately. 
+        // So we must move texture loading to *before* super() if possible, but we can't.
+        // Or we lazy load / check in createUI?
+        // Actually, BaseScreen constructor calls createUI. At that point, fields in subclass are not yet initialized if we do it after super().
+        // BUT, we can't do it before super().
+        // Solution: Load textures inside createUI if they are null, or move texture loading to an init method called by createUI.
+        // Let's rely on checking if they are null in createUI (which is called by super), 
+        // OR better: since createUI is called by super constructor, the fields will be null.
+        // We will initialize them in the constructor *but* since super calls createUI, we have a problem.
+        // We will check for null in createUI and load them there if needed.
+    }
+
+    private void loadTextures() {
+        if (visionIcon == null) visionIcon = new Texture(Gdx.files.internal("textures/skills/Vision.png"));
+        if (speedIcon == null) speedIcon = new Texture(Gdx.files.internal("textures/skills/speed.png"));
+        if (invincibilityIcon == null) invincibilityIcon = new Texture(Gdx.files.internal("textures/skills/Invisibility.png"));
     }
 
     private SkillManager getSkillManager() {
@@ -27,6 +52,8 @@ public class SkillTreeScreen extends BaseScreen {
 
     @Override
     protected void createUI() {
+        loadTextures(); // Ensure textures are loaded
+        
         SkillManager skillManager = getSkillManager();
         table.pad(40);
 
@@ -46,7 +73,8 @@ public class SkillTreeScreen extends BaseScreen {
                 "Vision",
                 "Increases your sight radius in the fog.",
                 SkillManager.SkillType.VISION,
-                new String[] { "Fog +30", "Fog +60", "Fog +100" });
+                new String[] { "Fog +30", "Fog +60", "Fog +100" },
+                visionIcon);
         skillsContainer.add(visionTree).pad(20).top();
 
         // Speed Skill Tree
@@ -54,7 +82,8 @@ public class SkillTreeScreen extends BaseScreen {
                 "Speed",
                 "Move faster through the maze.",
                 SkillManager.SkillType.SPEED,
-                new String[] { "Speed x1.7", "Speed x1.9", "Speed x2.0" });
+                new String[] { "Speed x1.7", "Speed x1.9", "Speed x2.0" },
+                speedIcon);
         skillsContainer.add(speedTree).pad(20).top();
 
         // Invincibility Skill Tree
@@ -62,7 +91,8 @@ public class SkillTreeScreen extends BaseScreen {
                 "Invincibility",
                 "Become immune to damage temporarily.\nPress Y to activate.",
                 SkillManager.SkillType.INVINCIBILITY,
-                new String[] { "3 seconds", "4 seconds", "5 seconds" });
+                new String[] { "3 seconds", "4 seconds", "5 seconds" },
+                invincibilityIcon);
         skillsContainer.add(invincibilityTree).pad(20).top();
 
         table.add(skillsContainer).colspan(3).row();
@@ -79,7 +109,7 @@ public class SkillTreeScreen extends BaseScreen {
     }
 
     private Table createSkillTree(String name, String description, SkillManager.SkillType type,
-            String[] levelDescriptions) {
+            String[] levelDescriptions, Texture icon) {
         SkillManager skillManager = getSkillManager();
         Table tree = new Table();
         tree.pad(15);
@@ -87,6 +117,13 @@ public class SkillTreeScreen extends BaseScreen {
         // Skill Name
         Label nameLabel = new Label(name, game.getSkin());
         tree.add(nameLabel).padBottom(10).row();
+        
+        // Icon
+        if (icon != null) {
+            Image img = new Image(icon);
+            img.setScaling(Scaling.fit);
+            tree.add(img).size(128, 128).padBottom(10).row();
+        }
 
         // Description
         Label descLabel = new Label(description, game.getSkin());
@@ -153,5 +190,13 @@ public class SkillTreeScreen extends BaseScreen {
         if (xpLabel != null) {
             xpLabel.setText("XP: " + getSkillManager().getTotalXP());
         }
+    }
+
+    @Override
+    public void dispose() {
+        super.dispose();
+        if (visionIcon != null) visionIcon.dispose();
+        if (speedIcon != null) speedIcon.dispose();
+        if (invincibilityIcon != null) invincibilityIcon.dispose();
     }
 }

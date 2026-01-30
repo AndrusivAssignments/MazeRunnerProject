@@ -23,6 +23,7 @@ public class ProceduralMapGenerator {
     private static final int[] TRAP_COUNT = { 0, 12, 20, 30, 45, 65 };
     private static final int[] KEY_COUNT = { 0, 8, 12, 18, 25, 35 };
     private static final int[] POWERUP_COUNT = { 0, 10, 16, 24, 35, 50 };
+    private static final int[] APPLE_COUNT = { 0, 15, 20, 25, 30, 40 };
 
     /**
      * Generate a procedural map for endless mode.
@@ -134,9 +135,13 @@ public class ProceduralMapGenerator {
         int powerupCount = POWERUP_COUNT[level] + (difficulty > 5 ? (difficulty - 5) * 6 : 0);
         placePowerups(mapData.powerups, tiles, rng, powerupCount, roomCenters, mapWidth, mapHeight);
 
+        // Place apples for level progression (endless mode)
+        int appleCount = APPLE_COUNT[level] + (difficulty > 5 ? (difficulty - 5) * 5 : 0);
+        placeApples(mapData.collectibles, tiles, rng, appleCount, roomCenters, mapWidth, mapHeight);
+
         Gdx.app.log("ProceduralMapGenerator", "Generated: " + mapData.walls.size() + " walls, "
                 + mapData.enemies.size() + " enemies, " + mapData.keys.size() + " keys, "
-                + mapData.powerups.size() + " powerups");
+                + mapData.powerups.size() + " powerups, " + mapData.collectibles.size() + " apples");
 
         return mapData;
     }
@@ -236,6 +241,25 @@ public class ProceduralMapGenerator {
 
             if (x > 2 && x < width - 2 && y > 2 && y < height - 2 && tiles[x][y] == 1) {
                 list.add(new PowerUp(x * TILE_SIZE, y * TILE_SIZE));
+            }
+        }
+    }
+
+    private static void placeApples(java.util.List<GameObject> list, int[][] tiles, Random rng,
+            int count, ArrayList<int[]> rooms, int width, int height) {
+        if (rooms.size() < 2)
+            return;
+
+        for (int i = 0; i < count; i++) {
+            int roomIdx = 1 + rng.nextInt(rooms.size() - 1); // Skip spawn room
+            int[] room = rooms.get(roomIdx);
+
+            int x = room[0] + rng.nextInt(5) - 2;
+            int y = room[1] + rng.nextInt(5) - 2;
+
+            if (x > 2 && x < width - 2 && y > 2 && y < height - 2 && tiles[x][y] == 1) {
+                list.add(new de.tum.cit.fop.maze.entities.Collectible(
+                        x * TILE_SIZE, y * TILE_SIZE, de.tum.cit.fop.maze.entities.Collectible.Type.APPLE));
             }
         }
     }

@@ -91,7 +91,7 @@ public class GameScreen implements Screen {
 
     // --- Fog of War ---
     private boolean fogEnabled = true;
-    private float fogRadius = 100f;
+    private float fogRadius = 60f;
     private ShaderProgram fogShader;
     private Texture blankTexture;
 
@@ -108,7 +108,6 @@ public class GameScreen implements Screen {
     private int endlessDifficulty = 1;
     private float survivalTime = 0f;
     private long endlessSeed;
-    private static final float EXPANSION_BOUNDARY = 300f; // pixels from edge to trigger expansion
     private static final float TELEPORT_COOLDOWN = 0.4f;
     private float teleportCooldown = 0f;
     private boolean mustLeaveTeleport = false;
@@ -117,9 +116,12 @@ public class GameScreen implements Screen {
     private static final float DAY2_EFFECT_PERIOD = DAY2_EFFECT_START + DAY2_EFFECT_DURATION;
     private float day2ShakeCooldown = 0f;
 
-    // --- Expansion Cooldown ---
-    private float expansionCooldown = 0f;
-    private static final float EXPANSION_COOLDOWN_TIME = 1.0f;
+    // --- Level Progression (Endless Mode) ---
+    private int currentLevel = 1;
+    private int applesCollected = 0;
+    private int applesRequired = 15;
+    private Exit levelExit = null;
+    private boolean exitSpawned = false;
 
     // --- Endless Mode UI ---
     private com.badlogic.gdx.scenes.scene2d.Stage endlessStage;
@@ -207,7 +209,7 @@ public class GameScreen implements Screen {
 
         // Apply skill bonuses
         if (game.getSkillManager() != null) {
-            fogRadius = 100f + game.getSkillManager().getVisionBonus();
+            fogRadius = 60f + game.getSkillManager().getVisionBonus();
             player.setSpeedBonus(game.getSkillManager().getSpeedMultiplier());
             player.setInvincibilityDuration(game.getSkillManager().getInvincibilityDuration());
         }
@@ -358,7 +360,7 @@ public class GameScreen implements Screen {
         // Apply skill bonuses from SkillManager
         if (game.getSkillManager() != null) {
             // Apply vision bonus to fog radius
-            fogRadius = 100f + game.getSkillManager().getVisionBonus();
+            fogRadius = 60f + game.getSkillManager().getVisionBonus();
 
             // Apply speed and invincibility to player
             player.setSpeedBonus(game.getSkillManager().getSpeedMultiplier());
@@ -903,15 +905,24 @@ public class GameScreen implements Screen {
 
         // Inventory Selection & Interaction
         if (!isPaused && !isConsoleOpen && player != null) {
-            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1)) player.setSelectedSlot(0);
-            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_2)) player.setSelectedSlot(1);
-            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_3)) player.setSelectedSlot(2);
-            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_4)) player.setSelectedSlot(3);
-            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_5)) player.setSelectedSlot(4);
-            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_6)) player.setSelectedSlot(5);
-            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_7)) player.setSelectedSlot(6);
-            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_8)) player.setSelectedSlot(7);
-            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_9)) player.setSelectedSlot(8);
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1))
+                player.setSelectedSlot(0);
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_2))
+                player.setSelectedSlot(1);
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_3))
+                player.setSelectedSlot(2);
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_4))
+                player.setSelectedSlot(3);
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_5))
+                player.setSelectedSlot(4);
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_6))
+                player.setSelectedSlot(5);
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_7))
+                player.setSelectedSlot(6);
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_8))
+                player.setSelectedSlot(7);
+            if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_9))
+                player.setSelectedSlot(8);
 
             // Drop Item (G)
             if (Gdx.input.isKeyJustPressed(Input.Keys.G)) {
@@ -942,43 +953,36 @@ public class GameScreen implements Screen {
                     }
                 }
 
-                // Track survival time in endless mode
+                // Track survival time and apple collection in endless mode
                 if (isEndlessMode) {
                     survivalTime += delta;
 
-                    // Check if player is approaching map boundaries and expand
-                    float playerX = player.getPosition().x;
-                    float playerY = player.getPosition().y;
-                    float mapMaxX = mapData.gridWidth * 16f;
-                    float mapMaxY = mapData.gridHeight * 16f;
+                    // Check for apple collection
+                    int newAppleCount = 0;
+                    for (GameObject obj : mapData.collectibles) {
+                        if (obj instanceof de.tum.cit.fop.maze.entities.Collectible) {
+                            de.tum.cit.fop.maze.entities.Collectible collectible = (de.tum.cit.fop.maze.entities.Collectible) obj;
+                            if (collectible.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.APPLE) {
+                                newAppleCount++;
+                            }
+                        }
+                    }
 
-                    // Expand north if near top edge
-                    if (playerY > mapMaxY - EXPANSION_BOUNDARY) {
-                        de.tum.cit.fop.maze.utils.ProceduralMapGenerator.expandMap(
-                                mapData, endlessSeed, endlessDifficulty, 0);
-                        updatePlayerReferences();
+                    // Update apple collected count (decreases as apples are collected/removed)
+                    int applesRemaining = newAppleCount;
+                    applesCollected = applesRequired - applesRemaining;
+
+                    // Spawn exit when enough apples collected
+                    if (applesCollected >= applesRequired && !exitSpawned) {
+                        spawnLevelExit();
+                        exitSpawned = true;
+                        Gdx.app.log("GameScreen",
+                                "Exit spawned! Apples collected: " + applesCollected + "/" + applesRequired);
                     }
-                    // Expand east if near right edge
-                    if (playerX > mapMaxX - EXPANSION_BOUNDARY) {
-                        de.tum.cit.fop.maze.utils.ProceduralMapGenerator.expandMap(
-                                mapData, endlessSeed, endlessDifficulty, 1);
-                        updatePlayerReferences();
-                    }
-                    // Expand south if near bottom edge
-                    if (playerY < EXPANSION_BOUNDARY) {
-                        de.tum.cit.fop.maze.utils.ProceduralMapGenerator.expandMap(
-                                mapData, endlessSeed, endlessDifficulty, 2);
-                        // Player position needs to be shifted too
-                        player.getPosition().y += 60 * 16f;
-                        updatePlayerReferences();
-                    }
-                    // Expand west if near left edge
-                    if (playerX < EXPANSION_BOUNDARY) {
-                        de.tum.cit.fop.maze.utils.ProceduralMapGenerator.expandMap(
-                                mapData, endlessSeed, endlessDifficulty, 3);
-                        // Player position needs to be shifted too
-                        player.getPosition().x += 60 * 16f;
-                        updatePlayerReferences();
+
+                    // Check if player reached the exit
+                    if (exitSpawned && levelExit != null && player.getBounds().overlaps(levelExit.getBounds())) {
+                        progressToNextLevel();
                     }
                 }
 
@@ -1048,19 +1052,19 @@ public class GameScreen implements Screen {
                     powerup.update(delta);
             }
 
-        Iterator<FloatingText> it = floatingTexts.iterator();
-        while (it.hasNext()) {
-            FloatingText text = it.next();
-            if (text.update(delta)) {
-                it.remove();
+            Iterator<FloatingText> it = floatingTexts.iterator();
+            while (it.hasNext()) {
+                FloatingText text = it.next();
+                if (text.update(delta)) {
+                    it.remove();
+                }
             }
-        }
-        if (doorHintActive) {
-            doorHintElapsed += delta;
-            if (doorHintElapsed >= DOOR_HINT_DURATION) {
-                doorHintActive = false;
+            if (doorHintActive) {
+                doorHintElapsed += delta;
+                if (doorHintElapsed >= DOOR_HINT_DURATION) {
+                    doorHintActive = false;
+                }
             }
-        }
 
             Iterator<FloatingText> hit = hintTexts.iterator();
             while (hit.hasNext()) {
@@ -1356,7 +1360,13 @@ public class GameScreen implements Screen {
 
         // HUD - Rendered AFTER brightness overlay to stay bright
         int baseScore = (int) game.getScoreManager().getBaseScore();
-        hud.renderUI(game.getSpriteBatch(), player, delta, isPaused || isConsoleOpen, baseScore, closestExitPos, camera.zoom);
+        hud.renderUI(game.getSpriteBatch(), player, delta, isPaused || isConsoleOpen, baseScore, closestExitPos,
+                camera.zoom);
+
+        // --- ENDLESS MODE UI (Level & Apple Progress) ---
+        if (isEndlessMode) {
+            hud.renderEndlessUI(game.getSpriteBatch(), currentLevel, applesCollected, applesRequired);
+        }
 
         // --- ENDLESS MODE UI (Exit Button) ---
         if (isEndlessMode && endlessStage != null) {
@@ -1460,63 +1470,63 @@ public class GameScreen implements Screen {
     }
 
     /**
-     * Check if player is near map boundaries and expand the map if needed.
-     * This enables infinite procedural map generation in endless mode.
+     * Spawn an exit when the player has collected enough apples.
      */
-    private void checkAndExpandMap(float delta) {
-        if (!isEndlessMode || player == null || mapData == null)
+    private void spawnLevelExit() {
+        if (mapData == null || mapData.entryPoint == null)
             return;
 
-        // Update cooldown
-        if (expansionCooldown > 0) {
-            expansionCooldown -= delta;
-            return;
-        }
-
-        float playerX = player.getPosition().x;
-        float playerY = player.getPosition().y;
+        // Find a random floor position far from the entry point
         float mapWidth = mapData.gridWidth * 16f;
         float mapHeight = mapData.gridHeight * 16f;
 
-        boolean expanded = false;
+        // Place exit far from spawn
+        float exitX = mapData.entryPoint.x + mapWidth * 0.6f;
+        float exitY = mapData.entryPoint.y + mapHeight * 0.6f;
 
-        // Check North boundary (player near top edge)
-        if (playerY > mapHeight - EXPANSION_BOUNDARY) {
-            Gdx.app.log("GameScreen", "Expanding map NORTH - player at Y=" + playerY + ", mapHeight=" + mapHeight);
-            de.tum.cit.fop.maze.utils.ProceduralMapGenerator.expandMap(mapData, endlessSeed, endlessDifficulty, 0);
-            expanded = true;
-        }
+        // Clamp to map bounds
+        exitX = Math.max(50f, Math.min(exitX, mapWidth - 50f));
+        exitY = Math.max(50f, Math.min(exitY, mapHeight - 50f));
 
-        // Check East boundary (player near right edge)
-        if (playerX > mapWidth - EXPANSION_BOUNDARY) {
-            Gdx.app.log("GameScreen", "Expanding map EAST - player at X=" + playerX + ", mapWidth=" + mapWidth);
-            de.tum.cit.fop.maze.utils.ProceduralMapGenerator.expandMap(mapData, endlessSeed, endlessDifficulty, 1);
-            expanded = true;
-        }
+        levelExit = new Exit(exitX, exitY);
+        mapData.exits.add(levelExit);
 
-        // Check South boundary (player near bottom edge)
-        if (playerY < EXPANSION_BOUNDARY) {
-            Gdx.app.log("GameScreen", "Expanding map SOUTH - player at Y=" + playerY);
-            de.tum.cit.fop.maze.utils.ProceduralMapGenerator.expandMap(mapData, endlessSeed, endlessDifficulty, 2);
-            // Also update player position since entities shifted
-            player.getPosition().add(0, 60 * 16f); // CHUNK_SIZE * 2 * TILE_SIZE
-            expanded = true;
-        }
+        // Show notification
+        spawnHintText(player.getPosition().x, player.getPosition().y + 40f,
+                "Exit has appeared! Collect " + applesRequired + " apples!");
+    }
 
-        // Check West boundary (player near left edge)
-        if (playerX < EXPANSION_BOUNDARY) {
-            Gdx.app.log("GameScreen", "Expanding map WEST - player at X=" + playerX);
-            de.tum.cit.fop.maze.utils.ProceduralMapGenerator.expandMap(mapData, endlessSeed, endlessDifficulty, 3);
-            // Also update player position since entities shifted
-            player.getPosition().add(60 * 16f, 0); // CHUNK_SIZE * 2 * TILE_SIZE
-            expanded = true;
-        }
+    /**
+     * Progress to the next level - generate a new map with increased difficulty.
+     */
+    private void progressToNextLevel() {
+        currentLevel++;
 
-        if (expanded) {
-            updatePlayerReferences();
-            expansionCooldown = EXPANSION_COOLDOWN_TIME;
-            Gdx.app.log("GameScreen", "Map expanded - new size: " + mapData.gridWidth + "x" + mapData.gridHeight);
-        }
+        // Increase difficulty and apple requirement
+        endlessDifficulty = Math.min(5, 1 + (currentLevel / 2)); // Cap at difficulty 5
+        applesRequired = 10 + (currentLevel * 5); // 15, 20, 25, 30...
+
+        Gdx.app.log("GameScreen", "Progressing to level " + currentLevel +
+                ", difficulty " + endlessDifficulty + ", apples required: " + applesRequired);
+
+        // Generate new map
+        mapData = de.tum.cit.fop.maze.utils.ProceduralMapGenerator.generate(endlessSeed + currentLevel,
+                endlessDifficulty);
+
+        // Reset player position
+        player.getPosition().set(mapData.entryPoint.x, mapData.entryPoint.y);
+
+        // Reset level state
+        applesCollected = 0;
+        exitSpawned = false;
+        levelExit = null;
+
+        // Update all entity references
+        updatePlayerReferences();
+
+        // Show level notification
+        spawnHintText(player.getPosition().x, player.getPosition().y + 40f,
+                "Level " + currentLevel + "! Collect " + applesRequired + " apples!");
     }
 
     /**

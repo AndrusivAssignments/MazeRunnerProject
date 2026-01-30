@@ -24,7 +24,7 @@ public class MenuScreen extends BaseScreen {
 
     @Override
     protected void createUI() {
-        Label title = new Label("WAY HOME", game.getSkin());
+        Label title = new Label("草泥马垃圾队友", game.getSkin());
         table.add(title).padBottom(80).row();
 
         TextButton newGameButton = new TextButton("New Game", game.getSkin());
@@ -91,15 +91,6 @@ public class MenuScreen extends BaseScreen {
         noSaveLabel = new Label("No saved progress found", game.getSkin(), "dim");
         noSaveLabel.setVisible(false);
         table.add(noSaveLabel).padTop(10).row();
-
-        TextButton debugButton = new TextButton("Debug Screens", game.getSkin());
-        table.add(debugButton).width(300).padTop(20).row();
-        debugButton.addListener(new ChangeListener() {
-            @Override
-            public void changed(ChangeEvent event, Actor actor) {
-                game.goToDebug();
-            }
-        });
 
         TextButton exitButton = new TextButton("Exit", game.getSkin());
         table.add(exitButton).width(300).padTop(20);

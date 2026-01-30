@@ -108,7 +108,7 @@ public class HUD implements Disposable {
         if (closestExitPos != null) {
             float pX = player.getPosition().x;
             float pY = player.getPosition().y;
-            
+
             // Vector from player to exit in world coordinates
             float dx = closestExitPos.x - pX;
             float dy = closestExitPos.y - pY;
@@ -118,75 +118,83 @@ public class HUD implements Disposable {
             // Screen center
             float centerX = camera.viewportWidth / 2f;
             float centerY = camera.viewportHeight / 2f;
-            
+
             // Map world vector to screen vector
             // 1 world unit = (1 / zoom) screen pixels
             // But we must check if zoom is 0 to avoid div by zero (unlikely but safe)
             float scale = (worldZoom > 0.001f) ? (1f / worldZoom) : 1f;
             float screenDx = dx * scale;
             float screenDy = dy * scale;
-            
+
             // Target position on screen relative to center
             float targetX = centerX + screenDx;
             float targetY = centerY + screenDy;
-            
+
             // Clamp to screen bounds with padding
             float padding = 40f;
             float minX = padding;
             float maxX = camera.viewportWidth - padding;
             float minY = padding;
             float maxY = camera.viewportHeight - padding;
-            
+
             float clampedX = com.badlogic.gdx.math.MathUtils.clamp(targetX, minX, maxX);
             float clampedY = com.badlogic.gdx.math.MathUtils.clamp(targetY, minY, maxY);
-            
-            // If the target is way off screen, we want the arrow on the edge pointing towards it.
-            // But strict clamping to rect behaves slightly different than "direction on circle".
+
+            // If the target is way off screen, we want the arrow on the edge pointing
+            // towards it.
+            // But strict clamping to rect behaves slightly different than "direction on
+            // circle".
             // Rect clamping is usually better for HUD.
-            // However, if we just clamp (targetX, targetY), we preserve the correct visual direction 
-            // from the center ONLY if we intersect the ray from center with the screen bounds.
+            // However, if we just clamp (targetX, targetY), we preserve the correct visual
+            // direction
+            // from the center ONLY if we intersect the ray from center with the screen
+            // bounds.
             // Simple clamp might distort direction at corners.
             // Ray intersection is better.
-            
+
             // Ray from (centerX, centerY) with direction (screenDx, screenDy)
             // Intersect with [minX, maxX] x [minY, maxY]
-            
+
             // Slope m = screenDy / screenDx
             // Check intersections with vertical edges x=minX, x=maxX
             // Check intersections with horizontal edges y=minY, y=maxY
-            
+
             float intersectX = targetX;
             float intersectY = targetY;
-            
+
             boolean offScreen = (targetX < minX || targetX > maxX || targetY < minY || targetY > maxY);
-            
+
             if (offScreen) {
                 float tMin = Float.MAX_VALUE;
-                
+
                 // Ray: P(t) = Center + t * Dir
                 // We want to find smallest positive t such that P(t) is on boundary.
                 // Dir = (screenDx, screenDy)
-                
+
                 // x = minX
                 if (screenDx != 0) {
-                   float t = (minX - centerX) / screenDx;
-                   if (t > 0 && t < tMin) tMin = t;
-                   t = (maxX - centerX) / screenDx;
-                   if (t > 0 && t < tMin) tMin = t;
+                    float t = (minX - centerX) / screenDx;
+                    if (t > 0 && t < tMin)
+                        tMin = t;
+                    t = (maxX - centerX) / screenDx;
+                    if (t > 0 && t < tMin)
+                        tMin = t;
                 }
-                
+
                 // y = minY
                 if (screenDy != 0) {
                     float t = (minY - centerY) / screenDy;
-                    if (t > 0 && t < tMin) tMin = t;
+                    if (t > 0 && t < tMin)
+                        tMin = t;
                     t = (maxY - centerY) / screenDy;
-                    if (t > 0 && t < tMin) tMin = t;
+                    if (t > 0 && t < tMin)
+                        tMin = t;
                 }
-                
+
                 if (tMin != Float.MAX_VALUE) {
                     intersectX = centerX + tMin * screenDx;
                     intersectY = centerY + tMin * screenDy;
-                    
+
                     // Additional clamp to handle corner precision issues
                     intersectX = com.badlogic.gdx.math.MathUtils.clamp(intersectX, minX, maxX);
                     intersectY = com.badlogic.gdx.math.MathUtils.clamp(intersectY, minY, maxY);
@@ -213,12 +221,11 @@ public class HUD implements Disposable {
             shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
             shapeRenderer.setColor(Color.GOLD);
             shapeRenderer.triangle(
-                intersectX + tX, intersectY + tY, 
-                intersectX + blX, intersectY + blY, 
-                intersectX + brX, intersectY + brY
-            );
+                    intersectX + tX, intersectY + tY,
+                    intersectX + blX, intersectY + blY,
+                    intersectX + brX, intersectY + brY);
             shapeRenderer.end();
-            
+
             // Draw Distance Text
             batch.setProjectionMatrix(camera.combined);
             batch.begin();
@@ -226,27 +233,27 @@ public class HUD implements Disposable {
             float oldScaleX = font.getData().scaleX;
             float oldScaleY = font.getData().scaleY;
             font.getData().setScale(0.4f);
-            
-            String distText = (int)distWorld + "m";
+
+            String distText = (int) distWorld + "m";
             // Position text near arrow (offset towards center)
             float textOffset = 30f;
             float textX = intersectX - cos * textOffset - 10; // Simple center adjustment
             float textY = intersectY - sin * textOffset;
-            
+
             // Ensure text stays on screen
             textX = com.badlogic.gdx.math.MathUtils.clamp(textX, padding + 10, camera.viewportWidth - padding - 30);
             textY = com.badlogic.gdx.math.MathUtils.clamp(textY, padding + 10, camera.viewportHeight - padding - 10);
-            
+
             font.draw(batch, distText, textX, textY);
-            
+
             font.getData().setScale(oldScaleX, oldScaleY);
             batch.end();
-            
+
             // Resume blending for next shapes if needed, but we ended shapeRenderer
             // And started batch.
-            // Need to restore state if outer code expects it? 
+            // Need to restore state if outer code expects it?
             // renderUI main block handles shape/batch begin/end.
-            
+
             // Re-enable blend for next ops in this function? No, next is batch begin.
         }
 
@@ -386,14 +393,53 @@ public class HUD implements Disposable {
             font.getData().setScale(originalScaleX, originalScaleY);
             batch.end();
         }
-        
+
         renderInventory(batch, player);
+    }
+
+    /**
+     * Render endless mode specific UI (level and apple collection progress).
+     */
+    public void renderEndlessUI(SpriteBatch batch, int currentLevel, int applesCollected, int applesRequired) {
+        batch.setProjectionMatrix(camera.combined);
+        batch.begin();
+
+        float oldScaleX = font.getData().scaleX;
+        float oldScaleY = font.getData().scaleY;
+        font.getData().setScale(0.6f);
+
+        // Level display (top left below stats bar)
+        String levelText = "LEVEL " + currentLevel;
+        float levelX = 20;
+        float levelY = camera.viewportHeight - 90;
+        font.setColor(Color.GOLD);
+        font.draw(batch, levelText, levelX, levelY);
+
+        // Apple progress (next to level)
+        String appleText = "Apples: " + applesCollected + "/" + applesRequired;
+        float appleX = 20;
+        float appleY = camera.viewportHeight - 115;
+
+        // Color based on progress
+        if (applesCollected >= applesRequired) {
+            font.setColor(Color.GREEN);
+        } else if (applesCollected >= applesRequired * 0.5f) {
+            font.setColor(Color.YELLOW);
+        } else {
+            font.setColor(Color.WHITE);
+        }
+        font.draw(batch, appleText, appleX, appleY);
+
+        font.setColor(Color.WHITE);
+        font.getData().setScale(oldScaleX, oldScaleY);
+        batch.end();
     }
 
     private void renderInventory(SpriteBatch batch, Player player) {
         InventoryItem[] inventory = player.getInventory();
-        if (inventory == null) return;
-        
+        if (inventory == null)
+            return;
+
         int slotSize = 40;
         int padding = 5;
         int numSlots = inventory.length;
@@ -404,11 +450,11 @@ public class HUD implements Disposable {
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         shapeRenderer.setProjectionMatrix(camera.combined);
-        
+
         // Draw slots
         for (int i = 0; i < numSlots; i++) {
             float x = startX + i * (slotSize + padding);
-            
+
             // Slot background
             shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
             if (i == player.getSelectedSlot()) {
@@ -418,7 +464,7 @@ public class HUD implements Disposable {
             }
             shapeRenderer.rect(x, startY, slotSize, slotSize);
             shapeRenderer.end();
-            
+
             // Border
             shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
             if (i == player.getSelectedSlot()) {
@@ -433,7 +479,7 @@ public class HUD implements Disposable {
 
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
-        
+
         // Save font scale
         float oldScaleX = font.getData().scaleX;
         float oldScaleY = font.getData().scaleY;
@@ -445,19 +491,19 @@ public class HUD implements Disposable {
                 Texture tex = Collectible.getTexture(inventory[i].getType());
                 if (tex != null) {
                     batch.draw(tex, x + 4, startY + 4, slotSize - 8, slotSize - 8);
-                    
+
                     // Draw quantity if > 1
                     if (inventory[i].getQuantity() > 1) {
-                         font.getData().setScale(0.4f);
-                         font.setColor(Color.WHITE);
-                         String qty = String.valueOf(inventory[i].getQuantity());
-                         // specific positioning for quantity
-                         font.draw(batch, qty, x + slotSize - 15, startY + 15);
+                        font.getData().setScale(0.4f);
+                        font.setColor(Color.WHITE);
+                        String qty = String.valueOf(inventory[i].getQuantity());
+                        // specific positioning for quantity
+                        font.draw(batch, qty, x + slotSize - 15, startY + 15);
                     }
                 }
             }
         }
-        
+
         // Restore font scale
         font.getData().setScale(oldScaleX, oldScaleY);
         batch.end();
