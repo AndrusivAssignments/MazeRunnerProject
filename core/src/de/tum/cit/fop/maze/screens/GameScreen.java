@@ -1498,13 +1498,15 @@ public class GameScreen implements Screen {
         currentLevel++;
 
         // Increase difficulty and apple requirement
-        endlessDifficulty = Math.min(5, 1 + (currentLevel / 2)); // Cap at difficulty 5
+        // Difficulty now scales continuously: 1, 2, 3, 4, 5, 6, 7, 8...
+        // This allows enemy counts to keep increasing indefinitely
+        endlessDifficulty = Math.min(10, currentLevel); // Cap at difficulty 10 for balance
         applesRequired = 10 + (currentLevel * 5); // 15, 20, 25, 30...
 
         Gdx.app.log("GameScreen", "Progressing to level " + currentLevel +
                 ", difficulty " + endlessDifficulty + ", apples required: " + applesRequired);
 
-        // Generate new map
+        // Generate new map with scaling difficulty
         mapData = de.tum.cit.fop.maze.utils.ProceduralMapGenerator.generate(endlessSeed + currentLevel,
                 endlessDifficulty);
 

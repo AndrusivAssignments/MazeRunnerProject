@@ -26,6 +26,7 @@ public class HUD implements Disposable {
     private final TextureRegion keyIcon;
     private final BitmapFont font;
     private final ShapeRenderer shapeRenderer;
+    private final Texture appleIcon;
 
     private float elapsedTime = 0f;
 
@@ -55,6 +56,10 @@ public class HUD implements Disposable {
 
         // Key: Use the texture from the Key class (heart.png)
         keyIcon = de.tum.cit.fop.maze.entities.Key.getKeyTextureRegion();
+
+        // Apple icon for inventory
+        appleIcon = new Texture(Gdx.files.internal("textures/apple_icon.png"));
+        appleIcon.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
     }
 
     public void resize(int width, int height) {
@@ -440,7 +445,7 @@ public class HUD implements Disposable {
         if (inventory == null)
             return;
 
-        int slotSize = 40;
+        int slotSize = 56;
         int padding = 5;
         int numSlots = inventory.length;
         float totalWidth = numSlots * slotSize + (numSlots - 1) * padding;
@@ -488,17 +493,23 @@ public class HUD implements Disposable {
         for (int i = 0; i < numSlots; i++) {
             if (inventory[i] != null) {
                 float x = startX + i * (slotSize + padding);
-                Texture tex = Collectible.getTexture(inventory[i].getType());
+                Texture tex;
+                // Use special apple icon for apples
+                if (inventory[i].getType() == Collectible.Type.APPLE) {
+                    tex = appleIcon;
+                } else {
+                    tex = Collectible.getTexture(inventory[i].getType());
+                }
                 if (tex != null) {
                     batch.draw(tex, x + 4, startY + 4, slotSize - 8, slotSize - 8);
 
                     // Draw quantity if > 1
                     if (inventory[i].getQuantity() > 1) {
-                        font.getData().setScale(0.4f);
+                        font.getData().setScale(0.5f);
                         font.setColor(Color.WHITE);
                         String qty = String.valueOf(inventory[i].getQuantity());
                         // specific positioning for quantity
-                        font.draw(batch, qty, x + slotSize - 15, startY + 15);
+                        font.draw(batch, qty, x + slotSize - 20, startY + 18);
                     }
                 }
             }
