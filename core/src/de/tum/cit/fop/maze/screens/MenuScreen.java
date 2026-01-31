@@ -23,6 +23,7 @@ public class MenuScreen extends BaseScreen {
     protected void createUI() {
 
         TextButton storyButton = new TextButton("Story", game.getSkin());
+        addHoverEffect(storyButton);
         table.add(storyButton).width(300).row();
         storyButton.addListener(new ChangeListener() {
             @Override
@@ -37,6 +38,7 @@ public class MenuScreen extends BaseScreen {
         });
 
         TextButton endlessSurvivalButton = new TextButton("Endless Mode", game.getSkin());
+        addHoverEffect(endlessSurvivalButton);
         table.add(endlessSurvivalButton).width(300).padTop(20).row();
         endlessSurvivalButton.addListener(new ChangeListener() {
             @Override
@@ -46,6 +48,7 @@ public class MenuScreen extends BaseScreen {
         });
 
         TextButton settingsButton = new TextButton("Settings", game.getSkin());
+        addHoverEffect(settingsButton);
         table.add(settingsButton).width(300).padTop(20).row();
         settingsButton.addListener(new ChangeListener() {
             @Override
@@ -55,6 +58,7 @@ public class MenuScreen extends BaseScreen {
         });
 
         TextButton skillTreeButton = new TextButton("Skills", game.getSkin());
+        addHoverEffect(skillTreeButton);
         table.add(skillTreeButton).width(300).padTop(20).row();
         skillTreeButton.addListener(new ChangeListener() {
             @Override
@@ -64,6 +68,7 @@ public class MenuScreen extends BaseScreen {
         });
 
         TextButton achievementsButton = new TextButton("Achievements", game.getSkin());
+        addHoverEffect(achievementsButton);
         table.add(achievementsButton).width(300).padTop(20).row();
         achievementsButton.addListener(new ChangeListener() {
             @Override
@@ -73,6 +78,7 @@ public class MenuScreen extends BaseScreen {
         });
 
         TextButton exitButton = new TextButton("Exit", game.getSkin());
+        addHoverEffect(exitButton);
         table.add(exitButton).width(300).padTop(20);
         exitButton.addListener(new ChangeListener() {
             @Override

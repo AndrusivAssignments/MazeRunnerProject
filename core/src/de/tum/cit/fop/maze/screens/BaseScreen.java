@@ -74,4 +74,35 @@ public abstract class BaseScreen implements Screen {
     public void hide() {
         Gdx.input.setInputProcessor(null);
     }
+
+    /**
+     * Adds a hover effect to the given actor (scales up when hovered).
+     * 
+     * @param actor The actor to add the effect to.
+     */
+    protected void addHoverEffect(com.badlogic.gdx.scenes.scene2d.Actor actor) {
+        actor.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
+            @Override
+            public void enter(com.badlogic.gdx.scenes.scene2d.InputEvent event, float x, float y, int pointer,
+                    com.badlogic.gdx.scenes.scene2d.Actor fromActor) {
+                super.enter(event, x, y, pointer, fromActor);
+                if (pointer == -1) {
+                    actor.setOrigin(com.badlogic.gdx.utils.Align.center);
+                    actor.clearActions();
+                    actor.addAction(com.badlogic.gdx.scenes.scene2d.actions.Actions.scaleTo(1.1f, 1.1f, 0.1f));
+                }
+            }
+
+            @Override
+            public void exit(com.badlogic.gdx.scenes.scene2d.InputEvent event, float x, float y, int pointer,
+                    com.badlogic.gdx.scenes.scene2d.Actor toActor) {
+                super.exit(event, x, y, pointer, toActor);
+                if (pointer == -1) {
+                    actor.setOrigin(com.badlogic.gdx.utils.Align.center);
+                    actor.clearActions();
+                    actor.addAction(com.badlogic.gdx.scenes.scene2d.actions.Actions.scaleTo(1.0f, 1.0f, 0.1f));
+                }
+            }
+        });
+    }
 }

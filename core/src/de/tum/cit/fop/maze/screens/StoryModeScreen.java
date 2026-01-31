@@ -31,6 +31,7 @@ public class StoryModeScreen extends BaseScreen {
 
         // New Game Button
         TextButton newGameButton = new TextButton("New Game", game.getSkin());
+        addHoverEffect(newGameButton);
         table.add(newGameButton).width(300).padBottom(20).row();
         newGameButton.addListener(new ChangeListener() {
             @Override
@@ -41,6 +42,7 @@ public class StoryModeScreen extends BaseScreen {
 
         // Continue Button
         continueButton = new TextButton("Continue", game.getSkin());
+        addHoverEffect(continueButton);
         table.add(continueButton).width(300).padBottom(20).row();
         continueButton.addListener(new ChangeListener() {
             @Override

@@ -125,6 +125,11 @@ public class GameScreen implements Screen {
     private Exit levelExit = null;
     private boolean exitSpawned = false;
 
+    // --- Stress Fade Effect ---
+    private boolean fadingOut = false;
+    private float fadeTime = 0f;
+    private static final float FADE_DURATION = 2.0f;
+
     // --- Endless Mode UI ---
     private com.badlogic.gdx.scenes.scene2d.Stage endlessStage;
     private com.badlogic.gdx.scenes.scene2d.ui.ImageButton exitButton;
@@ -1051,12 +1056,23 @@ public class GameScreen implements Screen {
                 player.setHasKey(mapData.keys.isEmpty());
 
                 if (player.getStress() >= player.getMaxStress()) {
-                    if (isEndlessMode) {
-                        game.showGameOver(mapPath, survivalTime);
-                    } else {
-                        game.showGameOver(mapPath);
+                    if (!fadingOut) {
+                        fadingOut = true;
+                        fadeTime = 0f;
+                        Gdx.app.log("GameScreen", "Max stress reached. Fading out...");
                     }
-                    return;
+                }
+
+                if (fadingOut) {
+                    fadeTime += delta;
+                    if (fadeTime >= FADE_DURATION) {
+                        if (isEndlessMode) {
+                            game.showGameOver(mapPath, survivalTime);
+                        } else {
+                            game.showGameOver(mapPath);
+                        }
+                        return;
+                    }
                 }
 
                 if (player.isFinished()) {
@@ -1388,6 +1404,28 @@ public class GameScreen implements Screen {
         if (isEndlessMode && endlessStage != null) {
             endlessStage.act(delta);
             endlessStage.draw();
+        }
+
+        // --- STRESS FADE OVERLAY ---
+        if (fadingOut) {
+            Gdx.gl.glEnable(GL20.GL_BLEND);
+            Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+
+            float alpha = MathUtils.clamp(fadeTime / FADE_DURATION, 0f, 1f);
+
+            debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
+            debugRenderer.setColor(0f, 0f, 0f, alpha);
+
+            // Draw overlay covering the entire screen
+            float leftView = camera.position.x - camera.viewportWidth * camera.zoom / 2;
+            float bottomView = camera.position.y - camera.viewportHeight * camera.zoom / 2;
+            float viewWidth = camera.viewportWidth * camera.zoom;
+            float viewHeight = camera.viewportHeight * camera.zoom;
+
+            debugRenderer.rect(leftView, bottomView, viewWidth, viewHeight);
+            debugRenderer.end();
+
+            Gdx.gl.glDisable(GL20.GL_BLEND);
         }
 
     }
