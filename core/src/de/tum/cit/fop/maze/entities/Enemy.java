@@ -49,11 +49,16 @@ public class Enemy extends GameObject {
 
     private final EnemyAIComponent aiComponent;
     private final EnemyMovementComponent movementComponent;
+    private float stuckTimer = 0f;
+    private float lastX;
+    private float lastY;
 
     public Enemy(float x, float y) {
         this.position = new Vector2(x, y);
         this.bounds = new Rectangle(x, y, 14, 14);
         this.direction = new Vector2(1, 0);
+        this.lastX = x;
+        this.lastY = y;
 
         if (customTexturePath == null) {
             setCustomSpriteSheet("textures/img.png", 0, 2, 3, 1, 0, 3, 32, 32, 0.15f);
@@ -93,6 +98,20 @@ public class Enemy extends GameObject {
 
     @Override
     public void update(float delta) {
+        float dx = position.x - lastX;
+        float dy = position.y - lastY;
+        if (dx * dx + dy * dy < 0.25f) {
+            stuckTimer += delta;
+        } else {
+            stuckTimer = 0f;
+            lastX = position.x;
+            lastY = position.y;
+        }
+        if (stuckTimer > 1.0f) {
+            movementComponent.pickNewDirection();
+            stuckTimer = 0f;
+        }
+
         if (knockbackTimer > 0f) {
             knockbackTimer -= delta;
 

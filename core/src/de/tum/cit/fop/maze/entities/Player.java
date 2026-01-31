@@ -92,9 +92,12 @@ public class Player extends GameObject {
     private int teddyCollected = 0;
     private int letterCollected = 0;
     private int codeCollected = 0;
+    private int appleCollected = 0;
     private int teddyTotal = 0;
     private int letterTotal = 0;
     private int codeTotal = 0;
+    private int appleTotal = 0;
+    private boolean requireAllApples = false;
     private float doorMessageCooldown = 0f;
     private boolean isOnCooldown = false;
 
@@ -153,6 +156,7 @@ public class Player extends GameObject {
         teddyTotal = 0;
         letterTotal = 0;
         codeTotal = 0;
+        appleTotal = 0;
         if (collectibles != null) {
             for (GameObject obj : collectibles) {
                 if (obj instanceof de.tum.cit.fop.maze.entities.Collectible c) {
@@ -160,6 +164,7 @@ public class Player extends GameObject {
                         case TEDDY -> teddyTotal++;
                         case LETTER -> letterTotal++;
                         case CODE -> codeTotal++;
+                        case APPLE -> appleTotal++;
                         default -> {
                         }
                     }
@@ -479,6 +484,8 @@ public class Player extends GameObject {
                     letterCollected++;
                 } else if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.CODE) {
                     codeCollected++;
+                } else if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.APPLE) {
+                    appleCollected++;
                 }
                 
                 // Add to inventory
@@ -671,9 +678,15 @@ public class Player extends GameObject {
                         boolean teddyOk = teddyTotal == 0 || teddyCollected >= teddyTotal;
                         boolean letterOk = letterTotal == 0 || letterCollected >= letterTotal;
                         boolean codeOk = codeTotal == 0 || codeCollected >= codeTotal;
-                        String msg = hasKey && (!letterOk || !codeOk || !teddyOk)
-                                ? "Something is missing..."
-                                : "Find all the objects";
+                        boolean applesOk = !requireAllApples || appleTotal == 0 || appleCollected >= appleTotal;
+                        String msg;
+                        if (requireAllApples && !applesOk) {
+                            msg = "Collect all the Apples";
+                        } else {
+                            msg = hasKey && (!letterOk || !codeOk || !teddyOk)
+                                    ? "Something is missing..."
+                                    : "Find all the objects";
+                        }
                         ((de.tum.cit.fop.maze.screens.GameScreen) game.getScreen())
                                 .spawnHintText(getPosition().x, getPosition().y + 24f, msg);
                         doorMessageCooldown = 1.0f;
@@ -802,7 +815,12 @@ public class Player extends GameObject {
         boolean teddyOk = teddyTotal == 0 || teddyCollected >= teddyTotal;
         boolean letterOk = letterTotal == 0 || letterCollected >= letterTotal;
         boolean codeOk = codeTotal == 0 || codeCollected >= codeTotal;
-        return teddyOk && letterOk && codeOk;
+        boolean applesOk = !requireAllApples || appleTotal == 0 || appleCollected >= appleTotal;
+        return teddyOk && letterOk && codeOk && applesOk;
+    }
+
+    public void setRequireAllApples(boolean requireAllApples) {
+        this.requireAllApples = requireAllApples;
     }
 
     // --- Cooldown getters for HUD ---

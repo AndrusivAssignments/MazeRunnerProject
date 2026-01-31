@@ -183,6 +183,7 @@ public class GameScreen implements Screen {
         player.setTraps(mapData.traps);
         player.setPowerups(mapData.powerups);
         player.setExits(mapData.exits);
+        player.setRequireAllApples(isLevel1Tmx());
         player.setGame(game);
 
         this.initialEnemyCount = mapData.enemies.size();
@@ -336,6 +337,7 @@ public class GameScreen implements Screen {
         player.setTraps(mapData.traps);
         player.setPowerups(mapData.powerups);
         player.setExits(mapData.exits);
+        player.setRequireAllApples(isLevel1Tmx());
         player.setGame(game);
 
         this.initialEnemyCount = mapData.enemies.size();
@@ -448,6 +450,10 @@ public class GameScreen implements Screen {
 
     private boolean isLevel2Tmx() {
         return "maps/Level_2/Level_2.tmx".equals(mapPath);
+    }
+
+    private boolean isLevel1Tmx() {
+        return "maps/level1/Level_1.tmx".equals(mapPath);
     }
 
     private void renderTmxLayersBefore(String layerName) {
@@ -1325,42 +1331,6 @@ public class GameScreen implements Screen {
             Gdx.gl.glDisable(GL20.GL_BLEND);
         }
 
-        // --- Day 2 effect (after 15s): red/black overlay + shake ---
-        if (day2ShakeCooldown > 0f) {
-            day2ShakeCooldown -= delta;
-        }
-        float elapsed = (hud != null) ? hud.getElapsedTime() : 0f;
-        boolean day2Map = "maps/level3/level3-map.tmx".equals(mapPath);
-        float cycle = elapsed % DAY2_EFFECT_PERIOD;
-        boolean day2Active = day2Map &&
-                cycle >= DAY2_EFFECT_START &&
-                cycle < DAY2_EFFECT_START + DAY2_EFFECT_DURATION &&
-                !isPaused && !isConsoleOpen;
-
-        if (day2Active) {
-            float t = elapsed - DAY2_EFFECT_START;
-            float pulse = 0.5f + 0.5f * MathUtils.sin(t * 4f);
-            float alpha = 0.25f + 0.35f * pulse;
-
-            Gdx.gl.glEnable(GL20.GL_BLEND);
-            Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
-            debugRenderer.begin(ShapeRenderer.ShapeType.Filled);
-            debugRenderer.setColor(0.5f, 0.0f, 0.0f, alpha);
-
-            float leftView = camera.position.x - camera.viewportWidth * camera.zoom / 2;
-            float bottomView = camera.position.y - camera.viewportHeight * camera.zoom / 2;
-            float viewWidth = camera.viewportWidth * camera.zoom;
-            float viewHeight = camera.viewportHeight * camera.zoom;
-
-            debugRenderer.rect(leftView, bottomView, viewWidth, viewHeight);
-            debugRenderer.end();
-            Gdx.gl.glDisable(GL20.GL_BLEND);
-
-            if (day2ShakeCooldown <= 0f) {
-                triggerScreenShake(1.8f, 0.2f);
-                day2ShakeCooldown = 0.25f;
-            }
-        }
 
         // HUD - Rendered AFTER brightness overlay to stay bright
         int baseScore = (int) game.getScoreManager().getBaseScore();
@@ -1558,6 +1528,7 @@ public class GameScreen implements Screen {
         player.setTraps(mapData.traps);
         player.setPowerups(mapData.powerups);
         player.setExits(mapData.exits);
+        player.setRequireAllApples(isLevel1Tmx());
 
         // Update enemy AI references
         java.util.List<GameObject> enemyObstacles = new java.util.ArrayList<>();
