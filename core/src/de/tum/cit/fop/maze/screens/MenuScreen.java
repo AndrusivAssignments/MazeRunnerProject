@@ -59,7 +59,7 @@ public class MenuScreen extends BaseScreen {
             }
         });
 
-        TextButton skillTreeButton = new TextButton("Skill Tree", game.getSkin());
+        TextButton skillTreeButton = new TextButton("Skills", game.getSkin());
         table.add(skillTreeButton).width(300).padTop(20).row();
         skillTreeButton.addListener(new ChangeListener() {
             @Override
