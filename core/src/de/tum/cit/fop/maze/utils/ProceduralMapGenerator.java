@@ -186,7 +186,12 @@ public class ProceduralMapGenerator {
             int y = room[1] + rng.nextInt(5) - 2;
 
             if (x > 2 && x < width - 2 && y > 2 && y < height - 2 && tiles[x][y] == 1) {
-                list.add(new Enemy(x * TILE_SIZE, y * TILE_SIZE));
+                // 20% chance to spawn a BirdEnemy instead of regular Enemy
+                if (rng.nextFloat() < 0.2f) {
+                    list.add(new BirdEnemy(x * TILE_SIZE, y * TILE_SIZE));
+                } else {
+                    list.add(new Enemy(x * TILE_SIZE, y * TILE_SIZE));
+                }
             }
         }
     }

@@ -54,8 +54,7 @@ public class Enemy extends GameObject {
                 4, 6, 7, 5,
                 6, 3,
                 16, 16,
-                0.15f
-        );
+                0.15f);
 
         updateAnimatorDirection();
 
@@ -90,7 +89,8 @@ public class Enemy extends GameObject {
             return;
         }
 
-        if (turnCooldown > 0f) turnCooldown -= delta;
+        if (turnCooldown > 0f)
+            turnCooldown -= delta;
         if (hitTimer > 0f) {
             hitTimer -= delta;
             if (hitTimer <= 0f) {
@@ -135,24 +135,81 @@ public class Enemy extends GameObject {
     }
 
     // Getters and Setters for components
-    public CharacterAnimator getAnimator() { return animator; }
-    public List<Enemy> getEnemies() { return enemies; }
-    public void setEnemies(List<Enemy> enemies) { this.enemies = enemies; }
-    public float getSpeed() { return speed; }
-    public Vector2 getDirection() { return direction; }
-    public List<GameObject> getWalls() { return walls; }
-    public void setWalls(List<GameObject> walls) { this.walls = walls; }
-    public GameObject getPlayer() { return player; }
-    public void setPlayer(GameObject player) { this.player = player; }
-    public int getHp() { return hp; }
-    public float getTurnCooldown() { return turnCooldown; }
-    public void setTurnCooldown(float turnCooldown) { this.turnCooldown = turnCooldown; }
-    public float getTurnCooldownTime() { return TURN_COOLDOWN_TIME; }
-    public EnemyMovementComponent getMovementComponent() { return movementComponent; }
-    public Vector2 getKnockbackVel() { return knockbackVel; }
-    public void setKnockbackTimer(float knockbackTimer) { this.knockbackTimer = knockbackTimer; }
-    public float getKnockbackDuration() { return KNOCKBACK_DURATION; }
-    public float getKnockbackSpeed() { return KNOCKBACK_SPEED; }
+    public CharacterAnimator getAnimator() {
+        return animator;
+    }
+
+    public void setAnimator(CharacterAnimator animator) {
+        this.animator = animator;
+    }
+
+    public List<Enemy> getEnemies() {
+        return enemies;
+    }
+
+    public void setEnemies(List<Enemy> enemies) {
+        this.enemies = enemies;
+    }
+
+    public float getSpeed() {
+        return speed;
+    }
+
+    public Vector2 getDirection() {
+        return direction;
+    }
+
+    public List<GameObject> getWalls() {
+        return walls;
+    }
+
+    public void setWalls(List<GameObject> walls) {
+        this.walls = walls;
+    }
+
+    public GameObject getPlayer() {
+        return player;
+    }
+
+    public void setPlayer(GameObject player) {
+        this.player = player;
+    }
+
+    public int getHp() {
+        return hp;
+    }
+
+    public float getTurnCooldown() {
+        return turnCooldown;
+    }
+
+    public void setTurnCooldown(float turnCooldown) {
+        this.turnCooldown = turnCooldown;
+    }
+
+    public float getTurnCooldownTime() {
+        return TURN_COOLDOWN_TIME;
+    }
+
+    public EnemyMovementComponent getMovementComponent() {
+        return movementComponent;
+    }
+
+    public Vector2 getKnockbackVel() {
+        return knockbackVel;
+    }
+
+    public void setKnockbackTimer(float knockbackTimer) {
+        this.knockbackTimer = knockbackTimer;
+    }
+
+    public float getKnockbackDuration() {
+        return KNOCKBACK_DURATION;
+    }
+
+    public float getKnockbackSpeed() {
+        return KNOCKBACK_SPEED;
+    }
 
     public void updateAnimatorDirection() {
         if (direction.x > 0) {
