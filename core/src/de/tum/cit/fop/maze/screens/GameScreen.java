@@ -137,6 +137,7 @@ public class GameScreen implements Screen {
         this.endlessSeed = seed;
         this.endlessDifficulty = difficulty;
         this.mapPath = "endless_procedural";
+        setEnemySpriteForMap(this.mapPath);
 
         camera = new OrthographicCamera();
         camera.setToOrtho(false);
@@ -295,17 +296,21 @@ public class GameScreen implements Screen {
         if (isLevelOneProperties(this.mapPath)) {
             // ✅ LEVEL 1 is TMX
             setKeyTextureForMap("maps/level1/Level_1.tmx");
+            setEnemySpriteForMap("maps/level1/Level_1.tmx");
             loadTmxMap("maps/level1/Level_1.tmx");
         } else if (isLevelThreeProperties(this.mapPath)) {
             // ✅ LEVEL 3 is TMX
             setKeyTextureForMap("maps/level3/level3-map.tmx");
+            setEnemySpriteForMap("maps/level3/level3-map.tmx");
             loadTmxMap("maps/level3/level3-map.tmx");
         } else if (this.mapPath.endsWith(".tmx")) {
             setKeyTextureForMap(this.mapPath);
+            setEnemySpriteForMap(this.mapPath);
             loadTmxMap(this.mapPath);
         } else {
             // ✅ other levels stay properties
             setKeyTextureForMap(this.mapPath);
+            setEnemySpriteForMap(this.mapPath);
             mapData = MapLoader.loadMap(this.mapPath);
         }
 
@@ -429,6 +434,16 @@ public class GameScreen implements Screen {
         } else {
             de.tum.cit.fop.maze.entities.Key.setTexturePath("textures/heart.png");
         }
+    }
+
+    private void setEnemySpriteForMap(String mapPath) {
+        Enemy.setCustomSpriteSheet(
+                "textures/img.png",
+                0, 2, 3, 1,
+                0, 3,
+                32, 32,
+                0.15f
+        );
     }
 
     private boolean isLevel2Tmx() {
