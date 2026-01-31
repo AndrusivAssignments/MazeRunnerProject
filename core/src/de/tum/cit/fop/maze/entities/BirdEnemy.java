@@ -35,11 +35,11 @@ public class BirdEnemy extends Enemy {
             birdsTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         }
 
-        // Randomize bird variant (rows 0-7)
-        int row = com.badlogic.gdx.math.MathUtils.random(0, 7);
+        // Randomize bird variant (rows 0-5)
+        int row = com.badlogic.gdx.math.MathUtils.random(0, 5);
 
         // Create animator using bird sprites
-        // birds.png has 8 rows of different birds.
+        // birds.png has 6 rows of different birds.
         // Assuming uniform frame count across rows.
         CharacterAnimator birdAnimator = new CharacterAnimator(
                 birdsTexture,

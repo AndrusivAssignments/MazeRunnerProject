@@ -22,7 +22,7 @@ public class MenuScreen extends BaseScreen {
     @Override
     protected void createUI() {
 
-        TextButton storyButton = new TextButton("Story", game.getSkin());
+        TextButton storyButton = new TextButton("Way Home", game.getSkin());
         addHoverEffect(storyButton);
         table.add(storyButton).width(300).row();
         storyButton.addListener(new ChangeListener() {

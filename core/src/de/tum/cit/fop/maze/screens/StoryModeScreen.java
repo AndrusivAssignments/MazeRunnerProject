@@ -25,7 +25,7 @@ public class StoryModeScreen extends BaseScreen {
     @Override
     protected void createUI() {
         // Title
-        Label title = new Label("Story Mode", game.getSkin());
+        Label title = new Label("Way Home", game.getSkin());
         title.setFontScale(1.5f);
         table.add(title).padBottom(60).row();
 
@@ -74,6 +74,9 @@ public class StoryModeScreen extends BaseScreen {
                 // Otherwise just close dialog
             }
         };
+
+        // Make the "Warning" title red
+        warningDialog.getTitleLabel().setColor(Color.RED);
 
         // Dialog content
         Table contentTable = warningDialog.getContentTable();

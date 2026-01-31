@@ -13,8 +13,10 @@ import java.util.function.Consumer;
 
 public class CommandManager {
     private final Map<String, ConsoleCommand> commands;
+    private de.tum.cit.fop.maze.game.DebugConsole console;
 
-    public CommandManager() {
+    public CommandManager(de.tum.cit.fop.maze.game.DebugConsole console) {
+        this.console = console;
         commands = new HashMap<>();
         registerAllCommands();
     }
@@ -32,12 +34,22 @@ public class CommandManager {
         if (cmd != null) {
             try {
                 cmd.execute(game, args);
-                Gdx.app.log("Console", "Executed: " + input);
             } catch (Exception e) {
-                Gdx.app.error("Console", "Error executing: " + input, e);
+                output("Error: " + e.getMessage());
             }
         } else {
-            Gdx.app.log("Console", "Unknown command: " + commandName);
+            output("Unknown command: " + commandName + ". Type 'help' for a list of commands.");
+        }
+    }
+
+    /**
+     * Output text to the console display.
+     */
+    public void output(String text) {
+        if (console != null) {
+            console.appendOutput(text);
+        } else {
+            Gdx.app.log("Console", text);
         }
     }
 
@@ -190,39 +202,24 @@ public class CommandManager {
 
         // --- Help Command ---
         register("help", (game, args) -> {
-            Gdx.app.log("Console", "=== Available Commands ===");
-            Gdx.app.log("Console", "--- Player Commands ---");
-            Gdx.app.log("Console", "  player.set.stress <value>      - Set player stress level");
-            Gdx.app.log("Console", "  player.modify.stress <value>   - Modify player stress by value");
-            Gdx.app.log("Console", "  player.set.health <value>      - Set player health");
-            Gdx.app.log("Console", "  player.modify.health <value>   - Modify player health by value");
-            Gdx.app.log("Console", "  player.set.stamina <value>     - Set player stamina");
-            Gdx.app.log("Console", "  player.state.kill              - Kill player");
-            Gdx.app.log("Console", "--- Inventory Commands ---");
-            Gdx.app.log("Console", "  inventory.add.key <count>      - Add keys to inventory");
-            Gdx.app.log("Console", "  inventory.remove.key <count>   - Remove keys from inventory");
-            Gdx.app.log("Console", "--- Score Commands ---");
-            Gdx.app.log("Console", "  score.set.value <value>        - Set score to value");
-            Gdx.app.log("Console", "  score.add.value <value>        - Add value to score");
-            Gdx.app.log("Console", "--- Time Commands ---");
-            Gdx.app.log("Console", "  time.set.elapsed <seconds>     - Set elapsed time");
-            Gdx.app.log("Console", "  time.reset.elapsed             - Reset elapsed time to 0");
-            Gdx.app.log("Console", "--- Game Flow Commands ---");
-            Gdx.app.log("Console", "  game.state.win                 - Trigger victory screen");
-            Gdx.app.log("Console", "  game.state.lose                - Trigger game over screen");
-            Gdx.app.log("Console", "  game.level.reload              - Reload current level");
-            Gdx.app.log("Console", "  game.state.pause               - Pause the game");
-            Gdx.app.log("Console", "  game.state.resume              - Resume the game");
-            Gdx.app.log("Console", "--- Fog Commands ---");
-            Gdx.app.log("Console", "  game.fog.toggle                - Toggle fog on/off");
-            Gdx.app.log("Console", "  game.fog.set <true/false/radius> - Set fog state or radius");
-            Gdx.app.log("Console", "--- World Commands ---");
-            Gdx.app.log("Console", "  world.enemies.remove.all       - Remove all enemies");
-            Gdx.app.log("Console", "  world.enemies.count            - Show enemy count");
-            Gdx.app.log("Console", "  world.enemies.spawn            - Spawn enemy near player");
-            Gdx.app.log("Console", "--- Other ---");
-            Gdx.app.log("Console", "  help                           - Show this help message");
-            Gdx.app.log("Console", "===========================");
+            output("=== Debug Console Help ===");
+            output("Commands are case-sensitive.");
+            output("");
+            output("Player: player.set.stress <val>, player.set.stamina <val>, player.state.kill");
+            output("Score: score.set.value <val>, score.add.value <val>");
+            output("Time: time.set.elapsed <sec>, time.reset.elapsed");
+            output("Game: game.state.win, game.state.lose, game.level.reload");
+            output("Fog: game.fog.toggle, game.fog.set <true/false/radius>");
+            output("World: world.enemies.remove.all, world.enemies.count");
+            output("");
+            output("Type 'clear' to clear output.");
+        });
+
+        // --- Clear Command ---
+        register("clear", (game, args) -> {
+            if (console != null) {
+                console.clearOutput();
+            }
         });
     }
 

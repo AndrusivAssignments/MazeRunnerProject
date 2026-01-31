@@ -145,6 +145,8 @@ com.badlogic.gdx.scenes.scene2d.ui.TextField$TextFieldStyle: {
 		background: text-field
 		cursor: cursor
 		selection: gray
+		messageFont: font
+		messageFontColor: gray
 	}
 }
 com.badlogic.gdx.scenes.scene2d.ui.TextTooltip$TextTooltipStyle: {
