@@ -329,6 +329,12 @@ public class GameScreen implements Screen {
             mapData = MapLoader.loadMap(this.mapPath);
         }
 
+        // Spawn random bird enemies for later levels (Days 2, 3, 4)
+        if (shouldSpawnBirds(this.mapPath)) {
+            // Spawn 5-8 random birds
+            spawnRandomBirds(mapData, 5 + MathUtils.random(3));
+        }
+
         // Create player (spawn comes from mapData.entryPoint)
         if (state == null) {
             player = new Player(mapData.entryPoint.x, mapData.entryPoint.y);
@@ -1597,6 +1603,65 @@ public class GameScreen implements Screen {
                 e.setWalls(enemyObstacles);
                 e.setPlayer(player);
                 e.setEnemies(enemyList);
+            }
+        }
+    }
+
+    private boolean shouldSpawnBirds(String mapPath) {
+        if (mapPath == null)
+            return false;
+        // Levels 2, 3, 4 (Days 2, 3, 4)
+        return mapPath.contains("Level_2") || mapPath.contains("level3") || mapPath.contains("level4");
+    }
+
+    private void spawnRandomBirds(de.tum.cit.fop.maze.utils.MapLoader.MapData mapData, int count) {
+        float minX = 0, minY = 0, maxX = 0, maxY = 0;
+
+        // Determine bounds from tmxData if available
+        if (tmxData != null && tmxData.map != null) {
+            int w = tmxData.map.getProperties().get("width", Integer.class);
+            int h = tmxData.map.getProperties().get("height", Integer.class);
+            // tilewidth/height properties in TiledMap
+            int tw = tmxData.map.getProperties().get("tilewidth", Integer.class);
+            int th = tmxData.map.getProperties().get("tileheight", Integer.class);
+            maxX = w * tw * tmxData.scale;
+            maxY = h * th * tmxData.scale;
+        } else {
+            // Fallback to walls/floor bounds
+            for (GameObject w : mapData.walls) {
+                maxX = Math.max(maxX, w.getPosition().x);
+                maxY = Math.max(maxY, w.getPosition().y);
+            }
+        }
+
+        if (maxX == 0 || maxY == 0)
+            return;
+
+        Gdx.app.log("GameScreen", "Spawning " + count + " birds in bounds " + maxX + "x" + maxY);
+
+        for (int i = 0; i < count; i++) {
+            float x, y;
+            boolean safe;
+            int attempts = 0;
+            do {
+                x = com.badlogic.gdx.math.MathUtils.random(minX + 64, maxX - 64);
+                y = com.badlogic.gdx.math.MathUtils.random(minY + 64, maxY - 64);
+                safe = true;
+                com.badlogic.gdx.math.Rectangle rect = new com.badlogic.gdx.math.Rectangle(x, y, 16, 16);
+
+                // Check walls collision
+                for (GameObject w : mapData.walls) {
+                    if (w.getBounds().overlaps(rect)) {
+                        safe = false;
+                        break;
+                    }
+                }
+                attempts++;
+            } while (!safe && attempts < 50);
+
+            if (safe) {
+                de.tum.cit.fop.maze.entities.BirdEnemy bird = new de.tum.cit.fop.maze.entities.BirdEnemy(x, y);
+                mapData.enemies.add(bird);
             }
         }
     }
