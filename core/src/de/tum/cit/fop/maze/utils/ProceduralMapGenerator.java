@@ -127,10 +127,6 @@ public class ProceduralMapGenerator {
         int trapCount = TRAP_COUNT[level] + (difficulty > 5 ? (difficulty - 5) * 10 : 0);
         placeTraps(mapData.traps, tiles, rng, trapCount, roomCenters, mapWidth, mapHeight);
 
-        // Place collectables (gems/coins) - more collectables
-        int keyCount = KEY_COUNT[level] + (difficulty > 5 ? (difficulty - 5) * 8 : 0);
-        placeKeys(mapData.keys, tiles, rng, keyCount, roomCenters, mapWidth, mapHeight);
-
         // Place powerups (good mushrooms) - significantly more powerups in endless
         int powerupCount = POWERUP_COUNT[level] * 2 + (difficulty > 5 ? (difficulty - 5) * 10 : 0);
         placePowerups(mapData.powerups, tiles, rng, powerupCount, roomCenters, mapWidth, mapHeight);
