@@ -7,6 +7,10 @@ INVINCIBILITY: {
 	class: java.lang.Integer
 	value: 53
 }
+INTERACT: {
+	class: java.lang.Integer
+	value: 38
+}
 UP: {
 	class: java.lang.Integer
 	value: 19
@@ -34,6 +38,10 @@ RIGHT: {
 LEFT: {
 	class: java.lang.Integer
 	value: 21
+}
+INTERACT: {
+	class: java.lang.Integer
+	value: 38
 }
 SPRINT: {
 	class: java.lang.Integer

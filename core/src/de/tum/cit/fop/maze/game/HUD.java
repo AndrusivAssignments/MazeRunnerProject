@@ -10,10 +10,14 @@ import com.badlogic.gdx.utils.Disposable;
 import de.tum.cit.fop.maze.entities.Player;
 import de.tum.cit.fop.maze.entities.InventoryItem;
 import de.tum.cit.fop.maze.entities.Collectible;
+import de.tum.cit.fop.maze.components.PickupNotification;
 
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class HUD implements Disposable {
     private final OrthographicCamera camera;
@@ -27,6 +31,9 @@ public class HUD implements Disposable {
     private final BitmapFont font;
     private final ShapeRenderer shapeRenderer;
     private final Texture appleIcon;
+
+    // Pickup notifications
+    private final List<PickupNotification> pickupNotifications = new ArrayList<>();
 
     private float elapsedTime = 0f;
 
@@ -395,7 +402,109 @@ public class HUD implements Disposable {
             batch.end();
         }
 
+        // --- Draw To-Do List (Right side) ---
+        renderTodoList(batch, player);
+
         renderInventory(batch, player);
+    }
+
+    private void renderTodoList(SpriteBatch batch, Player player) {
+        float todoWidth = 220f; // Made wider
+        float todoX = camera.viewportWidth - todoWidth - PADDING;
+        float todoY = camera.viewportHeight - 110;
+        float lineHeight = 24f; // Slightly more spacing
+
+        // Gather objectives
+        int appleTotal = player.getAppleTotal();
+        int teddyTotal = player.getTeddyTotal();
+        int letterTotal = player.getLetterTotal();
+        int codeTotal = player.getCodeTotal();
+
+        int taskCount = 1; // Exit is always a task
+        if (player.isRequireAllApples() && appleTotal > 0)
+            taskCount++;
+        if (teddyTotal > 0)
+            taskCount++;
+        if (letterTotal > 0)
+            taskCount++;
+        if (codeTotal > 0)
+            taskCount++;
+
+        float todoHeight = 40 + (taskCount * lineHeight); // Increased padding
+
+        // Background
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        shapeRenderer.setProjectionMatrix(camera.combined);
+
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        shapeRenderer.setColor(0f, 0f, 0f, 0.6f);
+        shapeRenderer.rect(todoX - 10, todoY - todoHeight + 20, todoWidth + 20, todoHeight + 10);
+        shapeRenderer.end();
+
+        // Border
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
+        shapeRenderer.setColor(Color.WHITE);
+        shapeRenderer.rect(todoX - 10, todoY - todoHeight + 20, todoWidth + 20, todoHeight + 10);
+        shapeRenderer.end();
+
+        Gdx.gl.glDisable(GL20.GL_BLEND);
+
+        batch.setProjectionMatrix(camera.combined);
+        batch.begin();
+
+        float oldScaleX = font.getData().scaleX;
+        float oldScaleY = font.getData().scaleY;
+        font.getData().setScale(0.5f); // Slightly larger font
+
+        // Title
+        font.setColor(Color.GOLD);
+        font.draw(batch, "OBJECTIVES", todoX, todoY);
+
+        float currentY = todoY - lineHeight - 5;
+
+        // Render Tasks
+        if (player.isRequireAllApples() && appleTotal > 0) {
+            renderTask(batch, "Collect Apples", player.getAppleCollected(), appleTotal, todoX, currentY);
+            currentY -= lineHeight;
+        }
+        if (teddyTotal > 0) {
+            renderTask(batch, "Find Teddy Bears", player.getTeddyCollected(), teddyTotal, todoX, currentY);
+            currentY -= lineHeight;
+        }
+        if (letterTotal > 0) {
+            renderTask(batch, "Find Letters", player.getLetterCollected(), letterTotal, todoX, currentY);
+            currentY -= lineHeight;
+        }
+        if (codeTotal > 0) {
+            renderTask(batch, "Find Codes", player.getCodeCollected(), codeTotal, todoX, currentY);
+            currentY -= lineHeight;
+        }
+
+        // Task: Find the exit
+        boolean canExit = player.hasAllObjectives();
+        if (canExit) {
+            font.setColor(Color.GREEN);
+            font.draw(batch, "[ ] Find the exit!", todoX, currentY);
+        } else {
+            font.setColor(Color.GRAY);
+            font.draw(batch, "[ ] Find the exit", todoX, currentY);
+        }
+
+        font.setColor(Color.WHITE);
+        font.getData().setScale(oldScaleX, oldScaleY);
+        batch.end();
+    }
+
+    private void renderTask(SpriteBatch batch, String label, int current, int total, float x, float y) {
+        boolean complete = current >= total;
+        if (complete) {
+            font.setColor(Color.GREEN);
+            font.draw(batch, "[X] " + label + " (" + current + "/" + total + ")", x, y);
+        } else {
+            font.setColor(Color.WHITE);
+            font.draw(batch, "[ ] " + label + " (" + current + "/" + total + ")", x, y);
+        }
     }
 
     /**
@@ -529,5 +638,58 @@ public class HUD implements Disposable {
 
     public void setElapsedTime(float elapsedTime) {
         this.elapsedTime = elapsedTime;
+    }
+
+    /**
+     * Add a pickup notification for a collected item.
+     * If the same item type was recently collected, stack the quantity.
+     */
+    public void addPickupNotification(Collectible.Type type) {
+        // Check if we already have a notification for this type
+        for (PickupNotification notification : pickupNotifications) {
+            if (notification.getItemType() == type) {
+                notification.addQuantity(1);
+                return;
+            }
+        }
+        // Otherwise create a new notification
+        pickupNotifications.add(new PickupNotification(type));
+    }
+
+    /**
+     * Update all pickup notifications.
+     */
+    public void updatePickupNotifications(float delta) {
+        pickupNotifications.removeIf(notification -> notification.update(delta));
+    }
+
+    /**
+     * Render pickup notifications on the left side of the screen.
+     */
+    public void renderPickupNotifications(SpriteBatch batch) {
+        if (pickupNotifications.isEmpty())
+            return;
+
+        batch.setProjectionMatrix(camera.combined);
+        batch.begin();
+
+        float oldScaleX = font.getData().scaleX;
+        float oldScaleY = font.getData().scaleY;
+        font.getData().setScale(0.5f);
+
+        float iconSize = 40f;
+        float startX = PADDING + 50; // Left side, below invincibility bar
+        float startY = camera.viewportHeight / 2 - 100; // Mid-left area
+        float spacing = iconSize + 10;
+
+        int index = 0;
+        for (PickupNotification notification : pickupNotifications) {
+            float y = startY - (index * spacing);
+            notification.draw(batch, font, startX, y, iconSize);
+            index++;
+        }
+
+        font.getData().setScale(oldScaleX, oldScaleY);
+        batch.end();
     }
 }

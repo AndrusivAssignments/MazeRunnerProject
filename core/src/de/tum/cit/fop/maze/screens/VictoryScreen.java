@@ -24,6 +24,14 @@ public class VictoryScreen extends BaseScreen {
             game.getSkillManager().addXP(score);
             Gdx.app.log("VictoryScreen", "Added " + score + " XP to skill tree");
         }
+
+        // Unlock the next level
+        int currentLevel = LevelScreen.getLevelNumberFromPath(currentMapPath);
+        if (currentLevel > 0 && currentLevel < 4) {
+            LevelScreen.unlockLevel(currentLevel + 1);
+            Gdx.app.log("VictoryScreen", "Unlocked level " + (currentLevel + 1));
+        }
+
         if (backgroundTexture != null)
             backgroundTexture.dispose();
         backgroundTexture = new Texture(Gdx.files.internal("textures/victory.jpg"));
@@ -56,8 +64,8 @@ public class VictoryScreen extends BaseScreen {
 
                     if (filename.startsWith("level-")) {
                         String numberPart = filename.substring(6, filename.indexOf(".properties"));
-                        int currentLevel = Integer.parseInt(numberPart);
-                        int nextLevel = currentLevel + 1;
+                        int propertiesLevel = Integer.parseInt(numberPart);
+                        int nextLevel = propertiesLevel + 1;
                         String nextFilename = "level-" + nextLevel + ".properties";
 
                         com.badlogic.gdx.files.FileHandle nextFile = currentFile.parent().child(nextFilename);

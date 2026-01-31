@@ -23,6 +23,7 @@ import de.tum.cit.fop.maze.screens.*;
 import de.tum.cit.fop.maze.utils.KeyBindings;
 import de.tum.cit.fop.maze.game.achievements.AchievementManager;
 import games.spooky.gdx.nativefilechooser.NativeFileChooser;
+import de.tum.cit.fop.maze.game.dialog.TutorialManager;
 
 public class MazeRunnerGame extends Game {
     private ScreenManager screenManager;
@@ -32,6 +33,7 @@ public class MazeRunnerGame extends Game {
     private ScoreManager scoreManager;
     private LeaderboardManager leaderboardManager;
     private SkillManager skillManager;
+    private TutorialManager tutorialManager;
 
     private SpriteBatch spriteBatch;
     private Skin skin;
@@ -62,6 +64,7 @@ public class MazeRunnerGame extends Game {
         scoreManager = new ScoreManager();
         leaderboardManager = new LeaderboardManager();
         skillManager = new SkillManager();
+        tutorialManager = new TutorialManager();
 
         // Initialize music
         menuMusic = Gdx.audio.newMusic(Gdx.files.internal("music/mainmusic.mp3"));
@@ -270,6 +273,10 @@ public class MazeRunnerGame extends Game {
         screenManager.showGameScreen(state.mapPath, state);
     }
 
+    public void goToStoryMode() {
+        setScreen(new StoryModeScreen(this));
+    }
+
     public void goToLevelScreen() {
         screenManager.showLevelScreen();
     }
@@ -444,6 +451,10 @@ public class MazeRunnerGame extends Game {
 
     public SkillManager getSkillManager() {
         return skillManager;
+    }
+
+    public TutorialManager getTutorialManager() {
+        return tutorialManager;
     }
 
     public void goToLeaderboard() {

@@ -27,7 +27,8 @@ public class AchievementManager {
         public int totalEnemies;
         public boolean staminaDepleted; // For "Prepared"
 
-        public LevelCompletionData(float timeElapsed, int currentHealth, int maxHealth, int enemiesDefeated, int totalEnemies, boolean staminaDepleted) {
+        public LevelCompletionData(float timeElapsed, int currentHealth, int maxHealth, int enemiesDefeated,
+                int totalEnemies, boolean staminaDepleted) {
             this.timeElapsed = timeElapsed;
             this.currentHealth = currentHealth;
             this.maxHealth = maxHealth;
@@ -48,7 +49,8 @@ public class AchievementManager {
     private void loadAchievements() {
         Json json = new Json();
         try {
-            ArrayList<Achievement> loadedList = json.fromJson(ArrayList.class, Achievement.class, Gdx.files.internal("achievements.json"));
+            ArrayList<Achievement> loadedList = json.fromJson(ArrayList.class, Achievement.class,
+                    Gdx.files.internal("achievements.json"));
             for (Achievement a : loadedList) {
                 achievements.add(a);
                 achievementMap.put(a.getId(), a);
@@ -150,6 +152,15 @@ public class AchievementManager {
         saveProgress(a);
         Gdx.app.log("AchievementManager", "Unlocked: " + a.getTitle());
         // TODO: Show on-screen notification
+    }
+
+    public void reset() {
+        for (Achievement a : achievements) {
+            a.setUnlocked(false);
+            a.setCurrentValue(0);
+            saveProgress(a);
+        }
+        Gdx.app.log("AchievementManager", "All achievements reset");
     }
 
     public List<Achievement> getAchievements() {

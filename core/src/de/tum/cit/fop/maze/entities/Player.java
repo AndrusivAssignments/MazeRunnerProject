@@ -286,6 +286,10 @@ public class Player extends GameObject {
         checkEnemyContactDamage();
         checkPowerupPickup();
 
+        // Check for remote pickup via J key or mouse click (within 2 blocks = 32
+        // pixels)
+        checkRemotePickup();
+
         float currentSpeed = speed * speedBonus; // Apply skill speed bonus
         boolean isSprinting = false;
 
@@ -474,8 +478,7 @@ public class Player extends GameObject {
                 continue;
             Rectangle cb = obj.getBounds();
             if (cb != null && pb.overlaps(cb)) {
-                de.tum.cit.fop.maze.entities.Collectible c =
-                        (de.tum.cit.fop.maze.entities.Collectible) obj;
+                de.tum.cit.fop.maze.entities.Collectible c = (de.tum.cit.fop.maze.entities.Collectible) obj;
                 if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.SHIELD) {
                     shieldHits = 3;
                 } else if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.TEDDY) {
@@ -487,10 +490,15 @@ public class Player extends GameObject {
                 } else if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.APPLE) {
                     appleCollected++;
                 }
-                
+
                 // Add to inventory
                 addItem(c.getType(), 1);
-                
+
+                // Notify GameScreen for pickup notification
+                if (game != null && game.getScreen() instanceof de.tum.cit.fop.maze.screens.GameScreen gs) {
+                    gs.onCollectiblePickup(c.getType());
+                }
+
                 it.remove();
                 break;
             }
@@ -526,6 +534,97 @@ public class Player extends GameObject {
                     game.getScoreManager().keyCollected();
                 }
                 // Do not remove yet!
+            }
+        }
+    }
+
+    /**
+     * Check for remote pickup via J key or mouse click.
+     * Player can pick up items within 2 blocks (32 pixels) distance.
+     */
+    private void checkRemotePickup() {
+        if (keyBindings == null)
+            return;
+
+        boolean interactPressed = Gdx.input.isKeyJustPressed(keyBindings.get(KeyBindings.Action.INTERACT));
+        boolean mouseClicked = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
+
+        if (!interactPressed && !mouseClicked)
+            return;
+
+        float playerCenterX = position.x + 8f;
+        float playerCenterY = position.y + 16f;
+        float pickupRange = 32f; // 2 blocks = 32 pixels
+
+        // Try to pick up powerups (mushrooms)
+        if (powerups != null) {
+            Iterator<GameObject> it = powerups.iterator();
+            while (it.hasNext()) {
+                GameObject obj = it.next();
+                float objCenterX = obj.getPosition().x + 8f;
+                float objCenterY = obj.getPosition().y + 8f;
+                float dist = Vector2.dst(playerCenterX, playerCenterY, objCenterX, objCenterY);
+
+                if (dist <= pickupRange) {
+                    // Good mushroom: increase HP by 20 (reduce stress by 20)
+                    stress = Math.max(stress - 20, 0);
+                    it.remove();
+                    return; // Only pick up one item per interaction
+                }
+            }
+        }
+
+        // Try to pick up keys
+        if (keys != null) {
+            for (GameObject obj : keys) {
+                if (!(obj instanceof de.tum.cit.fop.maze.entities.Key))
+                    continue;
+                de.tum.cit.fop.maze.entities.Key key = (de.tum.cit.fop.maze.entities.Key) obj;
+                if (key.isCollected())
+                    continue;
+
+                float objCenterX = obj.getPosition().x + 8f;
+                float objCenterY = obj.getPosition().y + 8f;
+                float dist = Vector2.dst(playerCenterX, playerCenterY, objCenterX, objCenterY);
+
+                if (dist <= pickupRange) {
+                    key.collect();
+                    collectKey();
+                    if (game != null) {
+                        game.getScoreManager().keyCollected();
+                    }
+                    return;
+                }
+            }
+        }
+
+        // Try to pick up collectibles
+        if (collectibles != null) {
+            Iterator<GameObject> it = collectibles.iterator();
+            while (it.hasNext()) {
+                GameObject obj = it.next();
+                if (!(obj instanceof de.tum.cit.fop.maze.entities.Collectible))
+                    continue;
+
+                float objCenterX = obj.getPosition().x + 8f;
+                float objCenterY = obj.getPosition().y + 8f;
+                float dist = Vector2.dst(playerCenterX, playerCenterY, objCenterX, objCenterY);
+
+                if (dist <= pickupRange) {
+                    de.tum.cit.fop.maze.entities.Collectible c = (de.tum.cit.fop.maze.entities.Collectible) obj;
+                    if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.SHIELD) {
+                        shieldHits = 3;
+                    } else if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.TEDDY) {
+                        teddyCollected++;
+                    } else if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.LETTER) {
+                        letterCollected++;
+                    } else if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.CODE) {
+                        codeCollected++;
+                    }
+                    addItem(c.getType(), 1);
+                    it.remove();
+                    return;
+                }
             }
         }
     }
@@ -811,12 +910,44 @@ public class Player extends GameObject {
         return teddyCollected;
     }
 
-    private boolean hasAllObjectives() {
+    public int getTeddyTotal() {
+        return teddyTotal;
+    }
+
+    public int getLetterCollected() {
+        return letterCollected;
+    }
+
+    public int getLetterTotal() {
+        return letterTotal;
+    }
+
+    public int getCodeCollected() {
+        return codeCollected;
+    }
+
+    public int getCodeTotal() {
+        return codeTotal;
+    }
+
+    public int getAppleCollected() {
+        return appleCollected;
+    }
+
+    public int getAppleTotal() {
+        return appleTotal;
+    }
+
+    public boolean hasAllObjectives() {
         boolean teddyOk = teddyTotal == 0 || teddyCollected >= teddyTotal;
         boolean letterOk = letterTotal == 0 || letterCollected >= letterTotal;
         boolean codeOk = codeTotal == 0 || codeCollected >= codeTotal;
         boolean applesOk = !requireAllApples || appleTotal == 0 || appleCollected >= appleTotal;
         return teddyOk && letterOk && codeOk && applesOk;
+    }
+
+    public boolean isRequireAllApples() {
+        return requireAllApples;
     }
 
     public void setRequireAllApples(boolean requireAllApples) {

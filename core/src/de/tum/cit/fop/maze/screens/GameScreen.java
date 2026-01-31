@@ -127,7 +127,7 @@ public class GameScreen implements Screen {
 
     // --- Endless Mode UI ---
     private com.badlogic.gdx.scenes.scene2d.Stage endlessStage;
-    private com.badlogic.gdx.scenes.scene2d.ui.TextButton exitButton;
+    private com.badlogic.gdx.scenes.scene2d.ui.ImageButton exitButton;
 
     // Constructor for endless mode with procedural generation
     public GameScreen(MazeRunnerGame game, long seed, int difficulty) {
@@ -228,16 +228,30 @@ public class GameScreen implements Screen {
         uiTable.setFillParent(true);
         uiTable.top().right().padTop(80).padRight(10); // Below time counter
 
-        exitButton = new com.badlogic.gdx.scenes.scene2d.ui.TextButton("Exit", game.getSkin());
-        exitButton.getLabel().setFontScale(0.8f);
+        // Initialize endless mode UI with custom exit button
+        // Load UI texture
+        Texture uiCozyTexture = new Texture(Gdx.files.internal("textures/UIBundleFree/UiCozyFree.png"));
+        uiCozyTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+
+        // User requested button below the previous one (5th row). y = 4 * 16 = 64.
+        TextureRegion xButtonRegion = new TextureRegion(uiCozyTexture, 0, 64, 16, 16);
+        com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable xButtonDrawable = new com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable(
+                xButtonRegion);
+
+        exitButton = new com.badlogic.gdx.scenes.scene2d.ui.ImageButton(xButtonDrawable);
+
+        // Scale it up a bit since 16px is small
+        exitButton.getImage().setScale(2f); // Visual scale of the image inside
+
         exitButton.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
             @Override
             public void clicked(com.badlogic.gdx.scenes.scene2d.InputEvent event, float x, float y) {
-                // End game and trigger leaderboard entry
                 game.showGameOver(mapPath, survivalTime);
             }
         });
-        uiTable.add(exitButton).width(100).height(40);
+
+        uiTable.add(exitButton).size(48, 48); // 3x size
+
         endlessStage.addActor(uiTable);
 
         // Add stage to input processor
@@ -444,8 +458,7 @@ public class GameScreen implements Screen {
                 0, 2, 3, 1,
                 0, 3,
                 32, 32,
-                0.15f
-        );
+                0.15f);
     }
 
     private boolean isLevel2Tmx() {
@@ -633,6 +646,26 @@ public class GameScreen implements Screen {
                 r.height *= tmxData.scale;
 
                 mapData.doors.add(new Door(r.x, r.y, r.width, r.height, type));
+            }
+        }
+
+        if (tmxData.rawCollectibles.size > 0) {
+            for (int i = 0; i < tmxData.rawCollectibles.size; i += 2) {
+                String type = (String) tmxData.rawCollectibles.get(i);
+                Vector2 pos = (Vector2) tmxData.rawCollectibles.get(i + 1);
+
+                // Determine collectible type based on string
+                if (type.equalsIgnoreCase("Apple")) {
+                    mapData.collectibles.add(new Collectible(pos.x, pos.y, Collectible.Type.APPLE));
+                } else if (type.equalsIgnoreCase("Teddy") || type.equalsIgnoreCase("TeddyBear")) {
+                    mapData.collectibles.add(new Collectible(pos.x, pos.y, Collectible.Type.TEDDY));
+                } else if (type.equalsIgnoreCase("Letter")) {
+                    mapData.collectibles.add(new Collectible(pos.x, pos.y, Collectible.Type.LETTER));
+                } else if (type.equalsIgnoreCase("Code")) {
+                    mapData.collectibles.add(new Collectible(pos.x, pos.y, Collectible.Type.CODE));
+                } else if (type.equalsIgnoreCase("Key")) {
+                    mapData.keys.add(new Key(pos.x, pos.y));
+                }
             }
         }
 
@@ -1331,11 +1364,14 @@ public class GameScreen implements Screen {
             Gdx.gl.glDisable(GL20.GL_BLEND);
         }
 
-
         // HUD - Rendered AFTER brightness overlay to stay bright
         int baseScore = (int) game.getScoreManager().getBaseScore();
         hud.renderUI(game.getSpriteBatch(), player, delta, isPaused || isConsoleOpen, baseScore, closestExitPos,
                 camera.zoom);
+
+        // --- Pickup Notifications ---
+        hud.updatePickupNotifications(delta);
+        hud.renderPickupNotifications(game.getSpriteBatch());
 
         // --- ENDLESS MODE UI (Level & Apple Progress) ---
         if (isEndlessMode) {
@@ -1352,8 +1388,11 @@ public class GameScreen implements Screen {
 
     // ✅ Called from Player.attack() to show floating damage numbers
     public void spawnDamageText(float x, float y, int damage) {
-        // small offset so it appears above the enemy
-        floatingTexts.add(new FloatingText(x, y + 16f, "-" + damage + " HP", 1.0f, 20f));
+        // Bouncing damage number with random horizontal velocity
+        float randomVelX = (float) (Math.random() - 0.5) * 60f; // -30 to +30
+        float velY = 80f; // Initial upward velocity
+        floatingTexts.add(new FloatingText(x, y + 16f, "-" + damage, 0.8f, randomVelX, velY,
+                com.badlogic.gdx.graphics.Color.RED, true));
     }
 
     public void spawnHintText(float x, float y, String text) {
@@ -1364,6 +1403,16 @@ public class GameScreen implements Screen {
         doorHintElapsed = 0f;
         doorHintDuration = "First collect all the bears!".equals(clean) ? DOOR_HINT_DURATION + 1f : DOOR_HINT_DURATION;
         doorHintActive = true;
+    }
+
+    /**
+     * Called when the player picks up a collectible.
+     * Triggers the pickup notification in the HUD.
+     */
+    public void onCollectiblePickup(de.tum.cit.fop.maze.entities.Collectible.Type type) {
+        if (hud != null) {
+            hud.addPickupNotification(type);
+        }
     }
 
     private void initHintFont() {

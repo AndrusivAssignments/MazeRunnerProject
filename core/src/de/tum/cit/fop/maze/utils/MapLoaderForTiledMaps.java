@@ -21,7 +21,8 @@ import com.badlogic.gdx.utils.Array;
 
 public final class MapLoaderForTiledMaps {
 
-    private MapLoaderForTiledMaps() {}
+    private MapLoaderForTiledMaps() {
+    }
 
     /** Result of parsing a TMX. */
     public static class TiledMapData {
@@ -42,6 +43,9 @@ public final class MapLoaderForTiledMaps {
         /** TMX tile size (pixels). */
         public final int tmxTileSize;
 
+        /** Collectibles found in the map (Object, Type). */
+        public final Array<Object> rawCollectibles = new Array<>();
+
         public TiledMapData(TiledMap map, float scale, int tmxTileSize) {
             this.map = map;
             this.scale = scale;
@@ -49,14 +53,17 @@ public final class MapLoaderForTiledMaps {
         }
 
         public void dispose() {
-            if (map != null) map.dispose();
+            if (map != null)
+                map.dispose();
         }
     }
 
     /**
-     * @param tmxPath path relative to assets root, e.g. "maps/tiledMaps/Level_1.tmx"
-     * @param gameTileSize your game tile size in pixels (you use 16)
-     * @param collisionLayerName object layer name that contains collisions (your TMX uses "Collision")
+     * @param tmxPath            path relative to assets root, e.g.
+     *                           "maps/tiledMaps/Level_1.tmx"
+     * @param gameTileSize       your game tile size in pixels (you use 16)
+     * @param collisionLayerName object layer name that contains collisions (your
+     *                           TMX uses "Collision")
      */
     public static TiledMapData load(String tmxPath, int gameTileSize, String collisionLayerName) {
         // ✅ CHANGED: verify TMX exists
@@ -81,8 +88,8 @@ public final class MapLoaderForTiledMaps {
             // Explicit name provided: check for Object Layer first, then any layer
             for (MapLayer layer : map.getLayers()) {
                 if (layer.getName().equalsIgnoreCase(layerToUse) && !(layer instanceof TiledMapTileLayer)) {
-                     collisionLayer = layer;
-                     break;
+                    collisionLayer = layer;
+                    break;
                 }
             }
             if (collisionLayer == null) {
@@ -90,7 +97,7 @@ public final class MapLoaderForTiledMaps {
             }
         } else {
             // No name provided: search for candidates
-            String[] candidates = {"Collision", "Collisions", "Walls", "Wall", "Solid", "solids"};
+            String[] candidates = { "Collision", "Collisions", "Walls", "Wall", "Solid", "solids" };
             // 1. Prefer Object Layer
             for (String c : candidates) {
                 for (MapLayer layer : map.getLayers()) {
@@ -99,13 +106,15 @@ public final class MapLoaderForTiledMaps {
                         break;
                     }
                 }
-                if (collisionLayer != null) break;
+                if (collisionLayer != null)
+                    break;
             }
             // 2. Fallback to any layer
             if (collisionLayer == null) {
                 for (String c : candidates) {
                     collisionLayer = map.getLayers().get(c);
-                    if (collisionLayer != null) break;
+                    if (collisionLayer != null)
+                        break;
                 }
             }
         }
@@ -121,14 +130,26 @@ public final class MapLoaderForTiledMaps {
         // -------------------- SPAWNS --------------------
         // ✅ CHANGED: your TMX has TWO spawn layers: "Player Spawn" and "Enemy Spawn"
         MapLayer playerLayer = map.getLayers().get("Player Spawn");
-        if (playerLayer != null) extractSpawns(playerLayer.getObjects(), out, scale);
+        if (playerLayer != null)
+            extractSpawns(playerLayer.getObjects(), out, scale);
 
         MapLayer enemyLayer = map.getLayers().get("Enemy Spawn");
-        if (enemyLayer != null) extractSpawns(enemyLayer.getObjects(), out, scale);
+        if (enemyLayer != null)
+            extractSpawns(enemyLayer.getObjects(), out, scale);
 
         // Optional combined layer support
         MapLayer spawnsLayer = map.getLayers().get("Spawns");
-        if (spawnsLayer != null) extractSpawns(spawnsLayer.getObjects(), out, scale);
+        if (spawnsLayer != null)
+            extractSpawns(spawnsLayer.getObjects(), out, scale);
+
+        // -------------------- COLLECTIBLES --------------------
+        String[] collectibleLayers = { "Objects", "Collectibles", "Items", "Object Layer 1", "Apples" };
+        for (String layerName : collectibleLayers) {
+            MapLayer layer = map.getLayers().get(layerName);
+            if (layer != null) {
+                extractCollectibles(layer.getObjects(), out, scale);
+            }
+        }
 
         return out;
     }
@@ -184,8 +205,10 @@ public final class MapLoaderForTiledMaps {
             String type = obj.getProperties().get("type", String.class);
             String kind = obj.getProperties().get("kind", String.class);
 
-            if (type == null) type = "";
-            if (kind == null) kind = "";
+            if (type == null)
+                type = "";
+            if (kind == null)
+                kind = "";
 
             boolean isPlayer =
 
@@ -194,17 +217,40 @@ public final class MapLoaderForTiledMaps {
                             || "player".equalsIgnoreCase(type)
                             || "player".equalsIgnoreCase(kind);
 
-            boolean isEnemy =
-                    "Enemy Spawn".equalsIgnoreCase(type)
-                            || "EnemySpawn".equalsIgnoreCase(name)
-                            || "enemy".equalsIgnoreCase(type)
-                            || "enemy".equalsIgnoreCase(kind);
-
+            boolean isEnemy = "Enemy Spawn".equalsIgnoreCase(type)
+                    || "EnemySpawn".equalsIgnoreCase(name)
+                    || "enemy".equalsIgnoreCase(type)
+                    || "enemy".equalsIgnoreCase(kind);
             Vector2 pos = getObjectPosition(obj, scale);
-            if (pos == null) continue;
+            if (pos == null)
+                continue;
 
-            if (isPlayer && out.playerSpawn == null) out.playerSpawn = pos;
-            else if (isEnemy) out.enemySpawns.add(pos);
+            if (isPlayer && out.playerSpawn == null)
+                out.playerSpawn = pos;
+            else if (isEnemy)
+                out.enemySpawns.add(pos);
+        }
+    }
+
+    private static void extractCollectibles(MapObjects objects, TiledMapData out, float scale) {
+        for (MapObject obj : objects) {
+            Vector2 pos = getObjectPosition(obj, scale);
+            if (pos == null)
+                continue;
+
+            // Check properties for type
+            String name = obj.getName() != null ? obj.getName() : "";
+            String type = obj.getProperties().get("type", String.class);
+            if (type == null)
+                type = name;
+
+            if (type != null && !type.isEmpty()) {
+                // Store as Object pair or custom class?
+                // For now, simpler to just store raw data to be processed by GameScreen
+                // using a simple wrapper or just MapObject properties
+                out.rawCollectibles.add(type); // Store type
+                out.rawCollectibles.add(pos); // Store position
+            }
         }
     }
 
@@ -229,7 +275,8 @@ public final class MapLoaderForTiledMaps {
         // fallback for Point objects
         Float x = obj.getProperties().get("x", Float.class);
         Float y = obj.getProperties().get("y", Float.class);
-        if (x != null && y != null) return new Vector2(x * scale, y * scale);
+        if (x != null && y != null)
+            return new Vector2(x * scale, y * scale);
 
         return null;
     }
@@ -246,10 +293,14 @@ public final class MapLoaderForTiledMaps {
         for (int i = 0; i < v.length; i += 2) {
             float x = v[i];
             float y = v[i + 1];
-            if (x < minX) minX = x;
-            if (y < minY) minY = y;
-            if (x > maxX) maxX = x;
-            if (y > maxY) maxY = y;
+            if (x < minX)
+                minX = x;
+            if (y < minY)
+                minY = y;
+            if (x > maxX)
+                maxX = x;
+            if (y > maxY)
+                maxY = y;
         }
         return new Rectangle(minX * scale, minY * scale, (maxX - minX) * scale, (maxY - minY) * scale);
     }
@@ -262,10 +313,14 @@ public final class MapLoaderForTiledMaps {
         for (int i = 0; i < v.length; i += 2) {
             float x = v[i];
             float y = v[i + 1];
-            if (x < minX) minX = x;
-            if (y < minY) minY = y;
-            if (x > maxX) maxX = x;
-            if (y > maxY) maxY = y;
+            if (x < minX)
+                minX = x;
+            if (y < minY)
+                minY = y;
+            if (x > maxX)
+                maxX = x;
+            if (y > maxY)
+                maxY = y;
         }
         return new Rectangle(minX * scale, minY * scale, (maxX - minX) * scale, (maxY - minY) * scale);
     }

@@ -125,6 +125,17 @@ public class SettingsScreen implements Screen {
         });
         container.add(resetButton).padTop(20).row();
 
+        // Clear Progress button - resets all game data
+        TextButton clearProgressButton = new TextButton("Clear All Progress", game.getSkin());
+        clearProgressButton.setColor(1f, 0.3f, 0.3f, 1f); // Red tint to indicate danger
+        clearProgressButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                showClearProgressConfirmation();
+            }
+        });
+        container.add(clearProgressButton).padTop(10).row();
+
         TextButton backButton = new TextButton("Back", game.getSkin());
         backButton.addListener(new ChangeListener() {
             @Override
@@ -193,5 +204,48 @@ public class SettingsScreen implements Screen {
 
     @Override
     public void resume() {
+    }
+
+    private void showClearProgressConfirmation() {
+        // Create a dialog for confirmation
+        com.badlogic.gdx.scenes.scene2d.ui.Dialog dialog = new com.badlogic.gdx.scenes.scene2d.ui.Dialog("Confirm",
+                game.getSkin()) {
+            @Override
+            protected void result(Object object) {
+                if ((Boolean) object) {
+                    // User confirmed - clear all progress
+                    com.badlogic.gdx.Preferences levelPrefs = Gdx.app.getPreferences("MazeRunnerProgress");
+                    levelPrefs.clear();
+                    levelPrefs.flush();
+
+                    if (game.getSkillManager() != null) {
+                        game.getSkillManager().reset();
+                    }
+
+                    if (game.getLeaderboardManager() != null) {
+                        game.getLeaderboardManager().clearScores();
+                    }
+
+                    if (game.getAchievementManager() != null) {
+                        game.getAchievementManager().reset();
+                    }
+
+                    com.badlogic.gdx.Preferences savePrefs = Gdx.app.getPreferences("MazeRunnerSave");
+                    savePrefs.clear();
+                    savePrefs.flush();
+
+                    Gdx.app.log("SettingsScreen", "All progress cleared!");
+                }
+                rebuildUI();
+            }
+        };
+
+        dialog.text("Are you sure you want to delete\nALL game progress?\n\nThis cannot be undone!");
+        dialog.button("Yes", true);
+        dialog.button("No", false);
+        dialog.key(com.badlogic.gdx.Input.Keys.Y, true);
+        dialog.key(com.badlogic.gdx.Input.Keys.N, false);
+        dialog.key(com.badlogic.gdx.Input.Keys.ESCAPE, false);
+        dialog.show(stage);
     }
 }

@@ -20,7 +20,8 @@ public class CommandManager {
     }
 
     public void handleCommand(MazeRunnerGame game, String input) {
-        if (input == null || input.trim().isEmpty()) return;
+        if (input == null || input.trim().isEmpty())
+            return;
 
         String[] parts = input.trim().split("\\s+");
         String commandName = parts[0];
@@ -55,38 +56,47 @@ public class CommandManager {
 
         // --- Inventory Commands ---
         register("inventory.add.key", new IntPlayerCommand((p, val) -> {
-            for (int i = 0; i < val; i++) p.collectKey();
+            for (int i = 0; i < val; i++)
+                p.collectKey();
         }));
-        // Remove key not directly supported by Player yet, but we can simulate logic or add method.
+        // Remove key not directly supported by Player yet, but we can simulate logic or
+        // add method.
         // For now, let's assume removing key means setting hasKey to false if val > 0
         register("inventory.remove.key", new IntPlayerCommand((p, val) -> {
-            if (val > 0) p.setHasKey(false);
+            if (val > 0)
+                p.setHasKey(false);
         }));
 
         // --- Score Commands ---
         register("score.set.value", new CommandWithGameScreen((screen, args, game) -> {
-            if (args.length < 1) return;
+            if (args.length < 1)
+                return;
             try {
                 int val = Integer.parseInt(args[0]);
                 game.getScoreManager().setScore(val, screen.getHUD().getElapsedTime());
-            } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException ignored) {
+            }
         }));
 
         register("score.add.value", new CommandWithGameScreen((screen, args, game) -> {
-            if (args.length < 1) return;
+            if (args.length < 1)
+                return;
             try {
                 int val = Integer.parseInt(args[0]);
                 game.getScoreManager().addScore(val);
-            } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException ignored) {
+            }
         }));
 
         // --- Time Commands ---
         register("time.set.elapsed", new CommandWithGameScreen((screen, args, game) -> {
-             if (args.length < 1) return;
-             try {
-                 float val = Float.parseFloat(args[0]);
-                 screen.getHUD().setElapsedTime(val);
-             } catch (NumberFormatException ignored) {}
+            if (args.length < 1)
+                return;
+            try {
+                float val = Float.parseFloat(args[0]);
+                screen.getHUD().setElapsedTime(val);
+            } catch (NumberFormatException ignored) {
+            }
         }));
 
         register("time.reset.elapsed", new CommandWithGameScreen((screen, args, game) -> {
@@ -95,14 +105,14 @@ public class CommandManager {
 
         // --- Game Flow Commands ---
         register("game.state.win", (game, args) -> {
-             float time = 0;
-             String map = "maps/level-1.properties";
-             if (game.getScreen() instanceof GameScreen) {
-                 GameScreen gs = (GameScreen) game.getScreen();
-                 time = gs.getHUD().getElapsedTime();
-                 map = gs.getMapPath();
-             }
-             game.showVictory(map, game.getScoreManager().calculateFinalScore(time), time);
+            float time = 0;
+            String map = "maps/level-1.properties";
+            if (game.getScreen() instanceof GameScreen) {
+                GameScreen gs = (GameScreen) game.getScreen();
+                time = gs.getHUD().getElapsedTime();
+                map = gs.getMapPath();
+            }
+            game.showVictory(map, game.getScoreManager().calculateFinalScore(time), time);
         });
 
         register("game.state.lose", (game, args) -> {
@@ -131,7 +141,8 @@ public class CommandManager {
         }));
 
         register("game.fog.set", new CommandWithGameScreen((screen, args, game) -> {
-            if (args.length < 1) return;
+            if (args.length < 1)
+                return;
             String arg = args[0].toLowerCase();
             if (arg.equals("true") || arg.equals("false") || arg.equals("on") || arg.equals("off")) {
                 boolean val = Boolean.parseBoolean(arg) || arg.equals("on");
@@ -156,8 +167,8 @@ public class CommandManager {
         // world.enemies.spawn -> Requires logic to add enemy to map data in GameScreen
         // world.enemies.remove.all -> Requires accessing mapData in GameScreen
         register("world.enemies.remove.all", new CommandWithGameScreen((screen, args, game) -> {
-             screen.removeAllEnemies();
-             Gdx.app.log("Console", "All enemies removed.");
+            screen.removeAllEnemies();
+            Gdx.app.log("Console", "All enemies removed.");
         }));
 
         register("world.enemies.count", new CommandWithGameScreen((screen, args, game) -> {
@@ -166,15 +177,53 @@ public class CommandManager {
 
         register("world.enemies.spawn", new CommandWithGameScreen((screen, args, game) -> {
             // Spawn near player
-             if (screen.getPlayer() != null) {
-                 float x = screen.getPlayer().getPosition().x + 32;
-                 float y = screen.getPlayer().getPosition().y;
-                 // Note: We need to add it to the mapData.enemies list.
-                 // We don't have direct access to mapData from here unless we expose it or add a spawnEnemy method to GameScreen.
-                 // For now, logging.
-                 Gdx.app.log("Console", "Spawn enemy command received. (Implementation pending GameScreen support)");
-             }
+            if (screen.getPlayer() != null) {
+                float x = screen.getPlayer().getPosition().x + 32;
+                float y = screen.getPlayer().getPosition().y;
+                // Note: We need to add it to the mapData.enemies list.
+                // We don't have direct access to mapData from here unless we expose it or add a
+                // spawnEnemy method to GameScreen.
+                // For now, logging.
+                Gdx.app.log("Console", "Spawn enemy command received. (Implementation pending GameScreen support)");
+            }
         }));
+
+        // --- Help Command ---
+        register("help", (game, args) -> {
+            Gdx.app.log("Console", "=== Available Commands ===");
+            Gdx.app.log("Console", "--- Player Commands ---");
+            Gdx.app.log("Console", "  player.set.stress <value>      - Set player stress level");
+            Gdx.app.log("Console", "  player.modify.stress <value>   - Modify player stress by value");
+            Gdx.app.log("Console", "  player.set.health <value>      - Set player health");
+            Gdx.app.log("Console", "  player.modify.health <value>   - Modify player health by value");
+            Gdx.app.log("Console", "  player.set.stamina <value>     - Set player stamina");
+            Gdx.app.log("Console", "  player.state.kill              - Kill player");
+            Gdx.app.log("Console", "--- Inventory Commands ---");
+            Gdx.app.log("Console", "  inventory.add.key <count>      - Add keys to inventory");
+            Gdx.app.log("Console", "  inventory.remove.key <count>   - Remove keys from inventory");
+            Gdx.app.log("Console", "--- Score Commands ---");
+            Gdx.app.log("Console", "  score.set.value <value>        - Set score to value");
+            Gdx.app.log("Console", "  score.add.value <value>        - Add value to score");
+            Gdx.app.log("Console", "--- Time Commands ---");
+            Gdx.app.log("Console", "  time.set.elapsed <seconds>     - Set elapsed time");
+            Gdx.app.log("Console", "  time.reset.elapsed             - Reset elapsed time to 0");
+            Gdx.app.log("Console", "--- Game Flow Commands ---");
+            Gdx.app.log("Console", "  game.state.win                 - Trigger victory screen");
+            Gdx.app.log("Console", "  game.state.lose                - Trigger game over screen");
+            Gdx.app.log("Console", "  game.level.reload              - Reload current level");
+            Gdx.app.log("Console", "  game.state.pause               - Pause the game");
+            Gdx.app.log("Console", "  game.state.resume              - Resume the game");
+            Gdx.app.log("Console", "--- Fog Commands ---");
+            Gdx.app.log("Console", "  game.fog.toggle                - Toggle fog on/off");
+            Gdx.app.log("Console", "  game.fog.set <true/false/radius> - Set fog state or radius");
+            Gdx.app.log("Console", "--- World Commands ---");
+            Gdx.app.log("Console", "  world.enemies.remove.all       - Remove all enemies");
+            Gdx.app.log("Console", "  world.enemies.count            - Show enemy count");
+            Gdx.app.log("Console", "  world.enemies.spawn            - Spawn enemy near player");
+            Gdx.app.log("Console", "--- Other ---");
+            Gdx.app.log("Console", "  help                           - Show this help message");
+            Gdx.app.log("Console", "===========================");
+        });
     }
 
     // --- Helper Classes to Avoid Repetition ---
@@ -189,6 +238,7 @@ public class CommandManager {
                 Gdx.app.log("Console", "Command requires GameScreen active.");
             }
         }
+
         protected abstract void execute(GameScreen screen, String[] args, MazeRunnerGame game);
     }
 
@@ -244,9 +294,9 @@ public class CommandManager {
 
         @Override
         protected void execute(GameScreen screen, String[] args, MazeRunnerGame game) {
-             if (screen.getPlayer() != null) {
-                 action.accept(screen.getPlayer());
-             }
+            if (screen.getPlayer() != null) {
+                action.accept(screen.getPlayer());
+            }
         }
     }
 }

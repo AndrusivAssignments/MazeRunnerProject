@@ -32,11 +32,10 @@ public class EntryScreen implements Screen {
 
         // Fade in, wait, fade out, then switch screen
         label.addAction(Actions.sequence(
-            Actions.fadeIn(1.5f),
-            Actions.delay(2f),
-            Actions.fadeOut(1.5f),
-            Actions.run(game::goToMenu)
-        ));
+                Actions.fadeIn(1.5f),
+                Actions.delay(2f),
+                Actions.fadeOut(1.5f),
+                Actions.run(game::goToStoryMode)));
     }
 
     @Override
@@ -52,10 +51,10 @@ public class EntryScreen implements Screen {
 
         stage.act(delta);
         stage.draw();
-        
+
         // Allow skipping with a click or key press
         if (Gdx.input.isTouched() || Gdx.input.isKeyJustPressed(com.badlogic.gdx.Input.Keys.ANY_KEY)) {
-             game.goToMenu();
+            game.goToStoryMode();
         }
     }
 

@@ -25,7 +25,7 @@ public class LeaderboardManager {
         Preferences prefs = Gdx.app.getPreferences(PREFS_NAME);
         String scoresJson = prefs.getString(KEY_SCORES, "[]");
         Gdx.app.log("LeaderboardManager", "Loading scores: " + scoresJson);
-        
+
         Json json = new Json();
         try {
             highScores = json.fromJson(ArrayList.class, HighScore.class, scoresJson);
@@ -50,11 +50,11 @@ public class LeaderboardManager {
     public void addScore(HighScore score) {
         highScores.add(score);
         Collections.sort(highScores);
-        
+
         if (highScores.size() > MAX_SCORES) {
             highScores.remove(highScores.size() - 1);
         }
-        
+
         saveScores();
     }
 
@@ -62,8 +62,15 @@ public class LeaderboardManager {
         return Collections.unmodifiableList(highScores);
     }
 
+    public void clearScores() {
+        highScores.clear();
+        saveScores();
+        Gdx.app.log("LeaderboardManager", "All scores cleared");
+    }
+
     public boolean isHighScore(int score) {
-        if (highScores.size() < MAX_SCORES) return true;
+        if (highScores.size() < MAX_SCORES)
+            return true;
         return score > highScores.get(highScores.size() - 1).getScore();
     }
 }

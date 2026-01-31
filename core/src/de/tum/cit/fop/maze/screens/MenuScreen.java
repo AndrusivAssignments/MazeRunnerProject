@@ -13,10 +13,7 @@ import de.tum.cit.fop.maze.game.MazeRunnerGame;
  * It extends the LibGDX Screen class and sets up the UI components for the
  * menu.
  */
-
 public class MenuScreen extends BaseScreen {
-    private TextButton loadGameButton;
-    private Label noSaveLabel;
 
     public MenuScreen(MazeRunnerGame game) {
         super(game);
@@ -24,24 +21,22 @@ public class MenuScreen extends BaseScreen {
 
     @Override
     protected void createUI() {
-        Label title = new Label("草泥马垃圾队友", game.getSkin());
-        table.add(title).padBottom(80).row();
 
-        TextButton newGameButton = new TextButton("New Game", game.getSkin());
-        table.add(newGameButton).width(300).row();
-        newGameButton.addListener(new ChangeListener() {
+        TextButton storyButton = new TextButton("Story", game.getSkin());
+        table.add(storyButton).width(300).row();
+        storyButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
                 Preferences prefs = Gdx.app.getPreferences("MazeRunnerSave");
-                prefs.remove("gameState");
-                prefs.flush();
-                Gdx.app.log("Game", "Previous save file deleted.");
-                game.setEndlessMode(false);
-                game.goToLevelScreen();
+                if (prefs.contains("gameState")) {
+                    game.loadGame();
+                } else {
+                    game.goToLevelScreen(); // Or goToGame("maps/level1/Level_1.tmx")
+                }
             }
         });
 
-        TextButton endlessSurvivalButton = new TextButton("Endless Survival", game.getSkin());
+        TextButton endlessSurvivalButton = new TextButton("Endless Mode", game.getSkin());
         table.add(endlessSurvivalButton).width(300).padTop(20).row();
         endlessSurvivalButton.addListener(new ChangeListener() {
             @Override
@@ -77,21 +72,6 @@ public class MenuScreen extends BaseScreen {
             }
         });
 
-        loadGameButton = new TextButton("Load Game", game.getSkin());
-        table.add(loadGameButton).width(300).padTop(20).row();
-        loadGameButton.addListener(new ChangeListener() {
-            @Override
-            public void changed(ChangeEvent event, Actor actor) {
-                if (!loadGameButton.isDisabled()) {
-                    game.loadGame();
-                }
-            }
-        });
-
-        noSaveLabel = new Label("No saved progress found", game.getSkin(), "dim");
-        noSaveLabel.setVisible(false);
-        table.add(noSaveLabel).padTop(10).row();
-
         TextButton exitButton = new TextButton("Exit", game.getSkin());
         table.add(exitButton).width(300).padTop(20);
         exitButton.addListener(new ChangeListener() {
@@ -100,18 +80,5 @@ public class MenuScreen extends BaseScreen {
                 Gdx.app.exit();
             }
         });
-    }
-
-    @Override
-    public void show() {
-        super.show();
-        Preferences prefs = Gdx.app.getPreferences("MazeRunnerSave");
-        if (prefs.contains("gameState")) {
-            loadGameButton.setDisabled(false);
-            noSaveLabel.setVisible(false);
-        } else {
-            loadGameButton.setDisabled(true);
-            noSaveLabel.setVisible(true);
-        }
     }
 }

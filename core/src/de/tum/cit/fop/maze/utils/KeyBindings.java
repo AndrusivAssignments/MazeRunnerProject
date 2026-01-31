@@ -8,7 +8,7 @@ import com.badlogic.gdx.utils.ObjectMap;
 public class KeyBindings {
 
     public enum Action {
-        UP, DOWN, LEFT, RIGHT, SPRINT, ATTACK, INVINCIBILITY
+        UP, DOWN, LEFT, RIGHT, SPRINT, ATTACK, INVINCIBILITY, INTERACT
     }
 
     private ObjectMap<Action, Integer> keymap;
@@ -65,6 +65,8 @@ public class KeyBindings {
             keymap.put(Action.ATTACK, Input.Keys.SPACE);
         if (!keymap.containsKey(Action.INVINCIBILITY))
             keymap.put(Action.INVINCIBILITY, Input.Keys.Y);
+        if (!keymap.containsKey(Action.INTERACT))
+            keymap.put(Action.INTERACT, Input.Keys.J);
     }
 
     public void save() {
@@ -80,6 +82,7 @@ public class KeyBindings {
         keymap.put(Action.SPRINT, Input.Keys.SHIFT_LEFT);
         keymap.put(Action.ATTACK, Input.Keys.SPACE);
         keymap.put(Action.INVINCIBILITY, Input.Keys.Y);
+        keymap.put(Action.INTERACT, Input.Keys.J);
     }
 
     public int get(Action action) {

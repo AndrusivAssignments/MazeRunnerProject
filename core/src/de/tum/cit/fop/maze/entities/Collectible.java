@@ -19,6 +19,7 @@ public class Collectible extends GameObject {
     }
 
     private static Texture appleTexture;
+    private static Texture appleIconTexture;
     private static Texture hpTexture;
     private static Texture shieldTexture;
     private static Texture teddyTexture;
@@ -40,6 +41,10 @@ public class Collectible extends GameObject {
             TextureRegion[] row = frames[0];
             appleAnim = new Animation<>(0.08f, row);
             appleAnim.setPlayMode(Animation.PlayMode.LOOP);
+        }
+        if (appleIconTexture == null) {
+            appleIconTexture = new Texture(Gdx.files.internal("textures/apple_icon.png"));
+            appleIconTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         }
         if (hpTexture == null) {
             hpTexture = new Texture(Gdx.files.internal("textures/heart.png"));
@@ -64,7 +69,7 @@ public class Collectible extends GameObject {
 
     public static Texture getTexture(Type type) {
         return switch (type) {
-            case APPLE -> appleTexture;
+            case APPLE -> appleIconTexture;
             case HP -> hpTexture;
             case SHIELD -> shieldTexture;
             case TEDDY -> teddyTexture;

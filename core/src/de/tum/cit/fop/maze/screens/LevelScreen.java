@@ -1,8 +1,10 @@
 package de.tum.cit.fop.maze.screens;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
@@ -21,6 +23,9 @@ public class LevelScreen implements Screen {
     private final Stage stage;
     private Texture backgroundTexture;
 
+    private static final String PREFS_NAME = "MazeRunnerProgress";
+    private static final String KEY_UNLOCKED_LEVEL = "unlockedLevel";
+
     public LevelScreen(MazeRunnerGame game) {
         this.game = game;
         this.stage = new Stage(new ScreenViewport());
@@ -36,25 +41,44 @@ public class LevelScreen implements Screen {
 
         Table levelButtonTable = new Table(game.getSkin());
 
+        // Get unlocked level (1-based, default is 1 = only Day 1 unlocked)
+        int unlockedLevel = getUnlockedLevel();
+
         // Hardcoded level paths - reorganized level order
-        java.util.Map<String, String> levels = new java.util.LinkedHashMap<>();
-        levels.put("Day 1", "maps/level1/Level_1.tmx");
-        levels.put("Day 2", "maps/level3/level3-map.tmx"); // Was Day 3
-        levels.put("Day 3", "maps/Level_4/Level_4.tmx"); // Level 4 assets
-        levels.put("Day 4", "maps/Level_2/Level_2.tmx"); // Was Day 2, now final level
+        String[][] levels = {
+                { "Day 1", "maps/level1/Level_1.tmx" },
+                { "Day 2", "maps/level3/level3-map.tmx" },
+                { "Day 3", "maps/Level_4/Level_4.tmx" },
+                { "Day 4", "maps/Level_2/Level_2.tmx" }
+        };
 
-        for (java.util.Map.Entry<String, String> entry : levels.entrySet()) {
-            String dayName = entry.getKey();
-            String path = entry.getValue();
+        for (int i = 0; i < levels.length; i++) {
+            String dayName = levels[i][0];
+            String path = levels[i][1];
+            int levelNumber = i + 1;
+            boolean isUnlocked = levelNumber <= unlockedLevel;
 
-            TextButton levelButton = new TextButton(dayName, game.getSkin());
-            levelButton.addListener(new ChangeListener() {
-                @Override
-                public void changed(ChangeEvent event, Actor actor) {
-                    Gdx.app.log("LevelScreen", "Loading " + dayName + " from " + path);
-                    game.goToGame(path);
-                }
-            });
+            TextButton levelButton = new TextButton(dayName + (isUnlocked ? "" : " 🔒"), game.getSkin());
+
+            if (isUnlocked) {
+                levelButton.addListener(new ChangeListener() {
+                    @Override
+                    public void changed(ChangeEvent event, Actor actor) {
+                        Gdx.app.log("LevelScreen", "Loading " + dayName + " from " + path);
+                        game.goToGame(path);
+                    }
+                });
+            } else {
+                // Disable locked levels visually
+                levelButton.setColor(0.5f, 0.5f, 0.5f, 1f);
+                levelButton.addListener(new ChangeListener() {
+                    @Override
+                    public void changed(ChangeEvent event, Actor actor) {
+                        // Do nothing for locked levels, or show a message
+                        Gdx.app.log("LevelScreen", dayName + " is locked. Beat the previous level first!");
+                    }
+                });
+            }
             levelButtonTable.add(levelButton).width(150).height(50).pad(10);
         }
 
@@ -68,6 +92,44 @@ public class LevelScreen implements Screen {
                 game.goToMenu();
             }
         });
+    }
+
+    /**
+     * Get the highest unlocked level number (1-based).
+     */
+    public static int getUnlockedLevel() {
+        Preferences prefs = Gdx.app.getPreferences(PREFS_NAME);
+        return prefs.getInteger(KEY_UNLOCKED_LEVEL, 1);
+    }
+
+    /**
+     * Unlock a specific level (and all previous levels).
+     */
+    public static void unlockLevel(int levelNumber) {
+        Preferences prefs = Gdx.app.getPreferences(PREFS_NAME);
+        int current = prefs.getInteger(KEY_UNLOCKED_LEVEL, 1);
+        if (levelNumber > current) {
+            prefs.putInteger(KEY_UNLOCKED_LEVEL, levelNumber);
+            prefs.flush();
+            Gdx.app.log("LevelScreen", "Unlocked level " + levelNumber);
+        }
+    }
+
+    /**
+     * Get the level number from a map path.
+     */
+    public static int getLevelNumberFromPath(String mapPath) {
+        if (mapPath == null)
+            return 0;
+        if (mapPath.contains("Level_1.tmx") || mapPath.contains("level1/"))
+            return 1;
+        if (mapPath.contains("level3-map.tmx") || mapPath.contains("level3/"))
+            return 2;
+        if (mapPath.contains("Level_4.tmx") || mapPath.contains("Level_4/"))
+            return 3;
+        if (mapPath.contains("Level_2.tmx") || mapPath.contains("Level_2/"))
+            return 4;
+        return 0;
     }
 
     @Override
