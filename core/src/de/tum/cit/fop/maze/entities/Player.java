@@ -7,12 +7,14 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import de.tum.cit.fop.maze.components.CharacterAnimator;
 import de.tum.cit.fop.maze.components.DamageVisualEffect;
 import de.tum.cit.fop.maze.utils.KeyBindings;
 
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
@@ -28,6 +30,14 @@ public class Player extends GameObject {
     private static TextureRegion attackDownRegion;
     private static TextureRegion attackLeftRegion;
     private static TextureRegion attackRightRegion;
+    private static Texture attackFxTexture;
+    private static TextureRegion[] attackFxFrames;
+    private static final int ATTACK_FX_FRAMES = 4;
+    private static final int ATTACK_FX_FRAME_W = 16;
+    private static final int ATTACK_FX_FRAME_H = 16;
+    private static final int ATTACK_FX_FRAME_STEP = 16;
+    private static final float ATTACK_FX_FRAME_DURATION = 0.08f;
+    private static final float ATTACK_FX_SIZE = 12f;
     private static com.badlogic.gdx.graphics.g2d.Animation<TextureRegion> redHoodUpAnim;
     private static com.badlogic.gdx.graphics.g2d.Animation<TextureRegion> redHoodDownAnim;
     private static com.badlogic.gdx.graphics.g2d.Animation<TextureRegion> redHoodRightAnim;
@@ -80,6 +90,7 @@ public class Player extends GameObject {
     private float attackTimer = 0f;
     private static final float ATTACK_VISUAL_DURATION = 0.2f;
     private float attackVisualTimer = 0f;
+    private final List<AttackEffect> attackEffects = new ArrayList<>();
 
     // Trap damage
     private float trapDamageCooldown = 1.7f; // seconds between damage ticks
@@ -173,6 +184,15 @@ public class Player extends GameObject {
         if (attackRightTexture == null) {
             attackRightTexture = new Texture(Gdx.files.internal("textures/redlittlehood/Attack_right.png"));
             attackRightRegion = new TextureRegion(attackRightTexture);
+        }
+        if (attackFxTexture == null) {
+            attackFxTexture = new Texture(Gdx.files.internal("textures/redlittlehood/Attack_Animation.png"));
+            attackFxFrames = new TextureRegion[ATTACK_FX_FRAMES];
+            for (int i = 0; i < ATTACK_FX_FRAMES; i++) {
+                int fxX = i * ATTACK_FX_FRAME_STEP;
+                attackFxFrames[i] = new TextureRegion(attackFxTexture, fxX, 0, ATTACK_FX_FRAME_W,
+                        ATTACK_FX_FRAME_H);
+            }
         }
 
         // Fallback animator (single frame), used for attack logic.
@@ -322,7 +342,34 @@ public class Player extends GameObject {
             tryAttack();
             attackTimer = attackCooldown;
             attackVisualTimer = ATTACK_VISUAL_DURATION;
+            spawnAttackEffect(getAttackFxX(), getAttackFxY());
         }
+    }
+
+    private float getAttackFxX() {
+        float pX = getPosition().x;
+        float pY = getPosition().y;
+        float pW = 16f;
+        float pH = 32f;
+        float centerX = pX + pW / 2f - ATTACK_FX_SIZE / 2f;
+        return switch (facing) {
+            case LEFT -> centerX - 14f;
+            case RIGHT -> centerX + 14f;
+            default -> centerX;
+        };
+    }
+
+    private float getAttackFxY() {
+        float pX = getPosition().x;
+        float pY = getPosition().y;
+        float pW = 16f;
+        float pH = 32f;
+        float centerY = pY + pH / 2f - ATTACK_FX_SIZE / 2f;
+        return switch (facing) {
+            case UP -> centerY + 14f;
+            case DOWN -> centerY - 14f;
+            default -> centerY;
+        };
     }
 
     public CharacterAnimator.Direction getFacing() {
@@ -334,6 +381,16 @@ public class Player extends GameObject {
         attackTimer -= delta;
         if (attackVisualTimer > 0f) {
             attackVisualTimer -= delta;
+        }
+        if (!attackEffects.isEmpty()) {
+            Iterator<AttackEffect> it = attackEffects.iterator();
+            while (it.hasNext()) {
+                AttackEffect fx = it.next();
+                fx.timeLeft -= delta;
+                if (fx.timeLeft <= 0f) {
+                    it.remove();
+                }
+            }
         }
         trapDamageTimer -= delta;
         enemyDamageTimer -= delta;
@@ -795,6 +852,14 @@ public class Player extends GameObject {
         if (closest != null) {
             closest.takeHit();
             closest.applyKnockbackFrom(getBounds());
+            Rectangle eb = closest.getBounds();
+            if (eb != null) {
+                float fx = eb.x + eb.width / 2f - ATTACK_FX_SIZE / 2f;
+                float fy = eb.y + eb.height / 2f - ATTACK_FX_SIZE / 2f;
+                spawnAttackEffect(fx, fy);
+            } else {
+                spawnAttackEffect(closest.getPosition().x, closest.getPosition().y);
+            }
 
             // Show damage text
             if (game != null && game.getScreen() instanceof de.tum.cit.fop.maze.screens.GameScreen) {
@@ -915,6 +980,8 @@ public class Player extends GameObject {
         // Copy it, because batch.getColor() returns a reference
         old = new com.badlogic.gdx.graphics.Color(old);
 
+        drawAttackEffects(batch, old);
+
         if (damageEffect.isActive()) {
             batch.setColor(1f, 0f, 0f, 1f);
         } else if (shieldFlashTimer > 0f) {
@@ -984,6 +1051,47 @@ public class Player extends GameObject {
                 // Draw key ontop of player
                 batch.draw(keyReg, drawX + 4, drawY + 32, 8, 8);
             }
+        }
+    }
+
+    private void spawnAttackEffect(float x, float y) {
+        float total = ATTACK_FX_FRAMES * ATTACK_FX_FRAME_DURATION;
+        float pX = getPosition().x;
+        float pY = getPosition().y;
+        attackEffects.add(new AttackEffect(x - pX, y - pY, total, true));
+    }
+
+    private void drawAttackEffects(SpriteBatch batch, com.badlogic.gdx.graphics.Color baseColor) {
+        if (attackFxFrames == null || attackEffects.isEmpty())
+            return;
+        for (AttackEffect fx : attackEffects) {
+            float elapsed = fx.totalTime - fx.timeLeft;
+            int frameIndex = (int) (elapsed / ATTACK_FX_FRAME_DURATION);
+            if (frameIndex < 0)
+                frameIndex = 0;
+            if (frameIndex >= ATTACK_FX_FRAMES)
+                frameIndex = ATTACK_FX_FRAMES - 1;
+            batch.setColor(1f, 1f, 1f, 1f);
+            float drawX = fx.followPlayer ? getPosition().x + fx.offsetX : fx.offsetX;
+            float drawY = fx.followPlayer ? getPosition().y + fx.offsetY : fx.offsetY;
+            batch.draw(attackFxFrames[frameIndex], drawX, drawY, ATTACK_FX_SIZE, ATTACK_FX_SIZE);
+        }
+        batch.setColor(baseColor);
+    }
+
+    private static class AttackEffect {
+        final float offsetX;
+        final float offsetY;
+        float timeLeft;
+        final float totalTime;
+        final boolean followPlayer;
+
+        AttackEffect(float offsetX, float offsetY, float totalTime, boolean followPlayer) {
+            this.offsetX = offsetX;
+            this.offsetY = offsetY;
+            this.timeLeft = totalTime;
+            this.totalTime = totalTime;
+            this.followPlayer = followPlayer;
         }
     }
 
