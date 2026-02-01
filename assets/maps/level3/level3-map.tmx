@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" width="50" height="50" tilewidth="16" tileheight="16" infinite="0" nextlayerid="13" nextobjectid="332">
+<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" width="50" height="50" tilewidth="16" tileheight="16" infinite="0" nextlayerid="13" nextobjectid="333">
  <tileset firstgid="1" source="Outdoors.tsx"/>
  <tileset firstgid="4265" source="Objects.tsx"/>
  <layer id="1" name="Ground" width="50" height="50">
@@ -330,7 +330,7 @@
   <object id="88" type="Bush" x="736.263" y="687.305" width="8.28532" height="63.2697"/>
   <object id="89" type="Bush" x="738.523" y="686.928" width="62.1399" height="7.53211"/>
   <object id="90" type="Bush" x="792.378" y="697.096" width="8.28532" height="101.683"/>
-  <object id="91" type="Bush" x="394.3" y="255.809" width="8.0119" height="42.3486"/>
+  <object id="91" type="Bush" x="393.546" y="256.563" width="8.0119" height="42.3486"/>
   <object id="92" type="Bush" x="528.213" y="255.809" width="5.72279" height="48.6437"/>
   <object id="93" type="Bush" x="304.794" y="152.87" width="44.0153" height="112.168"/>
   <object id="94" type="Bush" x="295.802" y="160.443" width="12.3054" height="99.3895"/>
@@ -359,16 +359,14 @@
   <object id="122" type="Trap" x="193.39" y="544.875" width="29.3758" height="29.7514"/>
   <object id="157" type="Trap" x="609.981" y="176.03" width="28.7638" height="30.7403"/>
   <object id="326" type="Trap" x="305.731" y="385.373" width="29.3758" height="29.7514"/>
-  <object id="327" type="Wall" x="368.658" y="192.885" width="13.8097" height="31.372"/>
+  <object id="327" type="Wall" x="368.658" y="192.885" width="13.8097" height="27.1551"/>
   <object id="328" type="Wall" x="48.813" y="192.693" width="13.6201" height="30.531"/>
   <object id="329" type="Wall" x="160.657" y="368.784" width="13.9164" height="30.4614"/>
   <object id="330" type="Wall" x="96.7094" y="544.675" width="14.2935" height="30.5638"/>
   <object id="331" type="Exit" x="48.7226" y="26.0151" width="29.5765" height="52.5698"/>
+  <object id="332" type="Wall" x="684.53" y="784.905" width="110.249" height="13.9868"/>
  </objectgroup>
  <objectgroup id="9" name="Apples" class="Apples">
-  <object id="126" type="Apple" x="173.328" y="119.341">
-   <point/>
-  </object>
   <object id="127" type="Apple" x="730.252" y="82.402">
    <point/>
   </object>
@@ -392,40 +390,19 @@
   </object>
  </objectgroup>
  <objectgroup id="10" name="Enemy Spawn">
-  <object id="134" type="Enemy Spawn" x="194.502" y="379.927">
-   <point/>
-  </object>
-  <object id="135" type="Enemy Spawn" x="535.529" y="75.2075">
-   <point/>
-  </object>
-  <object id="136" type="Enemy Spawn" x="535.529" y="75.2075">
-   <point/>
-  </object>
   <object id="141" type="Enemy Spawn" x="55.7573" y="484.959">
-   <point/>
-  </object>
-  <object id="142" type="Enemy Spawn" x="55.7573" y="484.959">
-   <point/>
-  </object>
-  <object id="149" type="Enemy Spawn" x="678.358" y="493.542">
    <point/>
   </object>
   <object id="150" type="Enemy Spawn" x="373.832" y="651.055">
    <point/>
   </object>
-  <object id="151" type="Enemy Spawn" x="498.792" y="199.517">
+  <object id="151" type="Enemy Spawn" x="496.748" y="208.51">
    <point/>
   </object>
   <object id="152" type="Enemy Spawn" x="517.694" y="349.68">
    <point/>
   </object>
-  <object id="153" type="Enemy Spawn" x="317.127" y="448.388">
-   <point/>
-  </object>
   <object id="154" type="Enemy Spawn" x="725.612" y="583.85">
-   <point/>
-  </object>
-  <object id="155" type="Enemy Spawn" x="469.39" y="498.792">
    <point/>
   </object>
   <object id="156" type="Enemy Spawn" x="346.529" y="120.76">

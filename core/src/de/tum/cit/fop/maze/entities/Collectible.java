@@ -94,7 +94,7 @@ public class Collectible extends GameObject {
 
     @Override
     public void update(float deltaTime) {
-        if (type == Type.APPLE) {
+        if (type == Type.APPLE || type == Type.TEDDY || type == Type.LETTER || type == Type.CODE) {
             stateTime += deltaTime;
         }
     }
@@ -113,13 +113,7 @@ public class Collectible extends GameObject {
             float offsetX = 3f;
             float offsetY = 3f;
             batch.draw(frame, position.x + offsetX, position.y + offsetY, width, height);
-            if (appleShineAnim != null) {
-                TextureRegion shine = appleShineAnim.getKeyFrame(stateTime);
-                float s = 16f;
-                float sx = position.x;
-                float sy = position.y;
-                batch.draw(shine, sx, sy, s, s);
-            }
+            drawShine(batch);
             return;
         }
 
@@ -147,6 +141,19 @@ public class Collectible extends GameObject {
                 offsetX = -4f;
             }
             batch.draw(tex, position.x + offsetX, position.y + offsetY, width, height);
+            if (type == Type.TEDDY || type == Type.LETTER || type == Type.CODE) {
+                drawShine(batch);
+            }
         }
+    }
+
+    private void drawShine(SpriteBatch batch) {
+        if (appleShineAnim == null)
+            return;
+        TextureRegion shine = appleShineAnim.getKeyFrame(stateTime);
+        float s = 16f;
+        float sx = position.x;
+        float sy = position.y;
+        batch.draw(shine, sx, sy, s, s);
     }
 }

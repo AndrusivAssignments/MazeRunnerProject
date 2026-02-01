@@ -46,6 +46,7 @@ public class Enemy extends GameObject {
     private boolean isHit = false;
     private float hitTimer = 0f;
     private static final float HIT_DURATION = 0.25f;
+    private boolean deadHandled = false;
 
     private final EnemyAIComponent aiComponent;
     private final EnemyMovementComponent movementComponent;
@@ -165,6 +166,14 @@ public class Enemy extends GameObject {
 
     public boolean isDead() {
         return hp <= 0;
+    }
+
+    public boolean isDeadHandled() {
+        return deadHandled;
+    }
+
+    public void markDeadHandled() {
+        deadHandled = true;
     }
 
     public void applyKnockbackFrom(Rectangle sourceBounds) {

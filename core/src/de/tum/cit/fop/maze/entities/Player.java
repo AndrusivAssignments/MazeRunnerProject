@@ -105,6 +105,7 @@ public class Player extends GameObject {
     private static final float ATTACK_VISUAL_DURATION = 0.2f;
     private float attackVisualTimer = 0f;
     private final List<AttackEffect> attackEffects = new ArrayList<>();
+    private final List<DeathEffect> deathEffects = new ArrayList<>();
 
     // Trap damage
     private float trapDamageCooldown = 1.7f; // seconds between damage ticks
@@ -330,6 +331,7 @@ public class Player extends GameObject {
         this.disappearZones = zones;
     }
 
+
     public void setTrapSlows(boolean enabled) {
         this.trapSlows = enabled;
     }
@@ -424,6 +426,16 @@ public class Player extends GameObject {
             Iterator<AttackEffect> it = attackEffects.iterator();
             while (it.hasNext()) {
                 AttackEffect fx = it.next();
+                fx.timeLeft -= delta;
+                if (fx.timeLeft <= 0f) {
+                    it.remove();
+                }
+            }
+        }
+        if (!deathEffects.isEmpty()) {
+            Iterator<DeathEffect> it = deathEffects.iterator();
+            while (it.hasNext()) {
+                DeathEffect fx = it.next();
                 fx.timeLeft -= delta;
                 if (fx.timeLeft <= 0f) {
                     it.remove();
@@ -672,6 +684,7 @@ public class Player extends GameObject {
             }
         }
     }
+
 
     private void updateDisappearFade(float delta) {
         float target = 1f;
@@ -935,6 +948,9 @@ public class Player extends GameObject {
             }
 
             if (closest.isDead()) {
+                if (closest instanceof GhostEnemy) {
+                    spawnDeathEffect(closest.getPosition().x, closest.getPosition().y);
+                }
                 if (game != null) {
                     game.getAchievementManager().notifyEvent(
                             de.tum.cit.fop.maze.game.achievements.AchievementManager.EventType.ENEMY_DEFEATED, null);
@@ -1048,6 +1064,7 @@ public class Player extends GameObject {
         old = new com.badlogic.gdx.graphics.Color(old);
 
         drawAttackEffects(batch, old);
+        drawDeathEffects(batch, old);
 
         if (slowTimer > 0f) {
             float pulse = 0.6f + 0.4f * MathUtils.sin(slowPulseTime * TRAP_SLOW_PULSE_SPEED);
@@ -1133,6 +1150,10 @@ public class Player extends GameObject {
         attackEffects.add(new AttackEffect(x - pX, y - pY, total, true));
     }
 
+    public void spawnDeathEffect(float x, float y) {
+        deathEffects.add(new DeathEffect(x, y, GhostDeathEffect.getTotalDuration()));
+    }
+
     private void drawAttackEffects(SpriteBatch batch, com.badlogic.gdx.graphics.Color baseColor) {
         if (attackFxFrames == null || attackEffects.isEmpty())
             return;
@@ -1151,6 +1172,15 @@ public class Player extends GameObject {
         batch.setColor(baseColor);
     }
 
+    private void drawDeathEffects(SpriteBatch batch, com.badlogic.gdx.graphics.Color baseColor) {
+        if (deathEffects.isEmpty())
+            return;
+        for (DeathEffect fx : deathEffects) {
+            GhostDeathEffect.draw(batch, fx.x, fx.y, fx.timeLeft);
+        }
+        batch.setColor(baseColor);
+    }
+
     private static class AttackEffect {
         final float offsetX;
         final float offsetY;
@@ -1164,6 +1194,18 @@ public class Player extends GameObject {
             this.timeLeft = totalTime;
             this.totalTime = totalTime;
             this.followPlayer = followPlayer;
+        }
+    }
+
+    private static class DeathEffect {
+        final float x;
+        final float y;
+        float timeLeft;
+
+        DeathEffect(float x, float y, float timeLeft) {
+            this.x = x;
+            this.y = y;
+            this.timeLeft = timeLeft;
         }
     }
 

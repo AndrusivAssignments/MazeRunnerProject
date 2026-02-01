@@ -12,8 +12,11 @@ public class Key extends GameObject {
     private static Texture keyTexture;
     private static Animation<TextureRegion> keyAnimation;
     private static String texturePath = "textures/heart.png";
+    private static Animation<TextureRegion> shineAnim;
+    private static Texture[] shineTextures;
     private boolean isCollected = false;
     private float stateTime = 0f;
+    private float shineTime = 0f;
 
     // Animation
     private boolean isCollecting = false;
@@ -75,6 +78,7 @@ public class Key extends GameObject {
     @Override
     public void update(float deltaTime) {
         stateTime += deltaTime;
+        shineTime += deltaTime;
         if (isCollecting) {
             collectTimer += deltaTime;
         }
@@ -114,6 +118,31 @@ public class Key extends GameObject {
 
             // Apply scale
             batch.draw(currentFrame, position.x + offsetX, position.y + offsetY, width, height);
+            drawShine(batch);
         }
+    }
+
+    private static void ensureShineLoaded() {
+        if (shineAnim != null)
+            return;
+        int[] ids = { 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28 };
+        shineTextures = new Texture[ids.length];
+        TextureRegion[] frames = new TextureRegion[ids.length];
+        for (int i = 0; i < ids.length; i++) {
+            String path = "textures/animation/rwbj2_" + ids[i] + ".png";
+            shineTextures[i] = new Texture(Gdx.files.internal(path));
+            frames[i] = new TextureRegion(shineTextures[i]);
+        }
+        shineAnim = new Animation<>(0.06f, frames);
+        shineAnim.setPlayMode(Animation.PlayMode.LOOP);
+    }
+
+    private void drawShine(SpriteBatch batch) {
+        ensureShineLoaded();
+        if (shineAnim == null)
+            return;
+        TextureRegion shine = shineAnim.getKeyFrame(shineTime);
+        float s = 16f;
+        batch.draw(shine, position.x, position.y, s, s);
     }
 }

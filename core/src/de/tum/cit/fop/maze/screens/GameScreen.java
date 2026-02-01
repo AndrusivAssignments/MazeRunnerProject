@@ -39,6 +39,7 @@ import de.tum.cit.fop.maze.entities.Collectible;
 import de.tum.cit.fop.maze.entities.Door;
 import de.tum.cit.fop.maze.entities.OstrichEnemy;
 import de.tum.cit.fop.maze.entities.ChickenEnemy;
+import de.tum.cit.fop.maze.entities.GhostEnemy;
 import de.tum.cit.fop.maze.game.HUD;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
 import de.tum.cit.fop.maze.entities.Trap;
@@ -220,6 +221,10 @@ public class GameScreen implements Screen {
             }
         }
 
+        if (isLevel2Tmx()) {
+            mapData.enemies.removeIf(e -> e instanceof de.tum.cit.fop.maze.entities.BirdEnemy);
+        }
+
         hud = new HUD(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), font);
 
         // Apply skill bonuses
@@ -384,6 +389,10 @@ public class GameScreen implements Screen {
                 e.setEnemies(enemyList);
                 e.setDisappearZones(mapData.disappearZones);
             }
+        }
+
+        if (isLevel2Tmx()) {
+            mapData.enemies.removeIf(e -> e instanceof de.tum.cit.fop.maze.entities.BirdEnemy);
         }
 
         hud = new HUD(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), font);
@@ -602,6 +611,7 @@ public class GameScreen implements Screen {
                     r.height *= tmxData.scale;
 
                     boolean isDisappear = type.equalsIgnoreCase("Dissapear");
+                    boolean isStart = type.equalsIgnoreCase("Start");
                     boolean blocks = (type.isEmpty()) ||
                             type.equalsIgnoreCase("End") ||
                             type.equalsIgnoreCase("Fence") ||
@@ -615,7 +625,7 @@ public class GameScreen implements Screen {
                             type.equalsIgnoreCase("House") ||
                             type.equalsIgnoreCase("Collision");
 
-                    if (blocks && !isDisappear)
+                    if (blocks && !isDisappear && !isStart)
                         addTiledWallsFromRect(r, 16f);
 
                     if (type.equalsIgnoreCase("Trap")) {
@@ -624,6 +634,9 @@ public class GameScreen implements Screen {
                     }
                     if (isDisappear) {
                         mapData.disappearZones.add(new Rectangle(r));
+                        continue;
+                    }
+                    if (isStart) {
                         continue;
                     }
 
@@ -721,6 +734,8 @@ public class GameScreen implements Screen {
                     mapData.enemies.add(new OstrichEnemy(x, y));
                 } else if ("Chicken".equalsIgnoreCase(kind) && isLevel1Tmx()) {
                     mapData.enemies.add(new ChickenEnemy(x, y));
+                } else if (isLevel2Tmx()) {
+                    mapData.enemies.add(new GhostEnemy(x, y));
                 } else {
                     mapData.enemies.add(new Enemy(x, y));
                 }
@@ -1706,6 +1721,10 @@ public class GameScreen implements Screen {
                 e.setEnemies(enemyList);
                 e.setDisappearZones(mapData.disappearZones);
             }
+        }
+
+        if (isLevel2Tmx()) {
+            mapData.enemies.removeIf(e -> e instanceof de.tum.cit.fop.maze.entities.BirdEnemy);
         }
     }
 
