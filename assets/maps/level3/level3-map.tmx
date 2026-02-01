@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" width="50" height="50" tilewidth="16" tileheight="16" infinite="0" nextlayerid="13" nextobjectid="331">
+<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" width="50" height="50" tilewidth="16" tileheight="16" infinite="0" nextlayerid="13" nextobjectid="332">
  <tileset firstgid="1" source="Outdoors.tsx"/>
  <tileset firstgid="4265" source="Objects.tsx"/>
  <layer id="1" name="Ground" width="50" height="50">
@@ -278,11 +278,10 @@
   </object>
  </objectgroup>
  <objectgroup id="7" name="Collision">
-  <object id="7" type="End" x="8.26602" y="23.7248" width="54.3216" height="71.0735"/>
+  <object id="7" type="Wall" x="8.26602" y="23.7248" width="37.3534" height="101.33"/>
   <object id="10" type="Bush" x="-2.65322" y="128.681" width="30.5121" height="673.919"/>
   <object id="11" type="Bush" x="9.28628" y="738.923" width="55.7177" height="22.5524"/>
   <object id="12" type="Bush" x="-1.32661" y="729.637" width="683.205" height="68.9838"/>
-  <object id="13" x="309.101" y="499.453" width="22.5524" height="92.8628"/>
   <object id="14" type="Bush" x="306.376" y="499.139" width="27.623" height="231.435"/>
   <object id="15" type="Bush" x="127.355" y="684.532" width="439.109" height="42.4516"/>
   <object id="19" type="Bush" x="473.913" y="640.994" width="21.7391" height="42.236"/>
@@ -364,6 +363,7 @@
   <object id="328" type="Wall" x="48.813" y="192.693" width="13.6201" height="30.531"/>
   <object id="329" type="Wall" x="160.657" y="368.784" width="13.9164" height="30.4614"/>
   <object id="330" type="Wall" x="96.7094" y="544.675" width="14.2935" height="30.5638"/>
+  <object id="331" type="Exit" x="48.7226" y="26.0151" width="29.5765" height="52.5698"/>
  </objectgroup>
  <objectgroup id="9" name="Apples" class="Apples">
   <object id="126" type="Apple" x="173.328" y="119.341">

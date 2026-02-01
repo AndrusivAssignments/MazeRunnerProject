@@ -188,7 +188,7 @@ public class GameScreen implements Screen {
         player.setTraps(mapData.traps);
         player.setPowerups(mapData.powerups);
         player.setExits(mapData.exits);
-        player.setRequireAllApples(isLevel1Tmx());
+        player.setRequireAllApples(isLevel1Tmx() || isLevel3Tmx());
         player.setGame(game);
 
         this.initialEnemyCount = mapData.enemies.size();
@@ -362,7 +362,7 @@ public class GameScreen implements Screen {
         player.setTraps(mapData.traps);
         player.setPowerups(mapData.powerups);
         player.setExits(mapData.exits);
-        player.setRequireAllApples(isLevel1Tmx());
+        player.setRequireAllApples(isLevel1Tmx() || isLevel3Tmx());
         player.setGame(game);
 
         this.initialEnemyCount = mapData.enemies.size();
@@ -478,6 +478,10 @@ public class GameScreen implements Screen {
 
     private boolean isLevel1Tmx() {
         return "maps/level1/Level_1.tmx".equals(mapPath);
+    }
+
+    private boolean isLevel3Tmx() {
+        return "maps/level3/level3-map.tmx".equals(mapPath);
     }
 
     private void renderTmxLayersBefore(String layerName) {
@@ -1621,7 +1625,7 @@ public class GameScreen implements Screen {
         player.setTraps(mapData.traps);
         player.setPowerups(mapData.powerups);
         player.setExits(mapData.exits);
-        player.setRequireAllApples(isLevel1Tmx());
+        player.setRequireAllApples(isLevel1Tmx() || isLevel3Tmx());
 
         // Update enemy AI references
         java.util.List<GameObject> enemyObstacles = new java.util.ArrayList<>();
