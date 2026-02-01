@@ -82,6 +82,8 @@ public class Player extends GameObject {
     private boolean isOnTrap = false;
     private float trapSlowCooldown = 0f;
     private float slowPulseTime = 0f;
+    private float disappearAlpha = 1f;
+    private static final float DISAPPEAR_FADE_SPEED = 1000f;
 
     // Game State
     private int stress = 0;
@@ -95,6 +97,7 @@ public class Player extends GameObject {
     private List<GameObject> traps;
     private List<GameObject> exits;
     private List<GameObject> powerups;
+    private List<Rectangle> disappearZones;
 
     // --- Attack settings ---
     private float attackCooldown = 0.25f; // seconds between attacks
@@ -323,6 +326,10 @@ public class Player extends GameObject {
         this.traps = traps;
     }
 
+    public void setDisappearZones(List<Rectangle> zones) {
+        this.disappearZones = zones;
+    }
+
     public void setTrapSlows(boolean enabled) {
         this.trapSlows = enabled;
     }
@@ -412,6 +419,7 @@ public class Player extends GameObject {
             if (trapSlowCooldown < 0f)
                 trapSlowCooldown = 0f;
         }
+        updateDisappearFade(delta);
         if (!attackEffects.isEmpty()) {
             Iterator<AttackEffect> it = attackEffects.iterator();
             while (it.hasNext()) {
@@ -662,6 +670,26 @@ public class Player extends GameObject {
                 it.remove(); // Remove collected mushroom
                 break;
             }
+        }
+    }
+
+    private void updateDisappearFade(float delta) {
+        float target = 1f;
+        if (disappearZones != null) {
+            Rectangle pb = getBounds();
+            for (Rectangle r : disappearZones) {
+                if (r != null && pb.overlaps(r)) {
+                    target = 0f;
+                    break;
+                }
+            }
+        }
+        float diff = target - disappearAlpha;
+        float step = DISAPPEAR_FADE_SPEED * delta;
+        if (Math.abs(diff) <= step) {
+            disappearAlpha = target;
+        } else {
+            disappearAlpha += Math.signum(diff) * step;
         }
     }
 
@@ -1023,14 +1051,16 @@ public class Player extends GameObject {
 
         if (slowTimer > 0f) {
             float pulse = 0.6f + 0.4f * MathUtils.sin(slowPulseTime * TRAP_SLOW_PULSE_SPEED);
-            batch.setColor(0.2f * pulse, 0.4f * pulse, 1f * pulse, 1f);
+            batch.setColor(0.2f * pulse, 0.4f * pulse, 1f * pulse, disappearAlpha);
         } else if (damageEffect.isActive()) {
-            batch.setColor(1f, 0f, 0f, 1f);
+            batch.setColor(1f, 0f, 0f, disappearAlpha);
         } else if (shieldFlashTimer > 0f) {
-            batch.setColor(1f, 1f, 0.2f, 1f);
+            batch.setColor(1f, 1f, 0.2f, disappearAlpha);
         } else if (isInvincible) {
             // Grey translucent effect when invincible
-            batch.setColor(0.6f, 0.6f, 0.7f, 0.5f);
+            batch.setColor(0.6f, 0.6f, 0.7f, 0.5f * disappearAlpha);
+        } else {
+            batch.setColor(1f, 1f, 1f, disappearAlpha);
         }
 
         if (attackVisualTimer > 0f && facing != CharacterAnimator.Direction.UP) {

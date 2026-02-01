@@ -31,6 +31,7 @@ public class MapLoader {
         public List<GameObject> teleports = new ArrayList<>();
         public List<GameObject> collectibles = new ArrayList<>();
         public List<GameObject> doors = new ArrayList<>();
+        public List<com.badlogic.gdx.math.Rectangle> disappearZones = new ArrayList<>();
         public Vector2 entryPoint = new Vector2(0, 0); // Default start position
 
         // Dimensions of the maze in grid units (useful for camera boundaries)

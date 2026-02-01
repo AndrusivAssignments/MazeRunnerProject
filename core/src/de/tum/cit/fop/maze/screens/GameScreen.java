@@ -37,6 +37,7 @@ import de.tum.cit.fop.maze.entities.TeleportGate;
 import de.tum.cit.fop.maze.entities.Wall;
 import de.tum.cit.fop.maze.entities.Collectible;
 import de.tum.cit.fop.maze.entities.Door;
+import de.tum.cit.fop.maze.entities.OstrichEnemy;
 import de.tum.cit.fop.maze.game.HUD;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
 import de.tum.cit.fop.maze.entities.Trap;
@@ -191,6 +192,7 @@ public class GameScreen implements Screen {
         player.setExits(mapData.exits);
         player.setRequireAllApples(isLevel1Tmx() || isLevel3Tmx());
         player.setTrapSlows(isLevel3Tmx());
+        player.setDisappearZones(mapData.disappearZones);
         player.setGame(game);
 
         this.initialEnemyCount = mapData.enemies.size();
@@ -213,6 +215,7 @@ public class GameScreen implements Screen {
                 e.setWalls(enemyObstacles);
                 e.setPlayer(player);
                 e.setEnemies(enemyList);
+                e.setDisappearZones(mapData.disappearZones);
             }
         }
 
@@ -354,6 +357,7 @@ public class GameScreen implements Screen {
         player.setExits(mapData.exits);
         player.setRequireAllApples(isLevel1Tmx() || isLevel3Tmx());
         player.setTrapSlows(isLevel3Tmx());
+        player.setDisappearZones(mapData.disappearZones);
         player.setGame(game);
 
         this.initialEnemyCount = mapData.enemies.size();
@@ -377,6 +381,7 @@ public class GameScreen implements Screen {
                 e.setWalls(enemyObstacles);
                 e.setPlayer(player);
                 e.setEnemies(enemyList);
+                e.setDisappearZones(mapData.disappearZones);
             }
         }
 
@@ -595,6 +600,7 @@ public class GameScreen implements Screen {
                     r.width *= tmxData.scale;
                     r.height *= tmxData.scale;
 
+                    boolean isDisappear = type.equalsIgnoreCase("Dissapear");
                     boolean blocks = (type.isEmpty()) ||
                             type.equalsIgnoreCase("End") ||
                             type.equalsIgnoreCase("Fence") ||
@@ -608,11 +614,15 @@ public class GameScreen implements Screen {
                             type.equalsIgnoreCase("House") ||
                             type.equalsIgnoreCase("Collision");
 
-                    if (blocks)
+                    if (blocks && !isDisappear)
                         addTiledWallsFromRect(r, 16f);
 
                     if (type.equalsIgnoreCase("Trap")) {
                         mapData.traps.add(new Trap(r.x, r.y, r.width, r.height, false, false));
+                        continue;
+                    }
+                    if (isDisappear) {
+                        mapData.disappearZones.add(new Rectangle(r));
                         continue;
                     }
 
@@ -691,8 +701,30 @@ public class GameScreen implements Screen {
         spawnTrapsFromLayer("Traps");
         spawnTeleportsFromLayer("Teleport");
 
-        for (Vector2 p : tmxData.enemySpawns) {
-            mapData.enemies.add(new Enemy(p.x, p.y));
+        MapLayer enemyLayer = tmxData.map.getLayers().get("Enemy Spawn");
+        if (enemyLayer != null) {
+            for (MapObject obj : enemyLayer.getObjects()) {
+                Rectangle r = boundsOf(obj);
+                if (r == null)
+                    continue;
+
+                float x = r.x * tmxData.scale;
+                float y = r.y * tmxData.scale;
+
+                String type = safeType(obj);
+                String name = obj.getName() == null ? "" : obj.getName();
+                String kind = !type.isEmpty() ? type : name;
+
+                if ("Ostrich".equalsIgnoreCase(kind)) {
+                    mapData.enemies.add(new OstrichEnemy(x, y));
+                } else {
+                    mapData.enemies.add(new Enemy(x, y));
+                }
+            }
+        } else {
+            for (Vector2 p : tmxData.enemySpawns) {
+                mapData.enemies.add(new Enemy(p.x, p.y));
+            }
         }
 
         if (tmxData.playerSpawn != null) {
@@ -1648,6 +1680,7 @@ public class GameScreen implements Screen {
         player.setExits(mapData.exits);
         player.setRequireAllApples(isLevel1Tmx() || isLevel3Tmx());
         player.setTrapSlows(isLevel3Tmx());
+        player.setDisappearZones(mapData.disappearZones);
 
         // Update enemy AI references
         java.util.List<GameObject> enemyObstacles = new java.util.ArrayList<>();
@@ -1667,6 +1700,7 @@ public class GameScreen implements Screen {
                 e.setWalls(enemyObstacles);
                 e.setPlayer(player);
                 e.setEnemies(enemyList);
+                e.setDisappearZones(mapData.disappearZones);
             }
         }
     }

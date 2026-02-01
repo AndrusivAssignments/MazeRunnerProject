@@ -53,6 +53,10 @@ public class Enemy extends GameObject {
     private float lastX;
     private float lastY;
 
+    private List<Rectangle> disappearZones;
+    private float disappearAlpha = 1f;
+    private static final float DISAPPEAR_FADE_SPEED = 0f;
+
     public Enemy(float x, float y) {
         this.position = new Vector2(x, y);
         this.bounds = new Rectangle(x, y, 14, 14);
@@ -98,6 +102,7 @@ public class Enemy extends GameObject {
 
     @Override
     public void update(float delta) {
+        updateDisappearFade(delta);
         float dx = position.x - lastX;
         float dy = position.y - lastY;
         if (dx * dx + dy * dy < 0.25f) {
@@ -177,8 +182,11 @@ public class Enemy extends GameObject {
         float drawY = (float) Math.floor(position.y);
 
         Color oldColor = new Color(batch.getColor());
+        float alphaNow = isInDisappearZone() ? 0f : 1f;
         if (isHit) {
-            batch.setColor(Color.BLUE);
+            batch.setColor(0f, 0f, 1f, alphaNow);
+        } else {
+            batch.setColor(1f, 1f, 1f, alphaNow);
         }
 
         float drawW = (customTexturePath != null) ? customFrameW * 0.5f : 16f;
@@ -218,6 +226,52 @@ public class Enemy extends GameObject {
         } else if (direction.y < 0) {
             animator.setDirection(CharacterAnimator.Direction.DOWN);
         }
+    }
+
+    public void setDisappearZones(List<Rectangle> zones) {
+        this.disappearZones = zones;
+    }
+
+    protected float getDisappearAlpha() {
+        return disappearAlpha;
+    }
+
+    private void updateDisappearFade(float delta) {
+        float target = 1f;
+        if (disappearZones != null) {
+            Rectangle eb = getBounds();
+            for (Rectangle r : disappearZones) {
+                if (r != null && eb != null && eb.overlaps(r)) {
+                    target = 0f;
+                    break;
+                }
+            }
+        }
+        if (DISAPPEAR_FADE_SPEED <= 0f) {
+            disappearAlpha = target;
+            return;
+        }
+        float diff = target - disappearAlpha;
+        float step = DISAPPEAR_FADE_SPEED * delta;
+        if (Math.abs(diff) <= step) {
+            disappearAlpha = target;
+        } else {
+            disappearAlpha += Math.signum(diff) * step;
+        }
+    }
+
+    private boolean isInDisappearZone() {
+        if (disappearZones == null)
+            return false;
+        Rectangle eb = getBounds();
+        if (eb == null)
+            return false;
+        for (Rectangle r : disappearZones) {
+            if (r != null && eb.overlaps(r)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static void setCustomSpriteSheet(String path,
