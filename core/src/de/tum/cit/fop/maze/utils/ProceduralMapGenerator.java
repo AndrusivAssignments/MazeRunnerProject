@@ -105,7 +105,7 @@ public class ProceduralMapGenerator {
         for (int x = 0; x < mapWidth; x++) {
             for (int y = 0; y < mapHeight; y++) {
                 if (tiles[x][y] == 0) {
-                    mapData.walls.add(new Wall(x * TILE_SIZE, y * TILE_SIZE));
+                    mapData.walls.add(new Wall(x * TILE_SIZE, y * TILE_SIZE, true));
                 }
             }
         }
@@ -368,7 +368,7 @@ public class ProceduralMapGenerator {
                                 }
                             }
                             if (!exists) {
-                                mapData.walls.add(new Wall(x * TILE_SIZE, y * TILE_SIZE));
+                                mapData.walls.add(new Wall(x * TILE_SIZE, y * TILE_SIZE, true));
                             }
                         }
                     }

@@ -10,22 +10,35 @@ import com.badlogic.gdx.math.Vector2;
 public class Wall extends GameObject {
     private static Texture tilesTexture;
     private static TextureRegion wallRegion;
+    private static Texture endlessTexture;
+    private static TextureRegion endlessWallRegion;
 
     // Tree scale factor - makes trees appear larger and more prominent
     private static final float TREE_DRAW_SIZE = 32f;
     private static final float TREE_OFFSET = -8f; // Center the larger sprite
 
+    private boolean isEndlessMode = false;
+
     public Wall(float x, float y) {
+        this(x, y, false);
+    }
+
+    public Wall(float x, float y, boolean endlessMode) {
         this.position = new Vector2(x, y);
         this.bounds = new Rectangle(x, y, 16, 16); // Keep collision at 16x16
+        this.isEndlessMode = endlessMode;
 
-        // 1. Load the texture ONLY ONCE
+        // Load textures ONLY ONCE
         if (tilesTexture == null) {
             tilesTexture = new Texture(Gdx.files.internal("maps/tree.png"));
             tilesTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-
-            // Use entire texture as wall region (will be scaled to larger size in draw)
             wallRegion = new TextureRegion(tilesTexture);
+        }
+
+        if (endlessTexture == null) {
+            endlessTexture = new Texture(Gdx.files.internal("maps/bush.png"));
+            endlessTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+            endlessWallRegion = new TextureRegion(endlessTexture);
         }
     }
 
@@ -40,9 +53,11 @@ public class Wall extends GameObject {
 
     @Override
     public void draw(SpriteBatch batch) {
-        // Draw tree at larger size (32x32) centered on the 16x16 tile
-        if (wallRegion != null) {
-            batch.draw(wallRegion, position.x + TREE_OFFSET, position.y + TREE_OFFSET,
+        // Draw wall at larger size (32x32) centered on the 16x16 tile
+        // Use bush texture for endless mode, tree texture for regular mode
+        TextureRegion region = isEndlessMode ? endlessWallRegion : wallRegion;
+        if (region != null) {
+            batch.draw(region, position.x + TREE_OFFSET, position.y + TREE_OFFSET,
                     TREE_DRAW_SIZE, TREE_DRAW_SIZE);
         }
     }
