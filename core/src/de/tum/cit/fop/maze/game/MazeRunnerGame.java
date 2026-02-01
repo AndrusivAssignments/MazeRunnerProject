@@ -46,6 +46,9 @@ public class MazeRunnerGame extends Game {
 
     private boolean isEndlessMode = false;
 
+    // Current game screen reference for inventory saving
+    private de.tum.cit.fop.maze.screens.GameScreen currentGameScreen;
+
     // Console
     private DebugConsole debugConsole;
 
@@ -227,6 +230,10 @@ public class MazeRunnerGame extends Game {
         setScreen(new de.tum.cit.fop.maze.screens.SkillTreeScreen(this));
     }
 
+    public void goToInventory() {
+        setScreen(new de.tum.cit.fop.maze.screens.InventoryScreen(this));
+    }
+
     public void goToStoryScreen()
 
     {
@@ -279,6 +286,14 @@ public class MazeRunnerGame extends Game {
 
     public void goToLevelScreen() {
         screenManager.showLevelScreen();
+    }
+
+    public de.tum.cit.fop.maze.screens.GameScreen getGameScreen() {
+        return currentGameScreen;
+    }
+
+    public void setGameScreen(de.tum.cit.fop.maze.screens.GameScreen gs) {
+        this.currentGameScreen = gs;
     }
 
     public void goToPauseMenu() {
@@ -380,14 +395,19 @@ public class MazeRunnerGame extends Game {
 
     public void showGameOver(String mapPath, float timeTaken) {
         if (isEndlessMode) {
-            Gdx.app.postRunnable(() -> screenManager.showEndlessGameOverScreen((int) timeTaken));
+            // Trigger endless mode achievements (Survivor, Endurance)
+            int survivalSeconds = (int) timeTaken;
+            achievementManager.notifyEvent(
+                    de.tum.cit.fop.maze.game.achievements.AchievementManager.EventType.ENDLESS_GAME_OVER,
+                    survivalSeconds);
+            Gdx.app.postRunnable(() -> screenManager.showEndlessGameOverScreen(survivalSeconds));
         } else {
             screenManager.showGameOverScreen(mapPath);
         }
     }
 
     private void loadCharacterAnimation() {
-        walkSheet = new Texture(Gdx.files.internal("textures/character.png"));
+        walkSheet = new Texture(Gdx.files.internal("textures/redlittlehood/Haley.png"));
         int frameWidth = 16;
         int frameHeight = 32;
         int animationFrames = 4;
@@ -478,5 +498,86 @@ public class MazeRunnerGame extends Game {
 
     public void setEndlessMode(boolean endlessMode) {
         isEndlessMode = endlessMode;
+    }
+
+    // --- Global Inventory Persistence ---
+    private static final String INVENTORY_PREFS = "MazeRunnerInventory";
+
+    /**
+     * Save player's current inventory to global persistent storage.
+     * Called when level is completed successfully.
+     */
+    public void savePlayerInventoryToGlobal(de.tum.cit.fop.maze.entities.Player player) {
+        if (player == null) return;
+        
+        Preferences prefs = Gdx.app.getPreferences(INVENTORY_PREFS);
+        
+        // Add current inventory to global totals
+        int apples = prefs.getInteger("apples", 0) + player.getItemCount(de.tum.cit.fop.maze.entities.Collectible.Type.APPLE);
+        int teddies = prefs.getInteger("teddies", 0) + player.getItemCount(de.tum.cit.fop.maze.entities.Collectible.Type.TEDDY);
+        int letters = prefs.getInteger("letters", 0) + player.getItemCount(de.tum.cit.fop.maze.entities.Collectible.Type.LETTER);
+        int codes = prefs.getInteger("codes", 0) + player.getItemCount(de.tum.cit.fop.maze.entities.Collectible.Type.CODE);
+        
+        prefs.putInteger("apples", apples);
+        prefs.putInteger("teddies", teddies);
+        prefs.putInteger("letters", letters);
+        prefs.putInteger("codes", codes);
+        prefs.flush();
+        
+        Gdx.app.log("Game", "Saved inventory to global: Apples=" + apples + ", Teddies=" + teddies);
+    }
+
+    /**
+     * Get global inventory counts.
+     * @return int array: [apples, teddies, letters, codes]
+     */
+    public int[] getGlobalInventory() {
+        Preferences prefs = Gdx.app.getPreferences(INVENTORY_PREFS);
+        return new int[] {
+            prefs.getInteger("apples", 0),
+            prefs.getInteger("teddies", 0),
+            prefs.getInteger("letters", 0),
+            prefs.getInteger("codes", 0)
+        };
+    }
+
+    /**
+     * Sell items from global inventory for XP.
+     * @param type Collectible type to sell
+     * @param amount Number to sell
+     * @return XP gained
+     */
+    public int sellGlobalItem(de.tum.cit.fop.maze.entities.Collectible.Type type, int amount) {
+        Preferences prefs = Gdx.app.getPreferences(INVENTORY_PREFS);
+        String key = switch (type) {
+            case APPLE -> "apples";
+            case TEDDY -> "teddies";
+            case LETTER -> "letters";
+            case CODE -> "codes";
+            default -> null;
+        };
+        
+        if (key == null) return 0;
+        
+        int current = prefs.getInteger(key, 0);
+        int toSell = Math.min(current, amount);
+        if (toSell <= 0) return 0;
+        
+        prefs.putInteger(key, current - toSell);
+        prefs.flush();
+        
+        // XP values per item type
+        int xpPerItem = switch (type) {
+            case APPLE -> 1000;
+            case TEDDY -> 5000;
+            case LETTER -> 3000;
+            case CODE -> 4000;
+            default -> 500;
+        };
+        
+        int xpGained = toSell * xpPerItem;
+        skillManager.addXP(xpGained);
+        Gdx.app.log("Game", "Sold " + toSell + " " + type + " for " + xpGained + " XP");
+        return xpGained;
     }
 }

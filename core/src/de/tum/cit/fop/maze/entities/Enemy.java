@@ -241,6 +241,10 @@ public class Enemy extends GameObject {
         this.disappearZones = zones;
     }
 
+    public EnemyAIComponent getAIComponent() {
+        return aiComponent;
+    }
+
     protected float getDisappearAlpha() {
         return disappearAlpha;
     }

@@ -12,7 +12,7 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.maps.MapLayer;
 import com.badlogic.gdx.maps.MapObject;
-import com.badlogic.gdx.maps.MapObjects;
+
 import com.badlogic.gdx.maps.objects.EllipseMapObject;
 import com.badlogic.gdx.maps.objects.PolygonMapObject;
 import com.badlogic.gdx.maps.objects.PolylineMapObject;
@@ -46,7 +46,7 @@ import de.tum.cit.fop.maze.entities.Trap;
 import de.tum.cit.fop.maze.utils.KeyBindings;
 import de.tum.cit.fop.maze.utils.MapLoader;
 import de.tum.cit.fop.maze.utils.MapLoaderForTiledMaps;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
+
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 
@@ -55,7 +55,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
-import de.tum.cit.fop.maze.components.DamageVisualEffect;
+
 import de.tum.cit.fop.maze.components.FloatingText;
 import de.tum.cit.fop.maze.components.ScreenShake;
 
@@ -96,7 +96,7 @@ public class GameScreen implements Screen {
     private float doorHintDuration = DOOR_HINT_DURATION;
 
     // --- Fog of War ---
-    private boolean fogEnabled = true;
+    private boolean fogEnabled = false;
     private float fogRadius = 60f;
     private ShaderProgram fogShader;
     private Texture blankTexture;
@@ -143,6 +143,7 @@ public class GameScreen implements Screen {
         this.game = game;
         this.keyBindings = game.getKeyBindings();
         this.isEndlessMode = true;
+        this.fogEnabled = true; // Fog on in endless mode
         this.endlessSeed = seed;
         this.endlessDifficulty = difficulty;
         this.mapPath = "endless_procedural";
@@ -335,8 +336,8 @@ public class GameScreen implements Screen {
 
         // Spawn random bird enemies for later levels (Days 2, 3, 4)
         if (shouldSpawnBirds(this.mapPath)) {
-            // Spawn 5-8 random birds
-            spawnRandomBirds(mapData, 5 + MathUtils.random(3));
+            // Spawn 2-4 random birds (reduced from 5-8)
+            spawnRandomBirds(mapData, 2 + MathUtils.random(2));
         }
 
         // Create player (spawn comes from mapData.entryPoint)
@@ -707,13 +708,31 @@ public class GameScreen implements Screen {
             }
         }
 
-        spawnCollectiblesFromLayer("Apples");
+        // spawnCollectiblesFromLayer("Apples"); // Handled by MapLoaderForTiledMaps
         spawnKeysFromLayer("Gems");
-        spawnCollectiblesFromLayer("Collectables");
+        spawnCollectiblesFromLayer("Collectables"); // Kept if different from "Collectibles"
         spawnKeysFromLayer("Key");
         spawnTrapsFromLayer("Trap");
         spawnTrapsFromLayer("Traps");
         spawnTeleportsFromLayer("Teleport");
+
+        // Safety: Deduplicate collectibles sharing exact position and type
+        java.util.Set<String> seenCollectibles = new java.util.HashSet<>();
+        java.util.Iterator<GameObject> cIt = mapData.collectibles.iterator();
+        while (cIt.hasNext()) {
+            GameObject obj = cIt.next();
+            if (obj instanceof Collectible) {
+                Collectible c = (Collectible) obj;
+                // Round position to avoid float precision issues, though here they likely match exactly
+                String key = c.getType() + "@" + (int) c.getPosition().x + "," + (int) c.getPosition().y;
+                if (seenCollectibles.contains(key)) {
+                    Gdx.app.log("GameScreen", "Removing duplicate collectible: " + key);
+                    cIt.remove();
+                } else {
+                    seenCollectibles.add(key);
+                }
+            }
+        }
 
         MapLayer enemyLayer = tmxData.map.getLayers().get("Enemy Spawn");
         if (enemyLayer != null) {
@@ -1016,6 +1035,24 @@ public class GameScreen implements Screen {
 
     @Override
     public void render(float delta) {
+        // Console Trigger: CTRL+C or META+C
+        if (Gdx.input.isKeyJustPressed(Input.Keys.C)) {
+            if (Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT) || 
+                Gdx.input.isKeyPressed(Input.Keys.CONTROL_RIGHT) || 
+                Gdx.input.isKeyPressed(Input.Keys.SYM)) {
+                
+                Gdx.input.getTextInput(new Input.TextInputListener() {
+                    @Override
+                    public void input(String text) {
+                        handleConsoleCommand(text);
+                    }
+
+                    @Override
+                    public void canceled() {
+                    }
+                }, "Developer Console", "", "e.g. give all");
+            }
+        }
         // Zoom in/out with I/O keys
         if (Gdx.input.isKeyPressed(Input.Keys.I)) {
             camera.zoom -= 0.01f;
@@ -1081,6 +1118,11 @@ public class GameScreen implements Screen {
                         }
                     }
                 }
+            }
+
+            // Eat Apple (E key) - reduces stress
+            if (Gdx.input.isKeyJustPressed(Input.Keys.E)) {
+                player.eatApple();
             }
         }
 
@@ -1163,7 +1205,8 @@ public class GameScreen implements Screen {
                             100, // max health in your model
                             enemiesDefeated,
                             initialEnemyCount,
-                            player.hasRunOutOfStamina());
+                            player.hasRunOutOfStamina(),
+                            player.hasTakenDamage());
 
                     game.getAchievementManager().notifyEvent(
                             de.tum.cit.fop.maze.game.achievements.AchievementManager.EventType.LEVEL_COMPLETED,
@@ -1783,6 +1826,40 @@ public class GameScreen implements Screen {
             if (safe) {
                 de.tum.cit.fop.maze.entities.BirdEnemy bird = new de.tum.cit.fop.maze.entities.BirdEnemy(x, y);
                 mapData.enemies.add(bird);
+            }
+        }
+    }
+
+    private void handleConsoleCommand(String command) {
+        if (command == null || command.trim().isEmpty()) return;
+
+        String[] parts = command.trim().toLowerCase().split("\\s+");
+        switch (parts[0]) {
+            case "god" -> {
+                if (player != null) {
+                    player.setInvincible(!player.isInvincible());
+                    Gdx.app.log("Console", "God Mode: " + player.isInvincible());
+                }
+            }
+            case "kill" -> {
+                if (player != null) {
+                    player.kill();
+                    Gdx.app.log("Console", "Player killed.");
+                }
+            }
+            case "finish" -> {
+                spawnLevelExit();
+                Gdx.app.log("Console", "Level exit spawned.");
+            }
+            case "give" -> {
+                if (parts.length > 1 && parts[1].equals("all") && player != null) {
+                    player.addItem(de.tum.cit.fop.maze.entities.Collectible.Type.APPLE, 10);
+                    player.addItem(de.tum.cit.fop.maze.entities.Collectible.Type.TEDDY, 10);
+                    player.addItem(de.tum.cit.fop.maze.entities.Collectible.Type.LETTER, 10);
+                    player.addItem(de.tum.cit.fop.maze.entities.Collectible.Type.CODE, 10);
+                    player.setHasKey(true);
+                    Gdx.app.log("Console", "Granted all items.");
+                }
             }
         }
     }

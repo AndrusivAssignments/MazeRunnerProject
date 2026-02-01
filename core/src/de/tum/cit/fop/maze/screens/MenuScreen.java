@@ -17,6 +17,8 @@ public class MenuScreen extends BaseScreen {
 
     public MenuScreen(MazeRunnerGame game) {
         super(game);
+        if (backgroundTexture != null) backgroundTexture.dispose();
+        backgroundTexture = new com.badlogic.gdx.graphics.Texture(Gdx.files.internal("screens/level_selection_background.jpg"));
     }
 
     @Override
@@ -75,6 +77,16 @@ public class MenuScreen extends BaseScreen {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
                 game.goToAchievements();
+            }
+        });
+
+        TextButton inventoryButton = new TextButton("Inventory", game.getSkin());
+        addHoverEffect(inventoryButton);
+        table.add(inventoryButton).width(300).padTop(20).row();
+        inventoryButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                game.goToInventory();
             }
         });
 

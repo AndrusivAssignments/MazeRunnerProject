@@ -16,7 +16,9 @@ public class ScreenManager {
     }
 
     public void showGameScreen(String mapPath, de.tum.cit.fop.maze.game.gamedata.GameState state) {
-        setScreen(new GameScreen(game, mapPath, state));
+        GameScreen gs = new GameScreen(game, mapPath, state);
+        game.setGameScreen(gs);
+        setScreen(gs);
     }
 
     public void showLevelScreen() {
@@ -36,7 +38,9 @@ public class ScreenManager {
     }
 
     public void showEndlessGameScreen(long seed, int difficulty) {
-        setScreen(new GameScreen(game, seed, difficulty));
+        GameScreen gs = new GameScreen(game, seed, difficulty);
+        game.setGameScreen(gs);
+        setScreen(gs);
     }
 
     public void showDebugScreen() {

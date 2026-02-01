@@ -7,10 +7,6 @@ INVINCIBILITY: {
 	class: java.lang.Integer
 	value: 53
 }
-INTERACT: {
-	class: java.lang.Integer
-	value: 38
-}
 UP: {
 	class: java.lang.Integer
 	value: 19

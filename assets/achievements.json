@@ -19,13 +19,23 @@
     "y": 300
   },
   {
+    "id": "slayer",
+    "title": "Slayer",
+    "description": "Defeat 50 enemies",
+    "category": "COMBAT",
+    "targetValue": 50,
+    "parentId": "hunter",
+    "x": 600,
+    "y": 300
+  },
+  {
     "id": "forest_quiet",
     "title": "The Forest Is Quiet",
     "description": "Defeat all enemies in a level",
     "category": "COMBAT",
     "targetValue": 1,
-    "parentId": "hunter",
-    "x": 600,
+    "parentId": "slayer",
+    "x": 850,
     "y": 300
   },
   {
@@ -33,8 +43,18 @@
     "title": "Quick Feet",
     "description": "Complete the level under 100 seconds",
     "category": "SPEED",
-    "targetValue": 100,
+    "targetValue": 1,
     "x": 100,
+    "y": 100
+  },
+  {
+    "id": "speed_demon",
+    "title": "Speed Demon",
+    "description": "Complete the level under 60 seconds",
+    "category": "SPEED",
+    "targetValue": 1,
+    "parentId": "quick_feet",
+    "x": 350,
     "y": 100
   },
   {
@@ -43,17 +63,73 @@
     "description": "Finish the level without running out of stamina",
     "category": "RESOURCE",
     "targetValue": 1,
-    "parentId": "quick_feet",
-    "x": 350,
+    "x": 600,
     "y": 100
   },
   {
     "id": "close_call",
     "title": "Close Call",
-    "description": "Finish a level with <= 10% health remaining",
+    "description": "Finish a level with <= 25% health remaining",
     "category": "SURVIVAL",
     "targetValue": 1,
     "x": 100,
     "y": 500
+  },
+  {
+    "id": "untouchable",
+    "title": "Untouchable",
+    "description": "Complete a level without taking any damage",
+    "category": "SURVIVAL",
+    "targetValue": 1,
+    "parentId": "close_call",
+    "x": 350,
+    "y": 500
+  },
+  {
+    "id": "pacifist",
+    "title": "Pacifist",
+    "description": "Complete a level without defeating any enemies",
+    "category": "CHALLENGE",
+    "targetValue": 1,
+    "x": 600,
+    "y": 500
+  },
+  {
+    "id": "survivor",
+    "title": "Survivor",
+    "description": "Survive 60 seconds in Endless Mode",
+    "category": "ENDLESS",
+    "targetValue": 60,
+    "x": 100,
+    "y": 700
+  },
+  {
+    "id": "endurance",
+    "title": "Endurance",
+    "description": "Survive 180 seconds in Endless Mode",
+    "category": "ENDLESS",
+    "targetValue": 180,
+    "parentId": "survivor",
+    "x": 350,
+    "y": 700
+  },
+  {
+    "id": "collector",
+    "title": "Collector",
+    "description": "Collect 10 apples",
+    "category": "COLLECTIBLE",
+    "targetValue": 10,
+    "x": 600,
+    "y": 700
+  },
+  {
+    "id": "fruit_master",
+    "title": "Fruit Master",
+    "description": "Collect 50 apples",
+    "category": "COLLECTIBLE",
+    "targetValue": 50,
+    "parentId": "collector",
+    "x": 850,
+    "y": 700
   }
 ]

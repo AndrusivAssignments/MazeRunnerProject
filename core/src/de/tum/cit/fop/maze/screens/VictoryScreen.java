@@ -25,6 +25,12 @@ public class VictoryScreen extends BaseScreen {
             Gdx.app.log("VictoryScreen", "Added " + score + " XP to skill tree");
         }
 
+        // Save player's inventory to global persistent storage
+        if (game.getGameScreen() != null && game.getGameScreen().getPlayer() != null) {
+            game.savePlayerInventoryToGlobal(game.getGameScreen().getPlayer());
+            Gdx.app.log("VictoryScreen", "Saved player inventory to global storage");
+        }
+
         // Unlock the next level
         int currentLevel = LevelScreen.getLevelNumberFromPath(currentMapPath);
         if (currentLevel > 0 && currentLevel < 4) {

@@ -31,6 +31,7 @@ public class Collectible extends GameObject {
     private float stateTime = 0f;
 
     private final Type type;
+    private boolean collected = false;
 
     public Collectible(float x, float y, Type type) {
         this.position = new Vector2(x, y);
@@ -79,6 +80,14 @@ public class Collectible extends GameObject {
 
     public Type getType() {
         return type;
+    }
+
+    public boolean isCollected() {
+        return collected;
+    }
+
+    public void setCollected(boolean collected) {
+        this.collected = collected;
     }
 
     public static Texture getTexture(Type type) {

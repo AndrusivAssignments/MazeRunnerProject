@@ -120,6 +120,7 @@ public class Player extends GameObject {
 
     private de.tum.cit.fop.maze.game.MazeRunnerGame game;
     private boolean hasRunOutOfStamina = false;
+    private boolean hasTakenDamage = false;
 
     // --- Damage visual effect ---
     private DamageVisualEffect damageEffect;
@@ -625,6 +626,9 @@ public class Player extends GameObject {
         for (GameObject obj : enemies) {
             if (!(obj instanceof Enemy))
                 continue;
+
+
+
             Rectangle eb = obj.getBounds();
             if (eb != null && pb.overlaps(eb)) {
                 takeDamage();
@@ -719,6 +723,13 @@ public class Player extends GameObject {
             Rectangle cb = obj.getBounds();
             if (cb != null && pb.overlaps(cb)) {
                 de.tum.cit.fop.maze.entities.Collectible c = (de.tum.cit.fop.maze.entities.Collectible) obj;
+
+                // Prevent double collection
+                if (c.isCollected()) {
+                    continue;
+                }
+                c.setCollected(true);
+
                 if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.SHIELD) {
                     shieldHits = 3;
                 } else if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.TEDDY) {
@@ -729,6 +740,11 @@ public class Player extends GameObject {
                     codeCollected++;
                 } else if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.APPLE) {
                     appleCollected++;
+                    // Trigger apple achievement
+                    if (game != null) {
+                        game.getAchievementManager().notifyEvent(
+                                de.tum.cit.fop.maze.game.achievements.AchievementManager.EventType.APPLE_COLLECTED, null);
+                    }
                 }
 
                 // Add to inventory
@@ -786,10 +802,9 @@ public class Player extends GameObject {
         if (keyBindings == null)
             return;
 
-        boolean interactPressed = Gdx.input.isKeyJustPressed(keyBindings.get(KeyBindings.Action.INTERACT));
         boolean mouseClicked = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
 
-        if (!interactPressed && !mouseClicked)
+        if (!mouseClicked)
             return;
 
         float playerCenterX = position.x + 8f;
@@ -852,6 +867,13 @@ public class Player extends GameObject {
 
                 if (dist <= pickupRange) {
                     de.tum.cit.fop.maze.entities.Collectible c = (de.tum.cit.fop.maze.entities.Collectible) obj;
+
+                    // Prevent double collection
+                    if (c.isCollected()) {
+                        continue;
+                    }
+                    c.setCollected(true);
+
                     if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.SHIELD) {
                         shieldHits = 3;
                     } else if (c.getType() == de.tum.cit.fop.maze.entities.Collectible.Type.TEDDY) {
@@ -1222,9 +1244,10 @@ public class Player extends GameObject {
         }
 
         if (stress < maxStress)
-            stress += 20;
+            stress += 10;
         damageEffect.trigger();
         timeSinceLastHit = 0f;
+        hasTakenDamage = true;
 
         if (game != null && game.getScreen() instanceof de.tum.cit.fop.maze.screens.GameScreen) {
             ((de.tum.cit.fop.maze.screens.GameScreen) game.getScreen()).triggerScreenShake(3.0f, 0.4f);
@@ -1382,6 +1405,12 @@ public class Player extends GameObject {
         return currentStamina;
     }
 
+    public void setInvincible(boolean invincible) {
+        this.isInvincible = invincible;
+    }
+
+
+
     public float getMaxStamina() {
         return maxStamina;
     }
@@ -1396,6 +1425,10 @@ public class Player extends GameObject {
 
     public boolean hasRunOutOfStamina() {
         return hasRunOutOfStamina;
+    }
+
+    public boolean hasTakenDamage() {
+        return hasTakenDamage;
     }
 
     // --- Inventory Management ---
@@ -1448,5 +1481,32 @@ public class Player extends GameObject {
         if (index >= 0 && index < INVENTORY_SIZE) {
             this.selectedSlot = index;
         }
+    }
+
+    /**
+     * Returns the count of a specific item type in inventory.
+     */
+    public int getItemCount(de.tum.cit.fop.maze.entities.Collectible.Type type) {
+        for (int i = 0; i < INVENTORY_SIZE; i++) {
+            if (inventory[i] != null && inventory[i].getType() == type) {
+                return inventory[i].getQuantity();
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * Eat an apple from inventory to reduce stress by 20.
+     * @return true if apple was eaten, false if no apples in inventory
+     */
+    public boolean eatApple() {
+        if (getItemCount(de.tum.cit.fop.maze.entities.Collectible.Type.APPLE) > 0) {
+            removeItem(de.tum.cit.fop.maze.entities.Collectible.Type.APPLE, 1);
+            // Reduce stress by 20 (clamped to 0)
+            setStress(Math.max(0, stress - 20));
+            Gdx.app.log("Player", "Ate apple! Stress now: " + stress);
+            return true;
+        }
+        return false;
     }
 }

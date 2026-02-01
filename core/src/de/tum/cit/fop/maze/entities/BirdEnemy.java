@@ -24,7 +24,7 @@ public class BirdEnemy extends Enemy {
     private float dashTimer = 0f;
     private Vector2 dashDirection = new Vector2();
 
-    private static final float DASH_RANGE = 150f; // Range to detect player for dash
+    private static final float DASH_RANGE = 180f; // Range to detect player for dash
 
     public BirdEnemy(float x, float y) {
         super(x, y);
@@ -48,12 +48,29 @@ public class BirdEnemy extends Enemy {
                 16, 16, // 16x16 sprite size
                 0.12f);
 
+        // Resize bounds to 16x16 (match sprite size)
+        getBounds().setSize(16, 16);
+
         // Replace the animator
         setAnimator(birdAnimator);
+        
+        // Use evadeOnLose behavior (Chase -> Evade on lose)
+        getAIComponent().setEvadeOnLose(true);
+        // Increase Aggro range significantly so it can spot player easily
+        getAIComponent().setRanges(250f, 350f, 20f);
+    }
+
+    @Override
+    public float getSpeed() {
+        return 150f; // 3x normal speed (fast!)
     }
 
     @Override
     public void update(float delta) {
+        // ... (rest is same, but need to be careful with replace range)
+        // I will copy the whole update method just to be safe or use smaller chunks?
+        // Let's stick to replacing everything up to update() and the draw().
+        
         // Update dash cooldown
         if (dashCooldown > 0f) {
             dashCooldown -= delta;
@@ -102,7 +119,7 @@ public class BirdEnemy extends Enemy {
             }
         }
 
-        // Normal enemy update (patrol, chase, etc.)
+        // Normal enemy update (calls AIComponent override)
         super.update(delta);
     }
 
@@ -171,21 +188,29 @@ public class BirdEnemy extends Enemy {
 
     @Override
     public void draw(SpriteBatch batch) {
-        float drawX = (float) Math.floor(getPosition().x);
-        float drawY = (float) Math.floor(getPosition().y);
+        // Center the 48x48 sprite on the 20x20 hitbox
+        // Offset = (20 - 48) / 2 = -14
+        float drawX = (float) Math.floor(getPosition().x - 14f);
+        float drawY = (float) Math.floor(getPosition().y - 14f);
 
         Color oldColor = new Color(batch.getColor());
+        de.tum.cit.fop.maze.components.EnemyAIComponent.AIState state = getAIComponent().getState();
 
-        // Tint blue when hit, otherwise yellow when dashing
+        // Tint blue when hit
         if (isHitActive()) {
             batch.setColor(0f, 0f, 1f, getDisappearAlpha());
         } else if (isDashing) {
+            // Yellow when Dashing (Thrusting)
             batch.setColor(1f, 1f, 0f, getDisappearAlpha());
+        } else if (state == de.tum.cit.fop.maze.components.EnemyAIComponent.AIState.CHASE || 
+                   state == de.tum.cit.fop.maze.components.EnemyAIComponent.AIState.ATTACK) {
+            // Red when saw player (Chasing)
+            batch.setColor(1f, 0.2f, 0.2f, getDisappearAlpha());
         } else {
             batch.setColor(1f, 1f, 1f, getDisappearAlpha());
         }
 
-        batch.draw(getAnimator().getCurrentFrame(), drawX, drawY, 16, 16);
+        batch.draw(getAnimator().getCurrentFrame(), drawX, drawY, 48, 48);
         batch.setColor(oldColor);
     }
 

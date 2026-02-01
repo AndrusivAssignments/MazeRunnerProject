@@ -13,9 +13,16 @@ public class EnemyAIComponent {
     private AIState state = AIState.PATROL;
 
     // --- Ranges (tune these) ---
-    private static final float AGGRO_RANGE = 90f;       // start chasing if player within this
-    private static final float LOSE_RANGE  = 120f;      // stop chasing if player beyond this
-    private static final float ATTACK_RANGE = 18f;      // go to ATTACK if within this
+    // --- Ranges (tune these) ---
+    private float aggroRange = 90f;       // start chasing if player within this
+    private float loseRange  = 120f;      // stop chasing if player beyond this
+    private float attackRange = 18f;      // go to ATTACK if within this
+    
+    public void setRanges(float aggro, float lose, float attack) {
+        this.aggroRange = aggro;
+        this.loseRange = lose;
+        this.attackRange = attack;
+    }
 
     // --- Attack behaviour ---
     private float attackCooldown = 1.8f;
@@ -30,13 +37,31 @@ public class EnemyAIComponent {
     private static final float THINK_INTERVAL = 0.15f;  // how often to re-evaluate direction/state
 
     private final Enemy enemy;
+    private boolean alwaysEvade = false;
 
     public EnemyAIComponent(Enemy enemy) {
         this.enemy = enemy;
     }
 
+    private boolean evadeOnLose = false;
+
+    public void setEvadeOnLose(boolean evadeOnLose) {
+        this.evadeOnLose = evadeOnLose;
+    }
+
+    public AIState getState() {
+        return state;
+    }
+
+    public void setAlwaysEvade(boolean alwaysEvade) {
+        this.alwaysEvade = alwaysEvade;
+        if (alwaysEvade) {
+            state = AIState.EVADE;
+        }
+    }
+
     public void update(float delta) {
-        // timers
+        // ... (timers same as before)
         if (attackTimer > 0f) attackTimer -= delta;
         thinkTimer -= delta;
         patrolTurnTimer -= delta;
@@ -59,32 +84,53 @@ public class EnemyAIComponent {
         float dyp = py - ey;
         float dist2 = dxp * dxp + dyp * dyp;
 
-        float aggro2  = AGGRO_RANGE * AGGRO_RANGE;
-        float lose2   = LOSE_RANGE * LOSE_RANGE;
-        float attack2 = ATTACK_RANGE * ATTACK_RANGE;
+        float aggro2  = aggroRange * aggroRange;
+        float lose2   = loseRange * loseRange;
+        float attack2 = attackRange * attackRange;
 
         // --- State transitions (only every THINK_INTERVAL) ---
         if (thinkTimer <= 0f) {
             thinkTimer = THINK_INTERVAL;
 
-            // Optional: low HP -> evade instead of chase
-            if (enemy.getHp() <= 1 && dist2 < aggro2) {
+            if (alwaysEvade) {
                 state = AIState.EVADE;
             } else {
-                switch (state) {
-                    case PATROL -> {
-                        if (dist2 <= aggro2) state = AIState.CHASE;
-                    }
-                    case CHASE -> {
-                        if (dist2 <= attack2) state = AIState.ATTACK;
-                        else if (dist2 >= lose2) state = AIState.PATROL;
-                    }
-                    case ATTACK -> {
-                        if (dist2 > attack2) state = AIState.CHASE;
-                    }
-                    case EVADE -> {
-                        // if far enough away, go back to patrol
-                        if (dist2 >= lose2) state = AIState.PATROL;
+                // Optional: low HP -> evade instead of chase
+                if (enemy.getHp() <= 1 && dist2 < aggro2) {
+                    state = AIState.EVADE;
+                } else {
+                    switch (state) {
+                        case PATROL -> {
+                            if (dist2 <= aggro2) state = AIState.CHASE;
+                        }
+                        case CHASE -> {
+                            if (dist2 <= attack2) state = AIState.ATTACK;
+                            else if (dist2 >= lose2) {
+                                if (evadeOnLose) {
+                                    state = AIState.EVADE;
+                                } else {
+                                    state = AIState.PATROL;
+                                }
+                            }
+                        }
+                        case ATTACK -> {
+                            if (dist2 > attack2) state = AIState.CHASE;
+                        }
+                        case EVADE -> {
+                            // if far enough away, go back to patrol?
+                            // If evadeOnLose is set, we might stick to evade until re-aggroed?
+                            // Or just go to patrol if VERY far?
+                            // User said: "It would not go back to patrol once the player is far from it, but it will go back to evade."
+                            // This implies sticking to Evade if lost.
+                            // But usually Evade means "move away". If already far, moving away is moot.
+                            // Let's fallback to Patrol only if extremely far or just stay Evade?
+                            // I'll stick to EVADE if evadeOnLose is true, effectively blocking Patrol return.
+                            if (!evadeOnLose && dist2 >= lose2) state = AIState.PATROL;
+                            
+                            // Does Evade switch to Chase?
+                            // If player gets close again?
+                            if (dist2 <= aggro2) state = AIState.CHASE;
+                        }
                     }
                 }
             }

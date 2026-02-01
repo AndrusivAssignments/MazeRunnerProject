@@ -16,7 +16,9 @@ public class AchievementManager {
 
     public enum EventType {
         ENEMY_DEFEATED,
-        LEVEL_COMPLETED
+        LEVEL_COMPLETED,
+        ENDLESS_GAME_OVER,
+        APPLE_COLLECTED
     }
 
     public static class LevelCompletionData {
@@ -25,16 +27,18 @@ public class AchievementManager {
         public int maxHealth;
         public int enemiesDefeated;
         public int totalEnemies;
-        public boolean staminaDepleted; // For "Prepared"
+        public boolean staminaDepleted;
+        public boolean damageTaken;
 
         public LevelCompletionData(float timeElapsed, int currentHealth, int maxHealth, int enemiesDefeated,
-                int totalEnemies, boolean staminaDepleted) {
+                int totalEnemies, boolean staminaDepleted, boolean damageTaken) {
             this.timeElapsed = timeElapsed;
             this.currentHealth = currentHealth;
             this.maxHealth = maxHealth;
             this.enemiesDefeated = enemiesDefeated;
             this.totalEnemies = totalEnemies;
             this.staminaDepleted = staminaDepleted;
+            this.damageTaken = damageTaken;
         }
     }
 
@@ -86,6 +90,14 @@ public class AchievementManager {
                     handleLevelCompleted((LevelCompletionData) data);
                 }
                 break;
+            case ENDLESS_GAME_OVER:
+                if (data instanceof Integer) {
+                    handleEndlessGameOver((Integer) data);
+                }
+                break;
+            case APPLE_COLLECTED:
+                handleAppleCollected();
+                break;
         }
     }
 
@@ -93,16 +105,11 @@ public class AchievementManager {
         // "First Strike"
         unlockIfConditionMet("first_strike", 1, true);
 
-        // "Hunter"
-        Achievement hunter = achievementMap.get("hunter");
-        if (hunter != null && !hunter.isUnlocked()) {
-            hunter.setCurrentValue(hunter.getCurrentValue() + 1);
-            if (hunter.getCurrentValue() >= hunter.getTargetValue()) {
-                unlock(hunter);
-            } else {
-                saveProgress(hunter); // Save partial progress
-            }
-        }
+        // "Hunter" - 10 enemies
+        incrementProgress("hunter");
+
+        // "Slayer" - 50 enemies
+        incrementProgress("slayer");
     }
 
     private void handleLevelCompleted(LevelCompletionData data) {
@@ -111,21 +118,67 @@ public class AchievementManager {
             unlockIfConditionMet("forest_quiet", 1, false);
         }
 
-        // "Quick Feet"
+        // "Quick Feet" - under 100 seconds
         if (data.timeElapsed < 100) {
             unlockIfConditionMet("quick_feet", 1, false);
         }
 
-        // "Close Call"
-        // <= 10% health or just 1 life remaining
+        // "Speed Demon" - under 60 seconds
+        if (data.timeElapsed < 60) {
+            unlockIfConditionMet("speed_demon", 1, false);
+        }
+
+        // "Close Call" - <= 25% health
         float healthPercent = (float) data.currentHealth / (float) data.maxHealth;
-        if (healthPercent <= 0.25f) { // 1/5 = 0.2. Using 0.25 to be safe.
+        if (healthPercent <= 0.25f) {
             unlockIfConditionMet("close_call", 1, false);
         }
 
-        // "Prepared"
+        // "Prepared" - no stamina depletion
         if (!data.staminaDepleted) {
             unlockIfConditionMet("prepared", 1, false);
+        }
+
+        // "Untouchable" - no damage taken
+        if (!data.damageTaken) {
+            unlockIfConditionMet("untouchable", 1, false);
+        }
+
+        // "Pacifist" - no enemies defeated
+        if (data.enemiesDefeated == 0) {
+            unlockIfConditionMet("pacifist", 1, false);
+        }
+    }
+
+    private void handleEndlessGameOver(int survivalTime) {
+        // "Survivor" - 60 seconds
+        if (survivalTime >= 60) {
+            unlockIfConditionMet("survivor", 1, false);
+        }
+
+        // "Endurance" - 180 seconds
+        if (survivalTime >= 180) {
+            unlockIfConditionMet("endurance", 1, false);
+        }
+    }
+
+    private void handleAppleCollected() {
+        // "Collector" - 10 apples
+        incrementProgress("collector");
+
+        // "Fruit Master" - 50 apples
+        incrementProgress("fruit_master");
+    }
+
+    private void incrementProgress(String id) {
+        Achievement a = achievementMap.get(id);
+        if (a != null && !a.isUnlocked()) {
+            a.setCurrentValue(a.getCurrentValue() + 1);
+            if (a.getCurrentValue() >= a.getTargetValue()) {
+                unlock(a);
+            } else {
+                saveProgress(a);
+            }
         }
     }
 
@@ -135,7 +188,7 @@ public class AchievementManager {
             if (incremental) {
                 a.setCurrentValue(a.getCurrentValue() + increment);
             } else {
-                a.setCurrentValue(a.getTargetValue()); // Instant complete
+                a.setCurrentValue(a.getTargetValue());
             }
 
             if (a.getCurrentValue() >= a.getTargetValue()) {
@@ -151,7 +204,6 @@ public class AchievementManager {
         a.setCurrentValue(a.getTargetValue());
         saveProgress(a);
         Gdx.app.log("AchievementManager", "Unlocked: " + a.getTitle());
-        // TODO: Show on-screen notification
     }
 
     public void reset() {
