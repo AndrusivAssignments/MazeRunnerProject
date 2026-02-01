@@ -44,6 +44,11 @@ public class MazeRunnerGame extends Game {
     private Music gameMusic;
     private Music heartbeatMusic;
 
+    // Sound Effects
+    private com.badlogic.gdx.audio.Sound pickupSound;
+    private com.badlogic.gdx.audio.Sound gameOverSound;
+    private com.badlogic.gdx.audio.Sound victorySound;
+
     private boolean isEndlessMode = false;
 
     // Current game screen reference for inventory saving
@@ -77,7 +82,13 @@ public class MazeRunnerGame extends Game {
         gameMusic.setLooping(true);
 
         heartbeatMusic = Gdx.audio.newMusic(Gdx.files.internal("music/heartbeats.org.mp3"));
+        heartbeatMusic = Gdx.audio.newMusic(Gdx.files.internal("music/heartbeats.org.mp3"));
         heartbeatMusic.setLooping(true);
+
+        // Initialize Sound Effects
+        pickupSound = Gdx.audio.newSound(Gdx.files.internal("music/pickup.mp3"));
+        gameOverSound = Gdx.audio.newSound(Gdx.files.internal("music/game_over.mp3"));
+        victorySound = Gdx.audio.newSound(Gdx.files.internal("music/victory.mp3"));
 
         updateMusic();
 
@@ -323,6 +334,8 @@ public class MazeRunnerGame extends Game {
             gameScreen = (GameScreen) getScreen();
         } else if (getScreen() instanceof PauseMenuScreen && previousScreen instanceof GameScreen) {
             gameScreen = (GameScreen) previousScreen;
+        } else if (currentGameScreen != null) {
+            gameScreen = currentGameScreen;
         }
 
         if (gameScreen != null) {
@@ -386,6 +399,7 @@ public class MazeRunnerGame extends Game {
     }
 
     public void showVictory(String mapPath, int score, float timeTaken) {
+        playVictorySound();
         screenManager.showVictoryScreen(mapPath, score, timeTaken);
     }
 
@@ -394,6 +408,7 @@ public class MazeRunnerGame extends Game {
     }
 
     public void showGameOver(String mapPath, float timeTaken) {
+        playGameOverSound();
         if (isEndlessMode) {
             // Trigger endless mode achievements (Survivor, Endurance)
             int survivalSeconds = (int) timeTaken;
@@ -444,6 +459,9 @@ public class MazeRunnerGame extends Game {
         if (heartbeatMusic != null) {
             heartbeatMusic.dispose();
         }
+        if (pickupSound != null) pickupSound.dispose();
+        if (gameOverSound != null) gameOverSound.dispose();
+        if (victorySound != null) victorySound.dispose();
         if (walkSheet != null) {
             walkSheet.dispose();
         }
@@ -579,5 +597,22 @@ public class MazeRunnerGame extends Game {
         skillManager.addXP(xpGained);
         Gdx.app.log("Game", "Sold " + toSell + " " + type + " for " + xpGained + " XP");
         return xpGained;
+    }
+    public void playPickupSound() {
+        if (isMusicEnabled()) {
+            pickupSound.play(getMusicVolume());
+        }
+    }
+
+    public void playGameOverSound() {
+        if (isMusicEnabled()) {
+            gameOverSound.play(getMusicVolume());
+        }
+    }
+
+    public void playVictorySound() {
+        if (isMusicEnabled()) {
+            victorySound.play(getMusicVolume());
+        }
     }
 }

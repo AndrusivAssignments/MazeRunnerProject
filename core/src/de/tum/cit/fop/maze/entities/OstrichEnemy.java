@@ -6,7 +6,7 @@ import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Vector2;
-import de.tum.cit.fop.maze.components.CharacterAnimator;
+
 
 public class OstrichEnemy extends Enemy {
     private static Texture upTex;
@@ -50,8 +50,98 @@ public class OstrichEnemy extends Enemy {
         return anim;
     }
 
+    // Dash mechanics
+    private boolean isDashing = false;
+    private float dashCooldown = 0f;
+    private static final float DASH_COOLDOWN_TIME = 5f;
+    private static final float DASH_SPEED = 200f;
+    private static final float DASH_DURATION = 0.4f;
+    private float dashTimer = 0f;
+    private Vector2 dashDirection = new Vector2();
+    private static final float DASH_RANGE = 180f;
+
+    // Loading mechanics
+    private boolean isLoading = false;
+    private float loadingTimer = 0f;
+    private static final float LOADING_DURATION = 0.5f;
+
+    @Override
+    public float getSpeed() {
+        return 120f; // 20% faster than Player (100f)
+    }
+
     @Override
     public void update(float delta) {
+        // Update dash cooldown
+        if (dashCooldown > 0f) {
+            dashCooldown -= delta;
+            
+            // Force evade while cooling down (if not currently dashing)
+            if (!isDashing) {
+                getAIComponent().setAlwaysEvade(true);
+            }
+        } else {
+            // Cooldown done, allow normal behavior
+            getAIComponent().setAlwaysEvade(false);
+        }
+
+
+
+        // Handle loading state
+        if (isLoading) {
+            loadingTimer -= delta;
+            stateTime += delta;
+            if (loadingTimer <= 0) {
+                isLoading = false;
+                isDashing = true;
+                dashTimer = DASH_DURATION;
+                dashCooldown = DASH_COOLDOWN_TIME;
+            }
+            return;
+        }
+
+        // Handle dashing state
+        if (isDashing) {
+            dashTimer -= delta;
+
+            if (dashTimer <= 0f) {
+                isDashing = false;
+                dashTimer = 0f;
+            } else {
+                float oldX = getPosition().x;
+                float oldY = getPosition().y;
+
+                getPosition().x += dashDirection.x * DASH_SPEED * delta;
+                getBounds().setPosition(getPosition().x, getPosition().y);
+
+                if (getMovementComponent().isCollidingWithWalls()) {
+                    getPosition().x = oldX;
+                    getBounds().setPosition(getPosition().x, getPosition().y);
+                    isDashing = false;
+                }
+
+                getPosition().y += dashDirection.y * DASH_SPEED * delta;
+                getBounds().setPosition(getPosition().x, getPosition().y);
+
+                if (getMovementComponent().isCollidingWithWalls()) {
+                    getPosition().y = oldY;
+                    getBounds().setPosition(getPosition().x, getPosition().y);
+                    isDashing = false;
+                }
+                
+                // Update stateTime for animation even during dash
+                stateTime += delta;
+                return;
+            }
+        }
+
+        // Try to initiate dash
+        if (dashCooldown <= 0f && getPlayer() != null) {
+            if (canDashToPlayer()) {
+                startDash();
+            }
+        }
+
         super.update(delta);
         Vector2 dir = getDirection();
         if (dir.len2() > 0.001f) {
@@ -61,24 +151,73 @@ public class OstrichEnemy extends Enemy {
         }
     }
 
+    private boolean canDashToPlayer() {
+        if (getPlayer() == null) return false;
+        Vector2 playerPos = getPlayer().getPosition();
+        Vector2 myPos = getPosition();
+        float dx = playerPos.x - myPos.x;
+        float dy = playerPos.y - myPos.y;
+        float distance = (float) Math.sqrt(dx * dx + dy * dy);
+
+        if (distance > DASH_RANGE || distance < 20f) return false;
+
+        float tolerance = 30f;
+        boolean horizontallyAligned = Math.abs(dy) < tolerance;
+        boolean verticallyAligned = Math.abs(dx) < tolerance;
+        return horizontallyAligned || verticallyAligned;
+    }
+
+    private void startDash() {
+        if (getPlayer() == null) return;
+        Vector2 playerPos = getPlayer().getPosition();
+        Vector2 myPos = getPosition();
+        dashDirection.set(playerPos.x - myPos.x, playerPos.y - myPos.y);
+        dashDirection.nor();
+        
+        // Face dash direction
+        getDirection().set(dashDirection);
+
+        // Start loading (Yellow phase)
+        isLoading = true;
+        loadingTimer = LOADING_DURATION;
+        
+        // Don't start dashing yet, wait for load
+        isDashing = false;
+    }
+
     @Override
     public void draw(SpriteBatch batch) {
         float drawX = (float) Math.floor(getPosition().x);
         float drawY = (float) Math.floor(getPosition().y);
 
         Color oldColor = new Color(batch.getColor());
+        de.tum.cit.fop.maze.components.EnemyAIComponent.AIState state = getAIComponent().getState();
+
         if (isHitActive()) {
             batch.setColor(0f, 0f, 1f, getDisappearAlpha());
+        } else if (isLoading) {
+            // Yellow when Loading
+            batch.setColor(1f, 1f, 0f, getDisappearAlpha());
+        } else if (isDashing) {
+            // RED when Dashing
+            batch.setColor(1f, 0.2f, 0.2f, getDisappearAlpha());
+        } else if (state == de.tum.cit.fop.maze.components.EnemyAIComponent.AIState.CHASE || 
+                   state == de.tum.cit.fop.maze.components.EnemyAIComponent.AIState.ATTACK) {
+            // Red when chasing
+            batch.setColor(1f, 0.2f, 0.2f, getDisappearAlpha());
         } else {
             batch.setColor(1f, 1f, 1f, getDisappearAlpha());
         }
 
         Vector2 dir = getDirection();
         Animation<TextureRegion> anim;
-        if (Math.abs(dir.x) > Math.abs(dir.y)) {
-            anim = dir.x >= 0 ? rightAnim : leftAnim;
+        // Use dashDirection if dashing to ensure it faces the right way regardless of movement component update
+        Vector2 animDir = isDashing ? dashDirection : dir;
+        
+        if (Math.abs(animDir.x) > Math.abs(animDir.y)) {
+            anim = animDir.x >= 0 ? rightAnim : leftAnim;
         } else {
-            anim = dir.y >= 0 ? upAnim : downAnim;
+            anim = animDir.y >= 0 ? upAnim : downAnim;
         }
         TextureRegion frame = anim.getKeyFrame(stateTime, true);
         batch.draw(frame, drawX, drawY, 16, 16);

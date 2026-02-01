@@ -24,6 +24,7 @@ public class DebugConsole implements Disposable {
     private de.tum.cit.fop.maze.game.debug.CommandManager commandManager;
     private MazeRunnerGame game;
     private StringBuilder outputBuffer = new StringBuilder();
+    private com.badlogic.gdx.graphics.Texture bgTexture;
     private com.badlogic.gdx.scenes.scene2d.ui.ScrollPane scrollPane;
 
     public DebugConsole(SpriteBatch spriteBatch, Skin skin, MazeRunnerGame game) {
@@ -36,6 +37,15 @@ public class DebugConsole implements Disposable {
         consoleTable = new Table();
         consoleTable.setFillParent(true);
         consoleTable.top();
+
+        // Create dark background
+        com.badlogic.gdx.graphics.Pixmap pixmap = new com.badlogic.gdx.graphics.Pixmap(1, 1, com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888);
+        pixmap.setColor(0, 0, 0, 0.9f); // Darker background
+        pixmap.fill();
+        bgTexture = new com.badlogic.gdx.graphics.Texture(pixmap);
+        pixmap.dispose();
+        
+        consoleTable.setBackground(new com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable(new com.badlogic.gdx.graphics.g2d.TextureRegion(bgTexture)));
 
         // Input field
         consoleInput = new TextField("", skin);
@@ -55,7 +65,7 @@ public class DebugConsole implements Disposable {
 
         // Output label for displaying command results
         outputLabel = new Label("", skin);
-        outputLabel.setColor(Color.LIME);
+        outputLabel.setColor(Color.LIME); // Green messages
         outputLabel.setWrap(true);
         outputLabel.setAlignment(Align.topLeft);
 
@@ -64,6 +74,14 @@ public class DebugConsole implements Disposable {
                 outputLabel, skin);
         scrollPane.setFadeScrollBars(false);
         scrollPane.setScrollingDisabled(true, false); // Disable horizontal scrolling
+        
+        // Make messages area darker (using same background or distinct?)
+        // User asked for "messages area darker" too.
+        // But the whole table is dark now.
+        // Let's make the scrollPane standard, the table is the container.
+        // If I background the table, the scrollPane sits on top.
+        // If I want scrollPane darker, I can add background to it.
+        // But 0.9f is already very dark.
 
         // Add to table
         consoleTable.add(consoleInput).fillX().expandX().height(60).row();
@@ -142,5 +160,6 @@ public class DebugConsole implements Disposable {
     @Override
     public void dispose() {
         consoleStage.dispose();
+        if (bgTexture != null) bgTexture.dispose();
     }
 }

@@ -19,10 +19,10 @@ public class ProceduralMapGenerator {
 
     // Difficulty scaling - significantly increased for more challenge
     // Base counts per chunk, multiplied by number of chunks for total
-    private static final int[] ENEMY_COUNT = { 0, 25, 40, 60, 85, 120 };
-    private static final int[] TRAP_COUNT = { 0, 12, 20, 30, 45, 65 };
+    private static final int[] ENEMY_COUNT = { 0, 35, 50, 75, 100, 140 };
+    private static final int[] TRAP_COUNT = { 0, 20, 30, 45, 60, 80 };
     private static final int[] KEY_COUNT = { 0, 8, 12, 18, 25, 35 };
-    private static final int[] POWERUP_COUNT = { 0, 10, 16, 24, 35, 50 };
+    private static final int[] POWERUP_COUNT = { 0, 20, 30, 45, 60, 80 };
     private static final int[] APPLE_COUNT = { 0, 15, 20, 25, 30, 40 };
 
     /**
@@ -186,7 +186,7 @@ public class ProceduralMapGenerator {
                 if (rng.nextFloat() < 0.2f) {
                     list.add(new BirdEnemy(x * TILE_SIZE, y * TILE_SIZE));
                 } else {
-                    list.add(new Enemy(x * TILE_SIZE, y * TILE_SIZE));
+                    list.add(new ChickenEnemy(x * TILE_SIZE, y * TILE_SIZE));
                 }
             }
         }
@@ -402,7 +402,11 @@ public class ProceduralMapGenerator {
             int[] room = newRooms.get(rng.nextInt(newRooms.size()));
             int x = room[0] + rng.nextInt(5) - 2;
             int y = room[1] + rng.nextInt(5) - 2;
-            mapData.enemies.add(new Enemy(x * TILE_SIZE, y * TILE_SIZE));
+            if (rng.nextFloat() < 0.2f) {
+                mapData.enemies.add(new BirdEnemy(x * TILE_SIZE, y * TILE_SIZE));
+            } else {
+                mapData.enemies.add(new ChickenEnemy(x * TILE_SIZE, y * TILE_SIZE));
+            }
         }
 
         for (int i = 0; i < keyCount && !newRooms.isEmpty(); i++) {

@@ -19,7 +19,7 @@ public class BirdEnemy extends Enemy {
     private boolean isDashing = false;
     private float dashCooldown = 0f;
     private static final float DASH_COOLDOWN_TIME = 5f; // 5 seconds between dashes
-    private static final float DASH_SPEED = 200f; // Fast dash speed
+    private static final float DASH_SPEED = 250f; // Fast dash speed
     private static final float DASH_DURATION = 0.4f; // How long the dash lasts
     private float dashTimer = 0f;
     private Vector2 dashDirection = new Vector2();
@@ -62,18 +62,22 @@ public class BirdEnemy extends Enemy {
 
     @Override
     public float getSpeed() {
-        return 150f; // 3x normal speed (fast!)
+        return 120f; // 20% faster than Player (100f)
     }
 
     @Override
     public void update(float delta) {
-        // ... (rest is same, but need to be careful with replace range)
-        // I will copy the whole update method just to be safe or use smaller chunks?
-        // Let's stick to replacing everything up to update() and the draw().
-        
         // Update dash cooldown
         if (dashCooldown > 0f) {
             dashCooldown -= delta;
+            
+            // Force evade while cooling down (if not currently dashing)
+            if (!isDashing) {
+                getAIComponent().setAlwaysEvade(true);
+            }
+        } else {
+            // Cooldown done, allow normal behavior (Chase/Patrol) and dashing
+            getAIComponent().setAlwaysEvade(false);
         }
 
         // Handle dashing state
@@ -123,10 +127,8 @@ public class BirdEnemy extends Enemy {
         super.update(delta);
     }
 
-    /**
-     * Check if the bird can dash towards the player.
-     * Returns true if player is in line of sight (straight line) and within range.
-     */
+    // ... (rest is same)
+
     private boolean canDashToPlayer() {
         if (getPlayer() == null)
             return false;
@@ -152,9 +154,6 @@ public class BirdEnemy extends Enemy {
         return horizontallyAligned || verticallyAligned;
     }
 
-    /**
-     * Start a dash towards the player.
-     */
     private void startDash() {
         if (getPlayer() == null)
             return;
@@ -188,10 +187,9 @@ public class BirdEnemy extends Enemy {
 
     @Override
     public void draw(SpriteBatch batch) {
-        // Center the 48x48 sprite on the 20x20 hitbox
-        // Offset = (20 - 48) / 2 = -14
-        float drawX = (float) Math.floor(getPosition().x - 14f);
-        float drawY = (float) Math.floor(getPosition().y - 14f);
+        // Draw at 16x16 (consistent with other enemies)
+        float drawX = (float) Math.floor(getPosition().x);
+        float drawY = (float) Math.floor(getPosition().y);
 
         Color oldColor = new Color(batch.getColor());
         de.tum.cit.fop.maze.components.EnemyAIComponent.AIState state = getAIComponent().getState();
@@ -200,17 +198,18 @@ public class BirdEnemy extends Enemy {
         if (isHitActive()) {
             batch.setColor(0f, 0f, 1f, getDisappearAlpha());
         } else if (isDashing) {
-            // Yellow when Dashing (Thrusting)
-            batch.setColor(1f, 1f, 0f, getDisappearAlpha());
+            // Keep RED when Dashing (Thrusting)
+            batch.setColor(1f, 0.2f, 0.2f, getDisappearAlpha());
         } else if (state == de.tum.cit.fop.maze.components.EnemyAIComponent.AIState.CHASE || 
                    state == de.tum.cit.fop.maze.components.EnemyAIComponent.AIState.ATTACK) {
             // Red when saw player (Chasing)
             batch.setColor(1f, 0.2f, 0.2f, getDisappearAlpha());
         } else {
+            // Default (white)
             batch.setColor(1f, 1f, 1f, getDisappearAlpha());
         }
 
-        batch.draw(getAnimator().getCurrentFrame(), drawX, drawY, 48, 48);
+        batch.draw(getAnimator().getCurrentFrame(), drawX, drawY, 16, 16);
         batch.setColor(oldColor);
     }
 

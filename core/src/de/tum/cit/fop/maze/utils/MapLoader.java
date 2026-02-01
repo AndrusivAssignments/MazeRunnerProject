@@ -126,7 +126,7 @@ public class MapLoader {
                         break;
 
                     case ENEMY:
-                        mapData.enemies.add(new Enemy(pixelX, pixelY));
+                        mapData.enemies.add(new ChickenEnemy(pixelX, pixelY));
                         break;
 
                     case KEY:

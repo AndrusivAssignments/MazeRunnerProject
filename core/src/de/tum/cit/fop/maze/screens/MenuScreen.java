@@ -25,7 +25,7 @@ public class MenuScreen extends BaseScreen {
     protected void createUI() {
         table.top().padTop(320);
 
-        TextButton storyButton = new TextButton("Way Home", game.getSkin());
+        TextButton storyButton = new TextButton("Story Mode", game.getSkin());
         addHoverEffect(storyButton);
         table.add(storyButton).width(300).row();
         storyButton.addListener(new ChangeListener() {
@@ -96,8 +96,33 @@ public class MenuScreen extends BaseScreen {
         exitButton.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
-                Gdx.app.exit();
+                showExitConfirmation();
             }
         });
+    }
+
+    private void showExitConfirmation() {
+        com.badlogic.gdx.scenes.scene2d.ui.Dialog dialog = new com.badlogic.gdx.scenes.scene2d.ui.Dialog("Exit Game", game.getSkin()) {
+            @Override
+            protected void result(Object object) {
+                if (object instanceof Integer) {
+                    int choice = (Integer) object;
+                    if (choice == 1) { // Save & Exit
+                        game.saveGame();
+                        Gdx.app.exit();
+                    } else if (choice == 2) { // Exit (No Save)
+                        Gdx.app.exit();
+                    }
+                    // Choice 0 (Cancel) does nothing, dialog closes
+                }
+            }
+        };
+
+        dialog.text("Are you sure you want to exit?\nMake sure you have saved your progress.");
+        dialog.button("Save & Exit", 1).padBottom(20);
+        dialog.button("Exit (No Save)", 2).padBottom(20);
+        dialog.button("Cancel", 0).padBottom(20);
+
+        dialog.show(stage);
     }
 }

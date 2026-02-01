@@ -40,7 +40,7 @@ public class VictoryScreen extends BaseScreen {
 
         if (backgroundTexture != null)
             backgroundTexture.dispose();
-        backgroundTexture = new Texture(Gdx.files.internal("textures/victory.jpg"));
+        backgroundTexture = new Texture(Gdx.files.internal("screens/victory_background.jpg"));
 
         // Calculate next level - supports both TMX and properties files
         if (currentMapPath != null) {

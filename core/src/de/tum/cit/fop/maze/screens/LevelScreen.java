@@ -61,11 +61,23 @@ public class LevelScreen implements Screen {
             TextButton levelButton = new TextButton(dayName + (isUnlocked ? "" : " 🔒"), game.getSkin());
 
             if (isUnlocked) {
+                final int lvlNum = levelNumber;
                 levelButton.addListener(new ChangeListener() {
                     @Override
                     public void changed(ChangeEvent event, Actor actor) {
                         Gdx.app.log("LevelScreen", "Loading " + dayName + " from " + path);
-                        game.goToGame(path);
+                        // Show story intro for all days
+                        if (lvlNum == 1) {
+                            game.setScreen(new StoryIntroScreen(game, "screens/day1_intro.jpg", path));
+                        } else if (lvlNum == 2) {
+                            game.setScreen(new StoryIntroScreen(game, "screens/day2_intro.jpg", path));
+                        } else if (lvlNum == 3) {
+                            game.setScreen(new StoryIntroScreen(game, "screens/day3_intro.jpg", path));
+                        } else if (lvlNum == 4) {
+                            game.setScreen(new StoryIntroScreen(game, "screens/day4_intro.jpg", path));
+                        } else {
+                            game.goToGame(path);
+                        }
                     }
                 });
             } else {

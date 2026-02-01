@@ -84,14 +84,15 @@ public class SkillManager {
 
     /**
      * Calculate the cost to upgrade a skill to the next level.
-     * Formula: floor(5000 * 1.5^currentLevel)
+     * Level 1 = 5000, Level 2 = 10000, Level 3 = 15000
      */
     public int getUpgradeCost(SkillType type) {
         int currentLevel = getSkillLevel(type);
         if (currentLevel >= MAX_LEVEL) {
             return -1; // Max level reached
         }
-        return (int) Math.floor(BASE_COST * Math.pow(COST_MULTIPLIER, currentLevel));
+        // Fixed cost per level: 5000, 10000, 15000
+        return (currentLevel + 1) * 5000;
     }
 
     /**

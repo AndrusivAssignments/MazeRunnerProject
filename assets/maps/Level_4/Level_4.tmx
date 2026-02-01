@@ -275,18 +275,14 @@
   <object id="186" type="Apple" x="432.295" y="785.641">
    <point/>
   </object>
-  <object id="187" type="Shield" x="40.0336" y="777.419">
-   <point/>
-  </object>
+
   <object id="188" type="Apple" x="275.6" y="512.06">
    <point/>
   </object>
   <object id="190" type="Apple" x="220.995" y="549.75">
    <point/>
   </object>
-  <object id="191" type="Hp" x="88.7107" y="518.04">
-   <point/>
-  </object>
+
   <object id="192" type="Apple" x="167.076" y="344.498">
    <point/>
   </object>
@@ -296,51 +292,33 @@
   <object id="194" type="Apple" x="53.7954" y="213.371">
    <point/>
   </object>
-  <object id="195" type="Hp" x="40.6052" y="152.076">
-   <point/>
-  </object>
-  <object id="196" type="Hp" x="208.05" y="465.636">
-   <point/>
-  </object>
-  <object id="197" type="Hp" x="273.636" y="401.684">
-   <point/>
-  </object>
+
+
+
   <object id="198" type="Apple" x="343.507" y="255.957">
    <point/>
   </object>
-  <object id="201" type="Hp" x="276.096" y="194.088">
-   <point/>
-  </object>
-  <object id="202" type="Shield" x="281.564" y="136.681">
-   <point/>
-  </object>
+
+
   <object id="204" type="Apple" x="304.604" y="416.683">
    <point/>
   </object>
   <object id="206" type="Apple" x="364.744" y="543.601">
    <point/>
   </object>
-  <object id="210" type="Hp" x="583.044" y="312.805">
-   <point/>
-  </object>
+
   <object id="211" type="Apple" x="454.563" y="360.448">
    <point/>
   </object>
   <object id="212" type="Apple" x="592.416" y="414.73">
    <point/>
   </object>
-  <object id="213" type="Hp" x="435.037" y="462.764">
-   <point/>
-  </object>
+
   <object id="215" type="Apple" x="492.834" y="490.491">
    <point/>
   </object>
-  <object id="216" type="Shield" x="599.836" y="645.278">
-   <point/>
-  </object>
-  <object id="217" type="Hp" x="591.758" y="575.794">
-   <point/>
-  </object>
+
+
   <object id="218" type="Apple" x="822.793" y="371.626">
    <point/>
   </object>

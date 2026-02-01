@@ -38,7 +38,15 @@ public class CommandManager {
                 output("Error: " + e.getMessage());
             }
         } else {
-            output("Unknown command: " + commandName + ". Type 'help' for a list of commands.");
+            // Fallback to GameScreen commands
+            boolean handled = false;
+            if (game.getScreen() instanceof GameScreen) {
+                handled = ((GameScreen) game.getScreen()).handleConsoleCommand(input);
+            }
+            
+            if (!handled) {
+                output("Unknown command: " + commandName + ". Type 'help' for a list of commands.");
+            }
         }
     }
 
@@ -205,14 +213,17 @@ public class CommandManager {
             output("=== Debug Console Help ===");
             output("Commands are case-sensitive.");
             output("");
-            output("Player: player.set.stress <val>, player.set.stamina <val>, player.state.kill");
-            output("Score: score.set.value <val>, score.add.value <val>");
-            output("Time: time.set.elapsed <sec>, time.reset.elapsed");
-            output("Game: game.state.win, game.state.lose, game.level.reload");
-            output("Fog: game.fog.toggle, game.fog.set <true/false/radius>");
-            output("World: world.enemies.remove.all, world.enemies.count");
+            output("General: help, clear");
+            output("Game: endless [seed] [diff], level <id/path>, finish (spawn exit)");
+            output("Player: god (toggle), kill (suicide), give all (items)");
             output("");
-            output("Type 'clear' to clear output.");
+            output("Debug Commands (Advanced):");
+            output("Player: player.set.stress <val>, player.state.kill");
+            output("Score: score.set.value <val>");
+            output("Time: time.set.elapsed <sec>");
+            output("Visuals: game.fog.toggle");
+            output("World: world.enemies.remove.all");
+            output("");
         });
 
         // --- Clear Command ---

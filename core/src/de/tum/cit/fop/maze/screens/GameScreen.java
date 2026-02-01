@@ -102,6 +102,10 @@ public class GameScreen implements Screen {
     private ShaderProgram fogShader;
     private Texture blankTexture;
 
+    // --- Hints ---
+    private boolean appleHintShown = false;
+    private boolean day3HintShown = false;
+
     // --- TMX (level 1 only) ---
     private boolean useTmx = false;
     private MapLoaderForTiledMaps.TiledMapData tmxData;
@@ -223,9 +227,7 @@ public class GameScreen implements Screen {
             }
         }
 
-        if (isLevel2Tmx()) {
-            mapData.enemies.removeIf(e -> e instanceof de.tum.cit.fop.maze.entities.BirdEnemy);
-        }
+
 
         hud = new HUD(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), font);
 
@@ -252,7 +254,7 @@ public class GameScreen implements Screen {
         exitButton.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
             @Override
             public void clicked(com.badlogic.gdx.scenes.scene2d.InputEvent event, float x, float y) {
-                game.showGameOver(mapPath, survivalTime);
+                showExitConfirmation();
             }
         });
 
@@ -337,9 +339,12 @@ public class GameScreen implements Screen {
 
         // Spawn random bird enemies for later levels (Days 2, 3, 4)
         if (shouldSpawnBirds(this.mapPath)) {
-            // Spawn 2-4 random birds (reduced from 5-8)
-            spawnRandomBirds(mapData, 2 + MathUtils.random(2));
+            // Spawn 5-7 random birds (increased by 3)
+            spawnRandomBirds(mapData, 5 + MathUtils.random(2));
         }
+
+        // Spawn random mushrooms (Good & Bad) for Story Mode
+        spawnRandomMushrooms(mapData, 8);
 
         // Create player (spawn comes from mapData.entryPoint)
         if (state == null) {
@@ -393,9 +398,7 @@ public class GameScreen implements Screen {
             }
         }
 
-        if (isLevel2Tmx()) {
-            mapData.enemies.removeIf(e -> e instanceof de.tum.cit.fop.maze.entities.BirdEnemy);
-        }
+
 
         hud = new HUD(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), font);
 
@@ -487,6 +490,11 @@ public class GameScreen implements Screen {
     private boolean isLevel1Tmx() {
         return "maps/level1/Level_1.tmx".equals(mapPath);
     }
+
+    private boolean isDay3() {
+        return mapPath != null && mapPath.contains("Level_4.tmx");
+    }
+
 
     private boolean isLevel3Tmx() {
         return "maps/level3/level3-map.tmx".equals(mapPath);
@@ -763,12 +771,12 @@ public class GameScreen implements Screen {
                 } else if (isLevel2Tmx()) {
                     mapData.enemies.add(new GhostEnemy(x, y));
                 } else {
-                    mapData.enemies.add(new Enemy(x, y));
+                    mapData.enemies.add(new ChickenEnemy(x, y));
                 }
             }
         } else {
             for (Vector2 p : tmxData.enemySpawns) {
-                mapData.enemies.add(new Enemy(p.x, p.y));
+                mapData.enemies.add(new ChickenEnemy(p.x, p.y));
             }
         }
 
@@ -1220,8 +1228,12 @@ public class GameScreen implements Screen {
                             data);
 
                     Gdx.app.log("GameScreen", "Player finished level. Calling showVictory with mapPath: " + mapPath);
-                    int score = game.getScoreManager().calculateFinalScore(hud.getElapsedTime());
-                    game.showVictory(mapPath, score, hud.getElapsedTime());
+                    if (isEndlessMode) {
+                        progressToNextLevel();
+                    } else {
+                        int score = game.getScoreManager().calculateFinalScore(hud.getElapsedTime());
+                        game.showVictory(mapPath, score, hud.getElapsedTime());
+                    }
                     return;
                 }
 
@@ -1236,9 +1248,30 @@ public class GameScreen implements Screen {
                     enemy.update(delta);
             }
 
+            // Hint for eating apples in Level 1 (Day 1)
+            if (isLevel1Tmx() && !appleHintShown && player != null && player.isMoving()) {
+                spawnFloatingText(player.getPosition().x, player.getPosition().y + 20, "Press E to eat apples", Color.WHITE);
+                appleHintShown = true;
+            }
+
+            // Hint for Day 3
+            if (isDay3() && !day3HintShown && player != null && player.isMoving()) {
+                spawnFloatingText(player.getPosition().x, player.getPosition().y + 20, "Find the statue with the green emerald", Color.WHITE);
+                day3HintShown = true;
+            }
+
             if (mapData != null && mapData.traps != null) {
-                for (GameObject trap : mapData.traps)
+                Iterator<GameObject> iter = mapData.traps.iterator();
+                while(iter.hasNext()) {
+                    GameObject trap = iter.next();
                     trap.update(delta);
+                    if (player != null && player.getBounds().overlaps(trap.getBounds())) {
+                        spawnDamageText(player.getPosition().x, player.getPosition().y, 10);
+                        player.takeDamage();
+                        iter.remove();
+                        Gdx.app.log("GameScreen", "Player stepped on a trap!");
+                    }
+                }
             }
 
             if (mapData != null && mapData.keys != null) {
@@ -1267,6 +1300,25 @@ public class GameScreen implements Screen {
                 doorHintElapsed += delta;
                 if (doorHintElapsed >= doorHintDuration) {
                     doorHintActive = false;
+                }
+            }
+
+            // Check for Mud tiles to slow down player (check "Mud" layer by name)
+            if (useTmx && tmxData != null && player != null) {
+                int px = (int) ((player.getPosition().x + 8f) / 16f); // Use center of player
+                int py = (int) ((player.getPosition().y + 8f) / 16f);
+                for (com.badlogic.gdx.maps.MapLayer layer : tmxData.map.getLayers()) {
+                    if (layer instanceof com.badlogic.gdx.maps.tiled.TiledMapTileLayer) {
+                        com.badlogic.gdx.maps.tiled.TiledMapTileLayer tileLayer = (com.badlogic.gdx.maps.tiled.TiledMapTileLayer) layer;
+                        // Check if this is the "Mud" layer by name
+                        if ("Mud".equalsIgnoreCase(layer.getName())) {
+                            com.badlogic.gdx.maps.tiled.TiledMapTileLayer.Cell cell = tileLayer.getCell(px, py);
+                            if (cell != null && cell.getTile() != null) {
+                                player.applyMudSlow();
+                                break;
+                            }
+                        }
+                    }
                 }
             }
 
@@ -1565,6 +1617,11 @@ public class GameScreen implements Screen {
                 com.badlogic.gdx.graphics.Color.RED, true));
     }
 
+    public void spawnFloatingText(float x, float y, String text, Color color) {
+        // Text that floats up slowly
+        floatingTexts.add(new FloatingText(x, y, text, 3.0f, 20f, color, 0f));
+    }
+
     public void spawnHintText(float x, float y, String text) {
         String clean = text == null ? "" : text.trim().replaceAll("\\s+", " ");
         if (clean.isEmpty())
@@ -1580,6 +1637,9 @@ public class GameScreen implements Screen {
      * Triggers the pickup notification in the HUD.
      */
     public void onCollectiblePickup(de.tum.cit.fop.maze.entities.Collectible.Type type) {
+        if (game != null) {
+            game.playPickupSound();
+        }
         if (hud != null) {
             hud.addPickupNotification(type);
         }
@@ -1608,6 +1668,10 @@ public class GameScreen implements Screen {
         camera.update();
 
         hud.resize(width, height);
+
+        if (isEndlessMode && endlessStage != null) {
+            endlessStage.getViewport().update(width, height, true);
+        }
     }
 
     @Override
@@ -1837,26 +1901,103 @@ public class GameScreen implements Screen {
         }
     }
 
-    private void handleConsoleCommand(String command) {
-        if (command == null || command.trim().isEmpty()) return;
+    private void spawnRandomMushrooms(de.tum.cit.fop.maze.utils.MapLoader.MapData mapData, int count) {
+        float minX = 0, minY = 0, maxX = 0, maxY = 0;
+
+        // Determine bounds
+        if (tmxData != null && tmxData.map != null) {
+            int w = tmxData.map.getProperties().get("width", Integer.class);
+            int h = tmxData.map.getProperties().get("height", Integer.class);
+            int tw = tmxData.map.getProperties().get("tilewidth", Integer.class);
+            int th = tmxData.map.getProperties().get("tileheight", Integer.class);
+            maxX = w * tw * tmxData.scale;
+            maxY = h * th * tmxData.scale;
+        } else {
+            for (GameObject w : mapData.walls) {
+                maxX = Math.max(maxX, w.getPosition().x);
+                maxY = Math.max(maxY, w.getPosition().y);
+            }
+        }
+
+        if (maxX == 0 || maxY == 0) return;
+
+        Gdx.app.log("GameScreen", "Spawning " + count + " mushrooms in bounds " + maxX + "x" + maxY);
+
+        for (int i = 0; i < count; i++) {
+            float x, y;
+            boolean safe;
+            int attempts = 0;
+            do {
+                // Align to 16x16 grid
+                float rawX = MathUtils.random(minX + 32, maxX - 32);
+                float rawY = MathUtils.random(minY + 32, maxY - 32);
+                x = (float) Math.floor(rawX / 16f) * 16f;
+                y = (float) Math.floor(rawY / 16f) * 16f;
+
+                safe = true;
+                Rectangle rect = new Rectangle(x, y, 16, 16);
+
+                // Check walls
+                for (GameObject w : mapData.walls) {
+                    if (w.getBounds().overlaps(rect)) {
+                        safe = false;
+                        break;
+                    }
+                }
+                // Check existing mushrooms/traps
+                if (safe) {
+                    for (GameObject t : mapData.traps) {
+                        if (t.getBounds().overlaps(rect)) { safe = false; break; }
+                    }
+                    for (GameObject p : mapData.powerups) {
+                        if (p.getBounds().overlaps(rect)) { safe = false; break; }
+                    }
+                }
+                // Check player start (entry)
+                if (safe) {
+                   if (mapData.entryPoint != null && mapData.entryPoint.dst(x, y) < 64) {
+                       safe = false;
+                   }
+                }
+
+                attempts++;
+            } while (!safe && attempts < 50);
+
+            if (safe) {
+                if (MathUtils.randomBoolean()) {
+                    // Bad Mushroom (Trap)
+                    mapData.traps.add(new de.tum.cit.fop.maze.entities.Trap(x, y));
+                } else {
+                    // Good Mushroom (PowerUp)
+                    mapData.powerups.add(new de.tum.cit.fop.maze.entities.PowerUp(x, y));
+                }
+            }
+        }
+    }
+
+    public boolean handleConsoleCommand(String command) {
+        if (command == null || command.trim().isEmpty()) return false;
 
         String[] parts = command.trim().toLowerCase().split("\\s+");
         switch (parts[0]) {
             case "god" -> {
                 if (player != null) {
-                    player.setInvincible(!player.isInvincible());
-                    Gdx.app.log("Console", "God Mode: " + player.isInvincible());
+                    player.setGodMode(!player.isGodMode());
+                    Gdx.app.log("Console", "God Mode: " + player.isGodMode());
+                    return true;
                 }
             }
             case "kill" -> {
                 if (player != null) {
                     player.kill();
                     Gdx.app.log("Console", "Player killed.");
+                    return true;
                 }
             }
             case "finish" -> {
                 spawnLevelExit();
                 Gdx.app.log("Console", "Level exit spawned.");
+                return true;
             }
             case "give" -> {
                 if (parts.length > 1 && parts[1].equals("all") && player != null) {
@@ -1866,8 +2007,68 @@ public class GameScreen implements Screen {
                     player.addItem(de.tum.cit.fop.maze.entities.Collectible.Type.CODE, 10);
                     player.setHasKey(true);
                     Gdx.app.log("Console", "Granted all items.");
+                    return true;
+                }
+            }
+            case "endless" -> {
+                long seed = System.currentTimeMillis();
+                int diff = 1;
+                if (parts.length > 1) {
+                    try { seed = Long.parseLong(parts[1]); } catch(Exception e) {}
+                }
+                if (parts.length > 2) {
+                    try { diff = Integer.parseInt(parts[2]); } catch(Exception e) {}
+                }
+                game.goToEndlessGame(seed, diff);
+                Gdx.app.log("Console", "Starting Endless Mode: " + seed + " / " + diff);
+                return true;
+            }
+            case "level" -> {
+                if (parts.length > 1) {
+                    String arg = parts[1];
+                    String path = switch(arg) {
+                        case "1" -> "maps/level1/Level_1.tmx";
+                        case "2" -> "maps/level-2.properties";
+                        case "3" -> "maps/level3/level3-map.tmx";
+                        case "4" -> "maps/level-4.properties";
+                        case "5" -> "maps/level-5.properties";
+                        default -> arg.contains("/") ? arg : "maps/" + arg;
+                    };
+                    game.goToGame(path);
+                    Gdx.app.log("Console", "Switching to level: " + path);
+                    return true;
                 }
             }
         }
+        return false;
+    }
+
+
+    private void showExitConfirmation() {
+        isPaused = true;
+        
+        com.badlogic.gdx.scenes.scene2d.ui.Dialog dialog = new com.badlogic.gdx.scenes.scene2d.ui.Dialog("Exit Game", game.getSkin()) {
+            @Override
+            protected void result(Object object) {
+                if (object instanceof Integer) {
+                    int choice = (Integer) object;
+                    if (choice == 1) { // Save & Quit
+                        game.saveGame();
+                        game.goToMenu();
+                    } else if (choice == 2) { // Don't Save (End Run)
+                        game.showGameOver(mapPath, survivalTime);
+                    } else { // Cancel
+                        isPaused = false;
+                    }
+                }
+            }
+        };
+
+        dialog.text("Do you want to save your progress before exiting?");
+        dialog.button("Save & Quit", 1).padBottom(20);
+        dialog.button("Don't Save", 2).padBottom(20);
+        dialog.button("Cancel", 0).padBottom(20);
+
+        dialog.show(endlessStage);
     }
 }

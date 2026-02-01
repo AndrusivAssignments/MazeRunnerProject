@@ -150,6 +150,7 @@ public class Player extends GameObject {
     private boolean requireAllApples = false;
     private float doorMessageCooldown = 0f;
     private boolean isOnCooldown = false;
+    private boolean godMode = false;
 
     // --- Inventory ---
     private static final int INVENTORY_SIZE = 9;
@@ -159,6 +160,9 @@ public class Player extends GameObject {
     public Player(float x, float y) {
         this.position = new Vector2(x, y);
         this.bounds = new Rectangle(x + 3, y + 3, 10, 10);
+
+        // Initialize God Mode
+        this.godMode = false;
 
         if (redHoodTexture != null) {
             redHoodTexture.dispose();
@@ -403,6 +407,13 @@ public class Player extends GameObject {
 
     @Override
     public void update(float delta) {
+        if (godMode) {
+            stress = 0;
+            currentStamina = maxStamina;
+            isInvincible = true;
+            invincibilityTimer = 1f; // Prevent expiration
+        }
+
         attackTimer -= delta;
         if (attackVisualTimer > 0f) {
             attackVisualTimer -= delta;
@@ -1070,6 +1081,10 @@ public class Player extends GameObject {
         return false;
     }
 
+    public boolean isMoving() {
+        return isMoving;
+    }
+
     @Override
     public void render(SpriteBatch batch) {
         draw(batch);
@@ -1397,8 +1412,28 @@ public class Player extends GameObject {
         setStress(100 - health);
     }
 
+    public void setGodMode(boolean godMode) {
+        this.godMode = godMode;
+        if (!godMode) {
+            isInvincible = false;
+            invincibilityTimer = 0f;
+        }
+    }
+
+    public boolean isGodMode() {
+        return godMode;
+    }
+
     public void kill() {
         this.stress = maxStress;
+    }
+
+    /*
+     * Apply slow effect from Mud (called continuously while in Mud)
+     */
+    public void applyMudSlow() {
+        // Keep slow timer active
+        slowTimer = 0.2f;
     }
 
     public float getCurrentStamina() {
