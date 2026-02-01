@@ -1,0 +1,62 @@
+{
+LEFT: {
+	class: java.lang.Integer
+	value: 21
+}
+SPRINT: {
+	class: java.lang.Integer
+	value: 59
+}
+SPRINT: {
+	class: java.lang.Integer
+	value: 59
+}
+DOWN: {
+	class: java.lang.Integer
+	value: 20
+}
+DOWN: {
+	class: java.lang.Integer
+	value: 20
+}
+INVINCIBILITY: {
+	class: java.lang.Integer
+	value: 53
+}
+ATTACK: {
+	class: java.lang.Integer
+	value: 62
+}
+INVINCIBILITY: {
+	class: java.lang.Integer
+	value: 53
+}
+RIGHT: {
+	class: java.lang.Integer
+	value: 22
+}
+RIGHT: {
+	class: java.lang.Integer
+	value: 22
+}
+INTERACT: {
+	class: java.lang.Integer
+	value: 38
+}
+UP: {
+	class: java.lang.Integer
+	value: 19
+}
+LEFT: {
+	class: java.lang.Integer
+	value: 29
+}
+ATTACK: {
+	class: java.lang.Integer
+	value: 38
+}
+UP: {
+	class: java.lang.Integer
+	value: 51
+}
+}
