@@ -15,12 +15,20 @@ import de.tum.cit.fop.maze.game.MazeRunnerGame;
  */
 public class MenuScreen extends BaseScreen {
 
+    /**
+     * Constructor for MenuScreen.
+     *
+     * @param game The main game instance.
+     */
     public MenuScreen(MazeRunnerGame game) {
         super(game);
         if (backgroundTexture != null) backgroundTexture.dispose();
         backgroundTexture = new com.badlogic.gdx.graphics.Texture(Gdx.files.internal("screens/level_selection_background.jpg"));
     }
 
+    /**
+     * Creates the UI elements for the main menu.
+     */
     @Override
     protected void createUI() {
         table.top().padTop(320);
@@ -101,6 +109,9 @@ public class MenuScreen extends BaseScreen {
         });
     }
 
+    /**
+     * Shows a confirmation dialog before exiting the game.
+     */
     private void showExitConfirmation() {
         com.badlogic.gdx.scenes.scene2d.ui.Dialog dialog = new com.badlogic.gdx.scenes.scene2d.ui.Dialog("Exit Game", game.getSkin()) {
             @Override

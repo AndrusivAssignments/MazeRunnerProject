@@ -19,6 +19,10 @@ import com.badlogic.gdx.graphics.GL20;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * The HUD (Heads-Up Display) renders the user interface overlay on top of the game world.
+ * It displays health (stress), stamina, score, timer, inventory, and objectives.
+ */
 public class HUD implements Disposable {
     private final OrthographicCamera camera;
     private final Texture objectsTexture;
@@ -42,6 +46,13 @@ public class HUD implements Disposable {
     private static final int PADDING = 10;
     private static final int FACE_SIZE = 64;
 
+    /**
+     * Constructor for HUD.
+     *
+     * @param viewportWidth  The width of the viewport.
+     * @param viewportHeight The height of the viewport.
+     * @param font           The font to use for text rendering.
+     */
     public HUD(float viewportWidth, float viewportHeight, BitmapFont font) {
         this.camera = new OrthographicCamera();
         this.camera.setToOrtho(false, viewportWidth, viewportHeight);
@@ -69,13 +80,27 @@ public class HUD implements Disposable {
         appleIcon.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
     }
 
+    /**
+     * Resizes the HUD viewport.
+     *
+     * @param width  The new width.
+     * @param height The new height.
+     */
     public void resize(int width, int height) {
         camera.setToOrtho(false, width, height);
         camera.update();
     }
 
     /**
-     * Renders fixed UI elements (Timer, Keys) in SCREEN coordinates.
+     * Renders fixed UI elements (Timer, Keys, Stats, Inventory, Objectives) in SCREEN coordinates.
+     *
+     * @param batch          The sprite batch.
+     * @param player         The player entity.
+     * @param delta          The time delta.
+     * @param isPaused       Whether the game is paused.
+     * @param score          The current score.
+     * @param closestExitPos The position of the closest exit (for the compass).
+     * @param worldZoom      The camera zoom level.
      */
     public void renderUI(SpriteBatch batch, Player player, float delta, boolean isPaused, int score,
             com.badlogic.gdx.math.Vector2 closestExitPos, float worldZoom) {
@@ -408,6 +433,12 @@ public class HUD implements Disposable {
         renderInventory(batch, player);
     }
 
+    /**
+     * Renders the To-Do list of objectives.
+     *
+     * @param batch  The sprite batch.
+     * @param player The player entity.
+     */
     private void renderTodoList(SpriteBatch batch, Player player) {
         float todoWidth = 220f; // Made wider
         float todoX = camera.viewportWidth - todoWidth - PADDING;
@@ -496,6 +527,16 @@ public class HUD implements Disposable {
         batch.end();
     }
 
+    /**
+     * Helper to render a single task item.
+     *
+     * @param batch   The sprite batch.
+     * @param label   The task label.
+     * @param current The current count.
+     * @param total   The total required.
+     * @param x       The x position.
+     * @param y       The y position.
+     */
     private void renderTask(SpriteBatch batch, String label, int current, int total, float x, float y) {
         boolean complete = current >= total;
         if (complete) {
@@ -509,6 +550,11 @@ public class HUD implements Disposable {
 
     /**
      * Render endless mode specific UI (level and apple collection progress).
+     *
+     * @param batch           The sprite batch.
+     * @param currentLevel    The current level.
+     * @param applesCollected The number of apples collected.
+     * @param applesRequired  The number of apples required.
      */
     public void renderEndlessUI(SpriteBatch batch, int currentLevel, int applesCollected, int applesRequired) {
         batch.setProjectionMatrix(camera.combined);
@@ -545,6 +591,12 @@ public class HUD implements Disposable {
         batch.end();
     }
 
+    /**
+     * Renders the player's inventory bar.
+     *
+     * @param batch  The sprite batch.
+     * @param player The player entity.
+     */
     private void renderInventory(SpriteBatch batch, Player player) {
         InventoryItem[] inventory = player.getInventory();
         if (inventory == null)
@@ -625,6 +677,9 @@ public class HUD implements Disposable {
         batch.end();
     }
 
+    /**
+     * Disposes of HUD assets.
+     */
     @Override
     public void dispose() {
         objectsTexture.dispose();
@@ -632,10 +687,20 @@ public class HUD implements Disposable {
         // Font is owned by GameScreen/Skin, so we don't dispose it here if passed in.
     }
 
+    /**
+     * Gets the elapsed time.
+     *
+     * @return The elapsed time in seconds.
+     */
     public float getElapsedTime() {
         return elapsedTime;
     }
 
+    /**
+     * Sets the elapsed time.
+     *
+     * @param elapsedTime The new elapsed time.
+     */
     public void setElapsedTime(float elapsedTime) {
         this.elapsedTime = elapsedTime;
     }
@@ -643,6 +708,8 @@ public class HUD implements Disposable {
     /**
      * Add a pickup notification for a collected item.
      * If the same item type was recently collected, stack the quantity.
+     *
+     * @param type The type of item collected.
      */
     public void addPickupNotification(Collectible.Type type) {
         // Check if we already have a notification for this type
@@ -658,6 +725,8 @@ public class HUD implements Disposable {
 
     /**
      * Update all pickup notifications.
+     *
+     * @param delta The time delta.
      */
     public void updatePickupNotifications(float delta) {
         pickupNotifications.removeIf(notification -> notification.update(delta));
@@ -665,6 +734,8 @@ public class HUD implements Disposable {
 
     /**
      * Render pickup notifications on the left side of the screen.
+     *
+     * @param batch The sprite batch.
      */
     public void renderPickupNotifications(SpriteBatch batch) {
         if (pickupNotifications.isEmpty())

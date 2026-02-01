@@ -17,6 +17,10 @@ import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import de.tum.cit.fop.maze.entities.Collectible;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
 
+/**
+ * Screen for managing and viewing the player's inventory.
+ * Also allows selling items for XP.
+ */
 public class InventoryScreen implements Screen {
 
     private final Stage stage;
@@ -27,6 +31,11 @@ public class InventoryScreen implements Screen {
     private Label applesLabel, teddiesLabel, lettersLabel, codesLabel;
     private Label xpLabel;
 
+    /**
+     * Constructor for InventoryScreen.
+     *
+     * @param game The main game instance.
+     */
     public InventoryScreen(MazeRunnerGame game) {
         this.game = game;
         this.stage = new Stage(new ScreenViewport());
@@ -42,6 +51,9 @@ public class InventoryScreen implements Screen {
         buildUI();
     }
 
+    /**
+     * Builds the inventory UI layout.
+     */
     private void buildUI() {
         stage.clear();
         Table mainTable = new Table();
@@ -129,6 +141,9 @@ public class InventoryScreen implements Screen {
         frameTable.add(backButton).colspan(3).padTop(40);
     }
 
+    /**
+     * Refreshes the inventory display and XP label.
+     */
     private void refreshUI() {
         int[] inv = game.getGlobalInventory();
         applesLabel.setText("Apples: " + inv[0]);
@@ -138,6 +153,11 @@ public class InventoryScreen implements Screen {
         xpLabel.setText("XP: " + game.getSkillManager().getTotalXP());
     }
 
+    /**
+     * Renders the screen.
+     *
+     * @param delta Time since last render.
+     */
     @Override
     public void render(float delta) {
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
@@ -148,22 +168,37 @@ public class InventoryScreen implements Screen {
         stage.draw();
     }
 
+    /**
+     * Called when the screen is resized.
+     *
+     * @param width  The new width.
+     * @param height The new height.
+     */
     @Override
     public void resize(int width, int height) {
         stage.getViewport().update(width, height, true);
     }
 
+    /**
+     * Called when this screen becomes the current screen.
+     */
     @Override
     public void show() {
         Gdx.input.setInputProcessor(stage);
         refreshUI();
     }
 
+    /**
+     * Called when this screen is no longer the current screen.
+     */
     @Override
     public void hide() {
         Gdx.input.setInputProcessor(null);
     }
 
+    /**
+     * Disposes of the screen assets.
+     */
     @Override
     public void dispose() {
         stage.dispose();

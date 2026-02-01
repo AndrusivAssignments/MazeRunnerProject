@@ -35,10 +35,18 @@ public class SkillTreeScreen extends BaseScreen {
     private ShapeRenderer shapeRenderer;
     private Group graphGroup;
 
+    /**
+     * Constructor for SkillTreeScreen.
+     *
+     * @param game The main game instance.
+     */
     public SkillTreeScreen(MazeRunnerGame game) {
         super(game);
     }
 
+    /**
+     * Loads the textures required for the skill icons.
+     */
     private void loadTextures() {
         if (visionIcon == null) visionIcon = new Texture(Gdx.files.internal("textures/skills/Vision.png"));
         if (speedIcon == null) speedIcon = new Texture(Gdx.files.internal("textures/skills/speed.png"));
@@ -46,6 +54,9 @@ public class SkillTreeScreen extends BaseScreen {
         if (centerIcon == null) centerIcon = new Texture(Gdx.files.internal("textures/animation/rwbj2_0.png")); // Reusing character texture or similar for center
     }
 
+    /**
+     * Creates the UI elements for the skill tree.
+     */
     @Override
     protected void createUI() {
         loadTextures();
@@ -113,6 +124,9 @@ public class SkillTreeScreen extends BaseScreen {
         buildGraph();
     }
     
+    /**
+     * Builds the skill tree graph structure.
+     */
     private void buildGraph() {
         float centerX = Gdx.graphics.getWidth() / 2f;
         float centerY = Gdx.graphics.getHeight() / 2f;
@@ -134,6 +148,18 @@ public class SkillTreeScreen extends BaseScreen {
                 invincibilityIcon, "Invincibility", new String[]{"3 seconds", "4 seconds", "5 seconds"});
     }
 
+    /**
+     * Helper to build a branch of the skill tree.
+     *
+     * @param cx       Center X coordinate.
+     * @param cy       Center Y coordinate.
+     * @param angleDeg Direction angle in degrees.
+     * @param spacing  Spacing between nodes.
+     * @param type     Skill type.
+     * @param icon     Icon texture.
+     * @param name     Skill name prefix.
+     * @param descs    Descriptions for each level.
+     */
     private void buildBranch(float cx, float cy, float angleDeg, float spacing, 
                              SkillManager.SkillType type, Texture icon, String name, String[] descs) {
         
@@ -149,6 +175,17 @@ public class SkillTreeScreen extends BaseScreen {
         }
     }
 
+    /**
+     * Creates a generic central node.
+     *
+     * @param x     X position.
+     * @param y     Y position.
+     * @param type  Skill type (null for root).
+     * @param level Skill level.
+     * @param icon  Icon texture.
+     * @param title Title text.
+     * @param desc  Description text.
+     */
     private void createNode(float x, float y, SkillManager.SkillType type, int level, Texture icon, String title, String desc) {
         // Just a visual center node, not interactable in terms of skills usually
         Image nodeImage = new Image(icon);
@@ -160,6 +197,17 @@ public class SkillTreeScreen extends BaseScreen {
         graphGroup.addActor(nodeImage);
     }
     
+    /**
+     * Creates an interactive skill node.
+     *
+     * @param x     X position.
+     * @param y     Y position.
+     * @param type  Skill type.
+     * @param level Skill level.
+     * @param icon  Icon texture.
+     * @param title Title text.
+     * @param desc  Description text.
+     */
     private void createSkillNode(float x, float y, SkillManager.SkillType type, int level, Texture icon, String title, String desc) {
         SkillManager sm = game.getSkillManager();
         int currentLevel = sm.getSkillLevel(type);
@@ -203,6 +251,14 @@ public class SkillTreeScreen extends BaseScreen {
     
     private Label tooltipLabel;
     
+    /**
+     * Shows a tooltip with skill information.
+     *
+     * @param title Title text.
+     * @param desc  Description text.
+     * @param x     X position.
+     * @param y     Y position.
+     */
     private void showTooltip(String title, String desc, float x, float y) {
         if (tooltipLabel == null) {
             tooltipLabel = new Label("", game.getSkin());
@@ -216,10 +272,18 @@ public class SkillTreeScreen extends BaseScreen {
         tooltipLabel.toFront();
     }
     
+    /**
+     * Hides the active tooltip.
+     */
     private void hideTooltip() {
         if (tooltipLabel != null) tooltipLabel.setVisible(false);
     }
 
+    /**
+     * Draws lines connecting the nodes.
+     *
+     * @param sr The shape renderer.
+     */
     private void drawConnections(ShapeRenderer sr) {
         float centerX = Gdx.graphics.getWidth() / 2f;
         float centerY = Gdx.graphics.getHeight() / 2f;
@@ -232,6 +296,16 @@ public class SkillTreeScreen extends BaseScreen {
         drawBranchLine(sr, centerX, centerY, 330f, 120f, 3);
     }
     
+    /**
+     * Draws lines for a branch.
+     *
+     * @param sr      ShapeRenderer.
+     * @param cx      Center X.
+     * @param cy      Center Y.
+     * @param angle   Angle of the branch.
+     * @param spacing Spacing between nodes.
+     * @param nodes   Number of nodes.
+     */
     private void drawBranchLine(ShapeRenderer sr, float cx, float cy, float angle, float spacing, int nodes) {
         Vector2 dir = new Vector2(1, 0).setAngleDeg(angle);
         float prevX = cx;
@@ -290,6 +364,9 @@ public class SkillTreeScreen extends BaseScreen {
         }
     }
 
+    /**
+     * Disposes of resources.
+     */
     @Override
     public void dispose() {
         super.dispose();

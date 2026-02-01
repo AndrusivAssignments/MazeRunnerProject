@@ -48,22 +48,23 @@ import de.tum.cit.fop.maze.utils.KeyBindings;
 import de.tum.cit.fop.maze.utils.MapLoader;
 import de.tum.cit.fop.maze.utils.MapLoaderForTiledMaps;
 
-import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.Pixmap;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
-
-import de.tum.cit.fop.maze.components.FloatingText;
 import de.tum.cit.fop.maze.components.ScreenShake;
 
 import java.util.Iterator;
 import java.util.List;
 import java.util.ArrayList;
 
+/**
+ * The main game screen where the gameplay takes place.
+ * It handles rendering the map, player, enemies, and HUD.
+ * It also manages game logic like collisions, input handling, and level progression.
+ */
 public class GameScreen implements Screen {
 
     private final MazeRunnerGame game;
@@ -143,7 +144,13 @@ public class GameScreen implements Screen {
     private com.badlogic.gdx.scenes.scene2d.Stage endlessStage;
     private com.badlogic.gdx.scenes.scene2d.ui.TextButton exitButton;
 
-    // Constructor for endless mode with procedural generation
+    /**
+     * Constructor for endless mode with procedural generation.
+     *
+     * @param game       The main game instance.
+     * @param seed       The seed for random generation.
+     * @param difficulty The difficulty level.
+     */
     public GameScreen(MazeRunnerGame game, long seed, int difficulty) {
         this.game = game;
         this.keyBindings = game.getKeyBindings();
@@ -229,7 +236,7 @@ public class GameScreen implements Screen {
 
 
 
-        hud = new HUD(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), font);
+                hud = new HUD(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), font);
 
         // Apply skill bonuses
         if (game.getSkillManager() != null) {
@@ -268,6 +275,13 @@ public class GameScreen implements Screen {
         Gdx.input.setInputProcessor(multiplexer);
     }
 
+    /**
+     * Constructor for standard game mode.
+     *
+     * @param game    The main game instance.
+     * @param mapPath The path to the map file.
+     * @param state   The saved game state to load (can be null).
+     */
     public GameScreen(MazeRunnerGame game, String mapPath, de.tum.cit.fop.maze.game.gamedata.GameState state) {
         this.game = game;
         this.keyBindings = game.getKeyBindings();
@@ -400,7 +414,7 @@ public class GameScreen implements Screen {
 
 
 
-        hud = new HUD(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), font);
+                hud = new HUD(Gdx.graphics.getWidth(), Gdx.graphics.getHeight(), font);
 
         // Apply skill bonuses from SkillManager
         if (game.getSkillManager() != null) {
@@ -421,6 +435,11 @@ public class GameScreen implements Screen {
         }
     }
 
+    /**
+     * Gets the player entity.
+     *
+     * @return The player.
+     */
     public Player getPlayer() {
         return player;
     }
@@ -1038,6 +1057,9 @@ public class GameScreen implements Screen {
 
     // ---------------- SCREEN ----------------
 
+    /**
+     * Called when the screen becomes the current screen.
+     */
     @Override
     public void show() {
         isPaused = false;
@@ -1048,6 +1070,11 @@ public class GameScreen implements Screen {
         }
     }
 
+    /**
+     * Called to render the game content.
+     *
+     * @param delta The time in seconds since the last render.
+     */
     @Override
     public void render(float delta) {
         // Console Trigger: CTRL+C or META+C
@@ -1608,7 +1635,13 @@ public class GameScreen implements Screen {
 
     }
 
-    // ✅ Called from Player.attack() to show floating damage numbers
+    /**
+     * Spawn a damage text indicator at the specified position.
+     *
+     * @param x      The x position.
+     * @param y      The y position.
+     * @param damage The damage value to display.
+     */
     public void spawnDamageText(float x, float y, int damage) {
         // Bouncing damage number with random horizontal velocity
         float randomVelX = (float) (Math.random() - 0.5) * 60f; // -30 to +30
@@ -1617,13 +1650,28 @@ public class GameScreen implements Screen {
                 com.badlogic.gdx.graphics.Color.RED, true));
     }
 
+    /**
+     * Spawn a floating text at the specified position.
+     *
+     * @param x     The x position.
+     * @param y     The y position.
+     * @param text  The text to display.
+     * @param color The color of the text.
+     */
     public void spawnFloatingText(float x, float y, String text, Color color) {
         // Text that floats up slowly
         floatingTexts.add(new FloatingText(x, y, text, 3.0f, 20f, color, 0f));
     }
 
+    /**
+     * Spawns a hint text near the player.
+     *
+     * @param x    The x position.
+     * @param y    The y position.
+     * @param text The hint text.
+     */
     public void spawnHintText(float x, float y, String text) {
-        String clean = text == null ? "" : text.trim().replaceAll("\\s+", " ");
+        String clean = text == null ? "" : text.trim().replaceAll("\s+", " ");
         if (clean.isEmpty())
             return;
         doorHintText = clean;

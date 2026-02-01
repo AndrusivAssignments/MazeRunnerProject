@@ -25,6 +25,10 @@ import de.tum.cit.fop.maze.game.achievements.AchievementManager;
 import games.spooky.gdx.nativefilechooser.NativeFileChooser;
 import de.tum.cit.fop.maze.game.dialog.TutorialManager;
 
+/**
+ * The main game class that manages the screen transitions, global assets, and game state.
+ * Inherits from {@link Game}.
+ */
 public class MazeRunnerGame extends Game {
     private ScreenManager screenManager;
     private KeyBindings keyBindings;
@@ -57,10 +61,18 @@ public class MazeRunnerGame extends Game {
     // Console
     private DebugConsole debugConsole;
 
+    /**
+     * Constructor for MazeRunnerGame.
+     *
+     * @param fileChooser The file chooser for the platform.
+     */
     public MazeRunnerGame(NativeFileChooser fileChooser) {
         super();
     }
 
+    /**
+     * Called when the game is created. Initializes assets, managers, and sets the initial screen.
+     */
     @Override
     public void create() {
         spriteBatch = new SpriteBatch();
@@ -99,6 +111,9 @@ public class MazeRunnerGame extends Game {
         setScreen(new EntryScreen(this));
     }
 
+    /**
+     * Called every frame to render the game. Updates music and console.
+     */
     @Override
     public void render() {
         super.render(); // Render current screen
@@ -108,6 +123,9 @@ public class MazeRunnerGame extends Game {
         }
     }
 
+    /**
+     * Updates the music playback based on the current screen and game state.
+     */
     private void updateMusic() {
         if (!isMusicEnabled()) {
             if (menuMusic.isPlaying())
@@ -173,6 +191,12 @@ public class MazeRunnerGame extends Game {
         }
     }
 
+    /**
+     * Called when the window is resized.
+     *
+     * @param width  The new width.
+     * @param height The new height.
+     */
     @Override
     public void resize(int width, int height) {
         super.resize(width, height);
@@ -181,15 +205,30 @@ public class MazeRunnerGame extends Game {
         }
     }
 
+    /**
+     * Gets the score manager.
+     *
+     * @return The score manager.
+     */
     public ScoreManager getScoreManager() {
         return scoreManager;
     }
 
+    /**
+     * Checks if music is enabled.
+     *
+     * @return True if music is enabled, false otherwise.
+     */
     public boolean isMusicEnabled() {
         Preferences prefs = Gdx.app.getPreferences("MazeRunnerSettings");
         return prefs.getBoolean("music.enabled", true);
     }
 
+    /**
+     * Sets whether music is enabled.
+     *
+     * @param enabled True to enable music, false to disable.
+     */
     public void setMusicEnabled(boolean enabled) {
         Preferences prefs = Gdx.app.getPreferences("MazeRunnerSettings");
         prefs.putBoolean("music.enabled", enabled);
@@ -197,11 +236,21 @@ public class MazeRunnerGame extends Game {
         updateMusic();
     }
 
+    /**
+     * Gets the music volume.
+     *
+     * @return The music volume (0.0 to 1.0).
+     */
     public float getMusicVolume() {
         Preferences prefs = Gdx.app.getPreferences("MazeRunnerSettings");
         return prefs.getFloat("music.volume", 0.5f);
     }
 
+    /**
+     * Sets the music volume.
+     *
+     * @param volume The volume (0.0 to 1.0).
+     */
     public void setMusicVolume(float volume) {
         Preferences prefs = Gdx.app.getPreferences("MazeRunnerSettings");
         prefs.putFloat("music.volume", volume);
@@ -209,42 +258,77 @@ public class MazeRunnerGame extends Game {
         updateMusic();
     }
 
+    /**
+     * Gets the brightness setting.
+     *
+     * @return The brightness level.
+     */
     public float getBrightness() {
         Preferences prefs = Gdx.app.getPreferences("MazeRunnerSettings");
         return prefs.getFloat("brightness", 1.0f);
     }
 
+    /**
+     * Sets the brightness setting.
+     *
+     * @param brightness The brightness level.
+     */
     public void setBrightness(float brightness) {
         Preferences prefs = Gdx.app.getPreferences("MazeRunnerSettings");
         prefs.putFloat("brightness", brightness);
         prefs.flush();
     }
 
+    /**
+     * Gets the key bindings.
+     *
+     * @return The key bindings.
+     */
     public KeyBindings getKeyBindings() {
         return keyBindings;
     }
 
+    /**
+     * Gets the previously active screen.
+     *
+     * @return The previous screen.
+     */
     public Screen getPreviousScreen() {
         return previousScreen;
     }
 
+    /**
+     * Navigates to the main menu.
+     */
     public void goToMenu() {
         screenManager.showMenuScreen();
     }
 
+    /**
+     * Navigates to the achievements screen.
+     */
     public void goToAchievements() {
         // screenManager.showAchievementsScreen(); // TODO: Implement in ScreenManager
         setScreen(new de.tum.cit.fop.maze.screens.AchievementsScreen(this));
     }
 
+    /**
+     * Navigates to the skill tree screen.
+     */
     public void goToSkillTree() {
         setScreen(new de.tum.cit.fop.maze.screens.SkillTreeScreen(this));
     }
 
+    /**
+     * Navigates to the inventory screen.
+     */
     public void goToInventory() {
         setScreen(new de.tum.cit.fop.maze.screens.InventoryScreen(this));
     }
 
+    /**
+     * Placeholder for navigating to the story screen.
+     */
     public void goToStoryScreen()
 
     {
@@ -253,6 +337,9 @@ public class MazeRunnerGame extends Game {
 
     }
 
+    /**
+     * Placeholder for navigating to the rule screen.
+     */
     public void goToRuleScreen()
 
     {
@@ -261,52 +348,99 @@ public class MazeRunnerGame extends Game {
 
     }
 
+    /**
+     * Navigates to the settings screen.
+     */
     public void goToSettings() {
         boolean fromPause = getScreen() instanceof PauseMenuScreen;
         screenManager.showSettingsScreen(fromPause);
     }
 
+    /**
+     * Navigates to the endless survival screen (mode selection).
+     */
     public void goToEndlessSurvival() {
         screenManager.showEndlessSurvivalScreen();
     }
 
+    /**
+     * Starts an endless game with the specified seed and difficulty.
+     *
+     * @param seed       The random seed.
+     * @param difficulty The difficulty level.
+     */
     public void goToEndlessGame(long seed, int difficulty) {
         isEndlessMode = true;
         screenManager.showEndlessGameScreen(seed, difficulty);
     }
 
+    /**
+     * Navigates to the debug screen.
+     */
     public void goToDebug() {
         screenManager.showDebugScreen();
     }
 
+    /**
+     * Navigates to the level selection screen (or default game start).
+     */
     public void goToGame() {
         screenManager.showLevelScreen();
     }
 
+    /**
+     * Starts the game with a specific map.
+     *
+     * @param mapPath The path to the map file.
+     */
     public void goToGame(String mapPath) {
         screenManager.showGameScreen(mapPath, null);
     }
 
+    /**
+     * Starts the game with a saved state.
+     *
+     * @param state The game state to load.
+     */
     public void goToGame(GameState state) {
         screenManager.showGameScreen(state.mapPath, state);
     }
 
+    /**
+     * Navigates to the story mode screen (intro).
+     */
     public void goToStoryMode() {
         setScreen(new StoryModeScreen(this));
     }
 
+    /**
+     * Navigates to the level selection screen.
+     */
     public void goToLevelScreen() {
         screenManager.showLevelScreen();
     }
 
+    /**
+     * Gets the current game screen.
+     *
+     * @return The active GameScreen, or null if not active.
+     */
     public de.tum.cit.fop.maze.screens.GameScreen getGameScreen() {
         return currentGameScreen;
     }
 
+    /**
+     * Sets the reference to the current game screen.
+     *
+     * @param gs The GameScreen instance.
+     */
     public void setGameScreen(de.tum.cit.fop.maze.screens.GameScreen gs) {
         this.currentGameScreen = gs;
     }
 
+    /**
+     * Pauses the game and shows the pause menu.
+     */
     public void goToPauseMenu() {
         if (getScreen() instanceof GameScreen) {
             previousScreen = getScreen();
@@ -315,6 +449,9 @@ public class MazeRunnerGame extends Game {
         setScreen(new PauseMenuScreen(this));
     }
 
+    /**
+     * Resumes the game from the pause menu.
+     */
     public void resumeGame() {
         if (previousScreen != null) {
             Screen oldScreen = getScreen();
@@ -328,6 +465,9 @@ public class MazeRunnerGame extends Game {
         }
     }
 
+    /**
+     * Saves the current game state to preferences.
+     */
     public void saveGame() {
         GameScreen gameScreen = null;
         if (getScreen() instanceof GameScreen) {
@@ -364,6 +504,9 @@ public class MazeRunnerGame extends Game {
         }
     }
 
+    /**
+     * Loads the game state from preferences.
+     */
     public void loadGame() {
         Gdx.app.log("Game", "Attempting to load game...");
         Preferences prefs = Gdx.app.getPreferences("MazeRunnerSave");
@@ -398,15 +541,33 @@ public class MazeRunnerGame extends Game {
         }
     }
 
+    /**
+     * Shows the victory screen.
+     *
+     * @param mapPath   The path of the completed map.
+     * @param score     The final score.
+     * @param timeTaken The time taken to complete the level.
+     */
     public void showVictory(String mapPath, int score, float timeTaken) {
         playVictorySound();
         screenManager.showVictoryScreen(mapPath, score, timeTaken);
     }
 
+    /**
+     * Shows the game over screen.
+     *
+     * @param mapPath The path of the map where game over occurred.
+     */
     public void showGameOver(String mapPath) {
         showGameOver(mapPath, 0);
     }
 
+    /**
+     * Shows the game over screen (with time taken, for endless mode).
+     *
+     * @param mapPath   The path of the map.
+     * @param timeTaken The time survived.
+     */
     public void showGameOver(String mapPath, float timeTaken) {
         playGameOverSound();
         if (isEndlessMode) {
@@ -421,6 +582,9 @@ public class MazeRunnerGame extends Game {
         }
     }
 
+    /**
+     * Loads the character animation frames.
+     */
     private void loadCharacterAnimation() {
         walkSheet = new Texture(Gdx.files.internal("textures/redlittlehood/Haley.png"));
         int frameWidth = 16;
@@ -433,14 +597,23 @@ public class MazeRunnerGame extends Game {
         characterDownAnimation = new Animation<>(0.1f, walkFrames);
     }
 
+    /**
+     * Stops the menu music.
+     */
     public void stopMenuMusic() {
         updateMusic();
     }
 
+    /**
+     * Plays the menu music.
+     */
     public void playMenuMusic() {
         updateMusic();
     }
 
+    /**
+     * Disposes of the game assets.
+     */
     @Override
     public void dispose() {
         getScreen().hide();
@@ -467,53 +640,99 @@ public class MazeRunnerGame extends Game {
         }
     }
 
+    /**
+     * Gets the UI skin.
+     *
+     * @return The skin.
+     */
     public Skin getSkin() {
         return skin;
     }
 
+    /**
+     * Gets the character down animation.
+     *
+     * @return The animation.
+     */
     public Animation<TextureRegion> getCharacterDownAnimation() {
         return characterDownAnimation;
     }
 
+    /**
+     * Gets the sprite batch.
+     *
+     * @return The sprite batch.
+     */
     public SpriteBatch getSpriteBatch() {
         return spriteBatch;
     }
 
+    /**
+     * Gets the achievement manager.
+     *
+     * @return The achievement manager.
+     */
     public AchievementManager getAchievementManager() {
         return achievementManager;
     }
 
+    /**
+     * Gets the leaderboard manager.
+     *
+     * @return The leaderboard manager.
+     */
     public LeaderboardManager getLeaderboardManager() {
         return leaderboardManager;
     }
 
+    /**
+     * Gets the skill manager.
+     *
+     * @return The skill manager.
+     */
     public SkillManager getSkillManager() {
         return skillManager;
     }
 
+    /**
+     * Gets the tutorial manager.
+     *
+     * @return The tutorial manager.
+     */
     public TutorialManager getTutorialManager() {
         return tutorialManager;
     }
 
+    /**
+     * Navigates to the leaderboard screen.
+     */
     public void goToLeaderboard() {
         setScreen(new LeaderboardScreen(this));
     }
 
+    /**
+     * Gets the debug console.
+     *
+     * @return The debug console.
+     */
     public DebugConsole getDebugConsole() {
         return debugConsole;
     }
 
+    /**
+     * Checks if the game is in endless mode.
+     *
+     * @return True if in endless mode.
+     */
     public boolean isEndlessMode() {
         return isEndlessMode;
     }
 
-    /*
-     * @params
+    /**
+     * Sets the endless mode flag.
      *
+     * @param endlessMode True to enable endless mode.
      */
-    // sets endless
-    // bubblesort
-
     public void setEndlessMode(boolean endlessMode) {
         isEndlessMode = endlessMode;
     }
@@ -524,6 +743,8 @@ public class MazeRunnerGame extends Game {
     /**
      * Save player's current inventory to global persistent storage.
      * Called when level is completed successfully.
+     * 
+     * @param player The player whose inventory to save.
      */
     public void savePlayerInventoryToGlobal(de.tum.cit.fop.maze.entities.Player player) {
         if (player == null) return;
@@ -598,18 +819,28 @@ public class MazeRunnerGame extends Game {
         Gdx.app.log("Game", "Sold " + toSell + " " + type + " for " + xpGained + " XP");
         return xpGained;
     }
+
+    /**
+     * Plays the pickup sound effect.
+     */
     public void playPickupSound() {
         if (isMusicEnabled()) {
             pickupSound.play(getMusicVolume());
         }
     }
 
+    /**
+     * Plays the game over sound effect.
+     */
     public void playGameOverSound() {
         if (isMusicEnabled()) {
             gameOverSound.play(getMusicVolume());
         }
     }
 
+    /**
+     * Plays the victory sound effect.
+     */
     public void playVictorySound() {
         if (isMusicEnabled()) {
             victorySound.play(getMusicVolume());
