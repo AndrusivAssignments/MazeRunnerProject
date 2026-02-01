@@ -210,6 +210,7 @@ public class Enemy extends GameObject {
     public List<Enemy> getEnemies() { return enemies; }
     public void setEnemies(List<Enemy> enemies) { this.enemies = enemies; }
     public float getSpeed() { return speed; }
+    public void setSpeed(float speed) { this.speed = speed; }
     public Vector2 getDirection() { return direction; }
     public List<GameObject> getWalls() { return walls; }
     public void setWalls(List<GameObject> walls) { this.walls = walls; }

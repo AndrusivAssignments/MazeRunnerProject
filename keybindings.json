@@ -15,10 +15,6 @@ DOWN: {
 	class: java.lang.Integer
 	value: 20
 }
-INTERACT: {
-	class: java.lang.Integer
-	value: 38
-}
 DOWN: {
 	class: java.lang.Integer
 	value: 20

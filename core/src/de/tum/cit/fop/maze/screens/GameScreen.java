@@ -40,6 +40,7 @@ import de.tum.cit.fop.maze.entities.Door;
 import de.tum.cit.fop.maze.entities.OstrichEnemy;
 import de.tum.cit.fop.maze.entities.ChickenEnemy;
 import de.tum.cit.fop.maze.entities.GhostEnemy;
+import de.tum.cit.fop.maze.entities.SpiderEnemy;
 import de.tum.cit.fop.maze.game.HUD;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
 import de.tum.cit.fop.maze.entities.Trap;
@@ -751,6 +752,12 @@ public class GameScreen implements Screen {
 
                 if ("Ostrich".equalsIgnoreCase(kind)) {
                     mapData.enemies.add(new OstrichEnemy(x, y));
+                } else if ("Spider_fall".equalsIgnoreCase(kind)) {
+                    mapData.enemies.add(new SpiderEnemy(x, y, SpiderEnemy.Dir.DOWN));
+                } else if ("Spider_left".equalsIgnoreCase(kind)) {
+                    mapData.enemies.add(new SpiderEnemy(x, y, SpiderEnemy.Dir.LEFT));
+                } else if ("Spider_right".equalsIgnoreCase(kind)) {
+                    mapData.enemies.add(new SpiderEnemy(x, y, SpiderEnemy.Dir.RIGHT));
                 } else if ("Chicken".equalsIgnoreCase(kind) && isLevel1Tmx()) {
                     mapData.enemies.add(new ChickenEnemy(x, y));
                 } else if (isLevel2Tmx()) {

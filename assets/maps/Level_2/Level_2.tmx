@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" width="30" height="65" tilewidth="16" tileheight="16" infinite="0" nextlayerid="20" nextobjectid="341">
+<map version="1.10" tiledversion="1.11.2" orientation="orthogonal" renderorder="right-down" width="30" height="65" tilewidth="16" tileheight="16" infinite="0" nextlayerid="20" nextobjectid="352">
  <tileset firstgid="1" source="Outdoors(Spring).tsx"/>
  <tileset firstgid="4265" source="Saloon.tsx"/>
  <tileset firstgid="5415" source="Treehouse.tsx"/>
@@ -59,7 +59,7 @@
   <object id="328" type="Teddy" gid="6279" x="67.023" y="716.524" width="8.881" height="8.55822"/>
   <object id="329" type="Teddy" gid="6279" x="419.627" y="555.677" width="8.881" height="8.55822"/>
   <object id="330" type="Teddy" gid="6279" x="339.061" y="123.943" width="8.881" height="8.55822"/>
-  <object id="331" type="Teddy" gid="6279" x="113.866" y="444.558" width="8.881" height="8.55822"/>
+  <object id="331" type="Teddy" gid="6279" x="145.346" y="445.188" width="8.881" height="8.55822"/>
   <object id="332" type="Teddy" gid="6279" x="435.372" y="379.994" width="8.881" height="8.55822"/>
   <object id="336" type="Teddy" gid="6279" x="322.917" y="188.406" width="8.881" height="8.55822"/>
   <object id="339" type="Code" gid="6384" x="193.681" y="109.568" width="12.6773" height="11.9472"/>
@@ -104,7 +104,7 @@
   <object id="129" type="Collision" x="450.857" y="928.321" width="11.8401" height="14.6339"/>
   <object id="130" type="Collision" x="418.529" y="961.047" width="11.5741" height="14.2348"/>
   <object id="131" type="Collision" x="384.537" y="992.52" width="30.9035" height="9.70145"/>
-  <object id="132" type="Collision" x="368.968" y="1000.5" width="62.9029" height="30.982"/>
+  <object id="132" type="Collision" x="368.968" y="1000.5" width="62.644" height="30.982"/>
   <object id="133" type="Collision" x="449.396" y="992.833" width="15.0216" height="29.5738"/>
   <object id="134" type="Collision" x="466.571" y="872.965" width="14.5804" height="167.276"/>
   <object id="135" type="Collision" x="433.964" y="1025.13" width="31.2815" height="14.0502"/>
@@ -289,6 +289,24 @@
    <point/>
   </object>
   <object id="307" type="Enemy Spawn 3rd floor" x="244.474" y="264.013">
+   <point/>
+  </object>
+  <object id="341" type="Spider_fall" x="246.448" y="792.374">
+   <point/>
+  </object>
+  <object id="342" type="Spider_fall" x="232.961" y="871.458">
+   <point/>
+  </object>
+  <object id="343" type="Spider_fall" x="358.913" y="348.161">
+   <point/>
+  </object>
+  <object id="349" type="Spider_fall" x="149.91" y="123.32">
+   <point/>
+  </object>
+  <object id="350" type="Spider_fall" x="80.7822" y="625.665">
+   <point/>
+  </object>
+  <object id="351" type="Spider_fall" x="352.761" y="501.173">
    <point/>
   </object>
  </objectgroup>
