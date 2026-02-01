@@ -38,6 +38,7 @@ import de.tum.cit.fop.maze.entities.Wall;
 import de.tum.cit.fop.maze.entities.Collectible;
 import de.tum.cit.fop.maze.entities.Door;
 import de.tum.cit.fop.maze.entities.OstrichEnemy;
+import de.tum.cit.fop.maze.entities.ChickenEnemy;
 import de.tum.cit.fop.maze.game.HUD;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
 import de.tum.cit.fop.maze.entities.Trap;
@@ -712,11 +713,14 @@ public class GameScreen implements Screen {
                 float y = r.y * tmxData.scale;
 
                 String type = safeType(obj);
+                String cls = obj.getProperties().get("class", String.class);
                 String name = obj.getName() == null ? "" : obj.getName();
-                String kind = !type.isEmpty() ? type : name;
+                String kind = !type.isEmpty() ? type : (cls != null ? cls : name);
 
                 if ("Ostrich".equalsIgnoreCase(kind)) {
                     mapData.enemies.add(new OstrichEnemy(x, y));
+                } else if ("Chicken".equalsIgnoreCase(kind) && isLevel1Tmx()) {
+                    mapData.enemies.add(new ChickenEnemy(x, y));
                 } else {
                     mapData.enemies.add(new Enemy(x, y));
                 }

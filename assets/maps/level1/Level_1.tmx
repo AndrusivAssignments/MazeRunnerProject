@@ -112,19 +112,19 @@
   <object id="92" type="Dissapear" x="96.9037" y="128.948" width="23.679" height="45.9424"/>
  </objectgroup>
  <objectgroup id="11" name="Enemy Spawn">
-  <object id="61" type="Enemy Spawn" x="406.026" y="396.603">
+  <object id="61" type="Chicken" x="406.026" y="396.603">
    <point/>
   </object>
-  <object id="62" type="Enemy Spawn" x="96.0806" y="114.592">
+  <object id="62" type="Chicken" x="96.0806" y="114.592">
    <point/>
   </object>
   <object id="84" type="Ostrich" x="207.942" y="54.1799">
    <point/>
   </object>
-  <object id="85" type="Enemy Spawn" x="200.788" y="174.141">
+  <object id="85" type="Chicken" x="200.788" y="174.141">
    <point/>
   </object>
-  <object id="86" type="Enemy Spawn" x="247.386" y="251.698">
+  <object id="86" type="Chicken" x="247.386" y="251.698">
    <point/>
   </object>
  </objectgroup>
