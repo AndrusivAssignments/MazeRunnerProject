@@ -154,6 +154,10 @@ public class Enemy extends GameObject {
         hitTimer = HIT_DURATION;
     }
 
+    protected boolean isHitActive() {
+        return isHit;
+    }
+
     public boolean isDead() {
         return hp <= 0;
     }

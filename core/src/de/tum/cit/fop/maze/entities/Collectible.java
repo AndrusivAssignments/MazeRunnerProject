@@ -26,6 +26,8 @@ public class Collectible extends GameObject {
     private static Texture letterTexture;
     private static Texture codeTexture;
     private static Animation<TextureRegion> appleAnim;
+    private static Animation<TextureRegion> appleShineAnim;
+    private static Texture[] appleShineTextures;
     private float stateTime = 0f;
 
     private final Type type;
@@ -41,6 +43,18 @@ public class Collectible extends GameObject {
             TextureRegion[] row = frames[0];
             appleAnim = new Animation<>(0.08f, row);
             appleAnim.setPlayMode(Animation.PlayMode.LOOP);
+        }
+        if (appleShineAnim == null) {
+            int[] ids = { 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28 };
+            appleShineTextures = new Texture[ids.length];
+            TextureRegion[] shineFrames = new TextureRegion[ids.length];
+            for (int i = 0; i < ids.length; i++) {
+                String path = "textures/animation/rwbj2_" + ids[i] + ".png";
+                appleShineTextures[i] = new Texture(Gdx.files.internal(path));
+                shineFrames[i] = new TextureRegion(appleShineTextures[i]);
+            }
+            appleShineAnim = new Animation<>(0.06f, shineFrames);
+            appleShineAnim.setPlayMode(Animation.PlayMode.LOOP);
         }
         if (appleIconTexture == null) {
             appleIconTexture = new Texture(Gdx.files.internal("textures/apple_icon.png"));
@@ -99,6 +113,13 @@ public class Collectible extends GameObject {
             float offsetX = 2f;
             float offsetY = 2f;
             batch.draw(frame, position.x + offsetX, position.y + offsetY, width, height);
+            if (appleShineAnim != null) {
+                TextureRegion shine = appleShineAnim.getKeyFrame(stateTime);
+                float s = 16f;
+                float sx = position.x;
+                float sy = position.y;
+                batch.draw(shine, sx, sy, s, s);
+            }
             return;
         }
 

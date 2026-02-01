@@ -176,8 +176,10 @@ public class BirdEnemy extends Enemy {
 
         Color oldColor = new Color(batch.getColor());
 
-        // Tint yellow when dashing
-        if (isDashing) {
+        // Tint blue when hit, otherwise yellow when dashing
+        if (isHitActive()) {
+            batch.setColor(Color.BLUE);
+        } else if (isDashing) {
             batch.setColor(Color.YELLOW);
         }
 

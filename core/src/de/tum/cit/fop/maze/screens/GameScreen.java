@@ -39,6 +39,7 @@ import de.tum.cit.fop.maze.entities.Collectible;
 import de.tum.cit.fop.maze.entities.Door;
 import de.tum.cit.fop.maze.game.HUD;
 import de.tum.cit.fop.maze.game.MazeRunnerGame;
+import de.tum.cit.fop.maze.entities.Trap;
 import de.tum.cit.fop.maze.utils.KeyBindings;
 import de.tum.cit.fop.maze.utils.MapLoader;
 import de.tum.cit.fop.maze.utils.MapLoaderForTiledMaps;
@@ -132,7 +133,7 @@ public class GameScreen implements Screen {
 
     // --- Endless Mode UI ---
     private com.badlogic.gdx.scenes.scene2d.Stage endlessStage;
-    private com.badlogic.gdx.scenes.scene2d.ui.ImageButton exitButton;
+    private com.badlogic.gdx.scenes.scene2d.ui.TextButton exitButton;
 
     // Constructor for endless mode with procedural generation
     public GameScreen(MazeRunnerGame game, long seed, int difficulty) {
@@ -189,6 +190,7 @@ public class GameScreen implements Screen {
         player.setPowerups(mapData.powerups);
         player.setExits(mapData.exits);
         player.setRequireAllApples(isLevel1Tmx() || isLevel3Tmx());
+        player.setTrapSlows(isLevel3Tmx());
         player.setGame(game);
 
         this.initialEnemyCount = mapData.enemies.size();
@@ -233,21 +235,9 @@ public class GameScreen implements Screen {
         uiTable.setFillParent(true);
         uiTable.top().right().padTop(80).padRight(10); // Below time counter
 
-        // Initialize endless mode UI with custom exit button
-        // Load UI texture
-        Texture uiCozyTexture = new Texture(Gdx.files.internal("textures/UIBundleFree/UiCozyFree.png"));
-        uiCozyTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-
-        // User requested button below the previous one (5th row). y = 4 * 16 = 64.
-        TextureRegion xButtonRegion = new TextureRegion(uiCozyTexture, 0, 64, 16, 16);
-        com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable xButtonDrawable = new com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable(
-                xButtonRegion);
-
-        exitButton = new com.badlogic.gdx.scenes.scene2d.ui.ImageButton(xButtonDrawable);
-
-        // Scale it up a bit since 16px is small
-        exitButton.getImage().setScale(2f); // Visual scale of the image inside
-
+        // Endless mode exit button (text)
+        exitButton = new com.badlogic.gdx.scenes.scene2d.ui.TextButton("Exit", game.getSkin());
+        exitButton.getLabel().setFontScale(0.8f);
         exitButton.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
             @Override
             public void clicked(com.badlogic.gdx.scenes.scene2d.InputEvent event, float x, float y) {
@@ -255,7 +245,7 @@ public class GameScreen implements Screen {
             }
         });
 
-        uiTable.add(exitButton).size(48, 48); // 3x size
+        uiTable.add(exitButton).width(100).height(40);
 
         endlessStage.addActor(uiTable);
 
@@ -363,6 +353,7 @@ public class GameScreen implements Screen {
         player.setPowerups(mapData.powerups);
         player.setExits(mapData.exits);
         player.setRequireAllApples(isLevel1Tmx() || isLevel3Tmx());
+        player.setTrapSlows(isLevel3Tmx());
         player.setGame(game);
 
         this.initialEnemyCount = mapData.enemies.size();
@@ -592,6 +583,9 @@ public class GameScreen implements Screen {
             } else {
                 for (MapObject obj : collision.getObjects()) {
                     String type = safeType(obj);
+                    String name = obj.getName() == null ? "" : obj.getName();
+                    if (type.isEmpty())
+                        type = name;
                     Rectangle r = boundsOf(obj);
                     if (r == null)
                         continue;
@@ -601,7 +595,7 @@ public class GameScreen implements Screen {
                     r.width *= tmxData.scale;
                     r.height *= tmxData.scale;
 
-                    boolean blocks = type.isEmpty() ||
+                    boolean blocks = (type.isEmpty()) ||
                             type.equalsIgnoreCase("End") ||
                             type.equalsIgnoreCase("Fence") ||
                             type.equalsIgnoreCase("Water") ||
@@ -616,6 +610,11 @@ public class GameScreen implements Screen {
 
                     if (blocks)
                         addTiledWallsFromRect(r, 16f);
+
+                    if (type.equalsIgnoreCase("Trap")) {
+                        mapData.traps.add(new Trap(r.x, r.y, r.width, r.height, false));
+                        continue;
+                    }
 
                     if (type.equalsIgnoreCase("Exit")) {
                         mapData.exits.add(new Exit(r.x, r.y));
@@ -688,6 +687,8 @@ public class GameScreen implements Screen {
         spawnKeysFromLayer("Gems");
         spawnCollectiblesFromLayer("Collectables");
         spawnKeysFromLayer("Key");
+        spawnTrapsFromLayer("Trap");
+        spawnTrapsFromLayer("Traps");
         spawnTeleportsFromLayer("Teleport");
 
         for (Vector2 p : tmxData.enemySpawns) {
@@ -793,6 +794,26 @@ public class GameScreen implements Screen {
             String gateId = !type.isEmpty() ? type : name;
 
             mapData.teleports.add(new TeleportGate(x, y, w, h, gateId));
+        }
+    }
+
+    private void spawnTrapsFromLayer(String layerName) {
+        if (tmxData == null)
+            return;
+
+        MapLayer layer = tmxData.map.getLayers().get(layerName);
+        if (layer == null)
+            return;
+
+        for (MapObject obj : layer.getObjects()) {
+            Rectangle r = boundsOf(obj);
+            if (r == null)
+                continue;
+
+            float x = r.x * tmxData.scale;
+            float y = r.y * tmxData.scale;
+
+            mapData.traps.add(new Trap(x, y));
         }
     }
 
@@ -1626,6 +1647,7 @@ public class GameScreen implements Screen {
         player.setPowerups(mapData.powerups);
         player.setExits(mapData.exits);
         player.setRequireAllApples(isLevel1Tmx() || isLevel3Tmx());
+        player.setTrapSlows(isLevel3Tmx());
 
         // Update enemy AI references
         java.util.List<GameObject> enemyObstacles = new java.util.ArrayList<>();

@@ -72,6 +72,17 @@ public class Player extends GameObject {
     private float regenTickInterval = 0.2f; // Time between regens
     private float staminaRegenChunk = 3f; // Amount recharged per tick
 
+    // Trap slow effect (Level 3)
+    private boolean trapSlows = false;
+    private float slowTimer = 0f;
+    private static final float TRAP_SLOW_DURATION = 2f;
+    private static final float TRAP_SLOW_MULTIPLIER = 0.5f;
+    private static final float TRAP_SLOW_PULSE_SPEED = 8f;
+    private static final float TRAP_SLOW_COOLDOWN = 0.5f;
+    private boolean isOnTrap = false;
+    private float trapSlowCooldown = 0f;
+    private float slowPulseTime = 0f;
+
     // Game State
     private int stress = 0;
     private int maxStress = 100;
@@ -312,6 +323,10 @@ public class Player extends GameObject {
         this.traps = traps;
     }
 
+    public void setTrapSlows(boolean enabled) {
+        this.trapSlows = enabled;
+    }
+
     public void setPowerups(List<GameObject> powerups) {
         this.powerups = powerups;
     }
@@ -382,6 +397,21 @@ public class Player extends GameObject {
         if (attackVisualTimer > 0f) {
             attackVisualTimer -= delta;
         }
+        if (slowTimer > 0f) {
+            slowTimer -= delta;
+            if (slowTimer < 0f)
+                slowTimer = 0f;
+        }
+        if (slowTimer > 0f) {
+            slowPulseTime += delta;
+        } else {
+            slowPulseTime = 0f;
+        }
+        if (trapSlowCooldown > 0f) {
+            trapSlowCooldown -= delta;
+            if (trapSlowCooldown < 0f)
+                trapSlowCooldown = 0f;
+        }
         if (!attackEffects.isEmpty()) {
             Iterator<AttackEffect> it = attackEffects.iterator();
             while (it.hasNext()) {
@@ -445,6 +475,9 @@ public class Player extends GameObject {
         checkRemotePickup();
 
         float currentSpeed = speed * speedBonus; // Apply skill speed bonus
+        if (slowTimer > 0f) {
+            currentSpeed *= TRAP_SLOW_MULTIPLIER;
+        }
         boolean isSprinting = false;
 
         // Determine if player intends to move
@@ -589,21 +622,27 @@ public class Player extends GameObject {
 
         Rectangle pb = getBounds();
         Iterator<GameObject> it = traps.iterator();
+        boolean onTrapNow = false;
         while (it.hasNext()) {
             GameObject obj = it.next();
             Rectangle tb = obj.getBounds();
             if (tb != null && pb.overlaps(tb)) {
-                // Bad mushroom: reduce HP by 10 (add 10 stress)
-                if (!isInvincible && stress < maxStress) {
-                    stress = Math.min(stress + 10, maxStress);
-                    damageEffect.trigger();
-                    timeSinceLastHit = 0f;
-                    if (game != null && game.getScreen() instanceof de.tum.cit.fop.maze.screens.GameScreen) {
-                        ((de.tum.cit.fop.maze.screens.GameScreen) game.getScreen()).triggerScreenShake(2.0f, 0.2f);
+                onTrapNow = true;
+                // Trap slow only (no stress/damage)
+                if (trapSlows) {
+                    if (!isOnTrap && trapSlowCooldown <= 0f) {
+                        slowTimer = TRAP_SLOW_DURATION;
                     }
                 }
-                it.remove(); // Remove collected mushroom
                 break;
+            }
+        }
+        if (trapSlows) {
+            if (onTrapNow) {
+                isOnTrap = true;
+            } else if (isOnTrap) {
+                isOnTrap = false;
+                trapSlowCooldown = TRAP_SLOW_COOLDOWN;
             }
         }
     }
@@ -982,7 +1021,10 @@ public class Player extends GameObject {
 
         drawAttackEffects(batch, old);
 
-        if (damageEffect.isActive()) {
+        if (slowTimer > 0f) {
+            float pulse = 0.6f + 0.4f * MathUtils.sin(slowPulseTime * TRAP_SLOW_PULSE_SPEED);
+            batch.setColor(0.2f * pulse, 0.4f * pulse, 1f * pulse, 1f);
+        } else if (damageEffect.isActive()) {
             batch.setColor(1f, 0f, 0f, 1f);
         } else if (shieldFlashTimer > 0f) {
             batch.setColor(1f, 1f, 0.2f, 1f);
