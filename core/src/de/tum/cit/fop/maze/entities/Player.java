@@ -19,7 +19,28 @@ import java.util.List;
 public class Player extends GameObject {
     private CharacterAnimator animator;
     private static Texture playerTexture;
+    private static Texture redHoodTexture;
+    private static String redHoodTexturePath = "textures/redlittlehood/Haley.png";
+    private static String loadedRedHoodTexturePath = null;
+    private static Texture attackDownTexture;
+    private static Texture attackLeftTexture;
+    private static Texture attackRightTexture;
+    private static TextureRegion attackDownRegion;
+    private static TextureRegion attackLeftRegion;
+    private static TextureRegion attackRightRegion;
+    private static com.badlogic.gdx.graphics.g2d.Animation<TextureRegion> redHoodUpAnim;
+    private static com.badlogic.gdx.graphics.g2d.Animation<TextureRegion> redHoodDownAnim;
+    private static com.badlogic.gdx.graphics.g2d.Animation<TextureRegion> redHoodRightAnim;
+    private static com.badlogic.gdx.graphics.g2d.Animation<TextureRegion> redHoodLeftAnim;
+    private static TextureRegion[][] redHoodFrames;
+    private static final int RED_HOOD_COLS = 4;
+    private static final int RED_HOOD_ROWS = 4;
+    private static final int HALEY_FRAME_W = 16;
+    private static final int HALEY_FRAME_H = 32;
+    private float walkStateTime = 0f;
+    private static final float WALK_FRAME_DURATION = 0.12f;
     private KeyBindings keyBindings;
+    private boolean isMoving = false;
 
     // Movement settings
     private float speed = 100f;
@@ -57,6 +78,8 @@ public class Player extends GameObject {
     // --- Attack settings ---
     private float attackCooldown = 0.25f; // seconds between attacks
     private float attackTimer = 0f;
+    private static final float ATTACK_VISUAL_DURATION = 0.2f;
+    private float attackVisualTimer = 0f;
 
     // Trap damage
     private float trapDamageCooldown = 1.7f; // seconds between damage ticks
@@ -110,14 +133,59 @@ public class Player extends GameObject {
         this.position = new Vector2(x, y);
         this.bounds = new Rectangle(x + 3, y + 3, 10, 10);
 
-        if (playerTexture == null) {
-            playerTexture = new Texture(Gdx.files.internal("textures/character.png"));
-            // Pixel-art: avoid blurry / half-frame sampling
-            playerTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        if (redHoodTexture != null) {
+            redHoodTexture.dispose();
+        }
+        redHoodTexture = new Texture(Gdx.files.internal(redHoodTexturePath));
+        loadedRedHoodTexturePath = redHoodTexturePath;
+        redHoodTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        int frameW;
+        int frameH;
+        if (redHoodTexturePath.endsWith("Haley.png")) {
+            frameW = HALEY_FRAME_W;
+            frameH = HALEY_FRAME_H;
+        } else {
+            frameW = redHoodTexture.getWidth() / RED_HOOD_COLS;
+            frameH = redHoodTexture.getHeight() / RED_HOOD_ROWS;
+        }
+        if (redHoodTexturePath.endsWith("Haley.png")) {
+            redHoodFrames = cutBottomLeft(redHoodTexture, RED_HOOD_COLS, RED_HOOD_ROWS, frameW, frameH);
+        } else {
+            redHoodFrames = cutTopLeft(redHoodTexture, RED_HOOD_COLS, RED_HOOD_ROWS, frameW, frameH);
+        }
+        redHoodDownAnim = new com.badlogic.gdx.graphics.g2d.Animation<>(WALK_FRAME_DURATION, redHoodFrames[0]);
+        redHoodRightAnim = new com.badlogic.gdx.graphics.g2d.Animation<>(WALK_FRAME_DURATION, redHoodFrames[1]);
+        redHoodUpAnim = new com.badlogic.gdx.graphics.g2d.Animation<>(WALK_FRAME_DURATION, redHoodFrames[2]);
+        redHoodLeftAnim = new com.badlogic.gdx.graphics.g2d.Animation<>(WALK_FRAME_DURATION, redHoodFrames[3]);
+        redHoodUpAnim.setPlayMode(com.badlogic.gdx.graphics.g2d.Animation.PlayMode.LOOP);
+        redHoodDownAnim.setPlayMode(com.badlogic.gdx.graphics.g2d.Animation.PlayMode.LOOP);
+        redHoodRightAnim.setPlayMode(com.badlogic.gdx.graphics.g2d.Animation.PlayMode.LOOP);
+        redHoodLeftAnim.setPlayMode(com.badlogic.gdx.graphics.g2d.Animation.PlayMode.LOOP);
+
+        if (attackDownTexture == null) {
+            attackDownTexture = new Texture(Gdx.files.internal("textures/redlittlehood/Attack_down.png"));
+            attackDownRegion = new TextureRegion(attackDownTexture);
+        }
+        if (attackLeftTexture == null) {
+            attackLeftTexture = new Texture(Gdx.files.internal("textures/redlittlehood/Attack_left.png"));
+            attackLeftRegion = new TextureRegion(attackLeftTexture);
+        }
+        if (attackRightTexture == null) {
+            attackRightTexture = new Texture(Gdx.files.internal("textures/redlittlehood/Attack_right.png"));
+            attackRightRegion = new TextureRegion(attackRightTexture);
         }
 
-        // startRow = 0 because the player is at the top of the image
-        this.animator = new CharacterAnimator(playerTexture, 0, 16, 32, 0.1f);
+        // Fallback animator (single frame), used for attack logic.
+        if (playerTexture == null) {
+            playerTexture = redHoodTexture;
+        }
+        this.animator = new CharacterAnimator(
+                playerTexture,
+                0, 0, 0, 0,
+                0, 1,
+                16, 32,
+                0.1f
+        );
         this.damageEffect = new DamageVisualEffect(0.25f);
 
         // Initialize font for invincibility countdown
@@ -126,6 +194,31 @@ public class Player extends GameObject {
 
         // Initialize inventory
         this.inventory = new InventoryItem[INVENTORY_SIZE];
+    }
+
+    private static TextureRegion[][] cutTopLeft(Texture texture, int cols, int rows, int frameW, int frameH) {
+        TextureRegion[][] out = new TextureRegion[rows][cols];
+        int texH = texture.getHeight();
+        for (int row = 0; row < rows; row++) {
+            int y = texH - (row + 1) * frameH;
+            for (int col = 0; col < cols; col++) {
+                int x = col * frameW;
+                out[row][col] = new TextureRegion(texture, x, y, frameW, frameH);
+            }
+        }
+        return out;
+    }
+
+    private static TextureRegion[][] cutBottomLeft(Texture texture, int cols, int rows, int frameW, int frameH) {
+        TextureRegion[][] out = new TextureRegion[rows][cols];
+        for (int row = 0; row < rows; row++) {
+            int y = row * frameH;
+            for (int col = 0; col < cols; col++) {
+                int x = col * frameW;
+                out[row][col] = new TextureRegion(texture, x, y, frameW, frameH);
+            }
+        }
+        return out;
     }
 
     public void setKeyBindings(KeyBindings keyBindings) {
@@ -228,6 +321,7 @@ public class Player extends GameObject {
             animator.playAttack(facing);
             tryAttack();
             attackTimer = attackCooldown;
+            attackVisualTimer = ATTACK_VISUAL_DURATION;
         }
     }
 
@@ -238,6 +332,9 @@ public class Player extends GameObject {
     @Override
     public void update(float delta) {
         attackTimer -= delta;
+        if (attackVisualTimer > 0f) {
+            attackVisualTimer -= delta;
+        }
         trapDamageTimer -= delta;
         enemyDamageTimer -= delta;
         timeSinceLastHit += delta;
@@ -345,7 +442,7 @@ public class Player extends GameObject {
         float moveAmount = currentSpeed * delta;
         float dx = 0;
         float dy = 0;
-        boolean isMoving = false;
+        isMoving = false;
 
         // Check Input & Update Animation Direction + facing
         if (Gdx.input.isKeyPressed(keyBindings.get(KeyBindings.Action.LEFT))) {
@@ -375,6 +472,12 @@ public class Player extends GameObject {
 
         // Update Animation State (walk)
         animator.update(delta, isMoving);
+        if (isMoving) {
+            walkStateTime += delta;
+        } else {
+            walkStateTime = 0f;
+        }
+        // Keep walkStateTime running only while moving (for frame-by-frame animation).
 
         // Movement & Collision Logic
         if (dx != 0) {
@@ -821,12 +924,36 @@ public class Player extends GameObject {
             batch.setColor(0.6f, 0.6f, 0.7f, 0.5f);
         }
 
-        if (animator.isAttacking()) {
-            float attackX = drawX - 8f;
-            float attackY = drawY;
-            batch.draw(animator.getCurrentFrame(), attackX, attackY, 32, 32);
+        if (attackVisualTimer > 0f && facing != CharacterAnimator.Direction.UP) {
+            TextureRegion attackFrame = switch (facing) {
+                case DOWN -> attackDownRegion;
+                case LEFT -> attackLeftRegion;
+                case RIGHT -> attackRightRegion;
+                default -> null;
+            };
+            if (attackFrame != null) {
+                batch.draw(attackFrame, drawX - 1f, drawY + 4f, 14, 22);
+            } else {
+                float attackX = drawX - 8f;
+                float attackY = drawY;
+                batch.draw(animator.getCurrentFrame(), attackX, attackY, 32, 32);
+            }
         } else {
-            batch.draw(animator.getCurrentFrame(), drawX, drawY, 16, 32);
+            com.badlogic.gdx.graphics.g2d.Animation<TextureRegion> anim = switch (facing) {
+                case DOWN -> redHoodDownAnim;
+                case RIGHT -> redHoodRightAnim;
+                case UP -> redHoodUpAnim;
+                case LEFT -> redHoodLeftAnim;
+            };
+            TextureRegion frame = null;
+            if (anim != null) {
+                frame = isMoving ? anim.getKeyFrame(walkStateTime, true) : anim.getKeyFrame(0f);
+            }
+            if (frame != null) {
+                batch.draw(frame, drawX - 1f, drawY + 4f, 14, 22);
+            } else {
+                batch.draw(animator.getCurrentFrame(), drawX - 1f, drawY + 4f, 14, 22);
+            }
         }
 
         // Restore batch color so nothing else becomes red

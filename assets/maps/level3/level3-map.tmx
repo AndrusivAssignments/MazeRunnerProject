@@ -407,12 +407,6 @@
   <object id="142" type="Enemy Spawn" x="55.7573" y="484.959">
    <point/>
   </object>
-  <object id="145" type="Enemy Spawn" x="727.438" y="365.664">
-   <point/>
-  </object>
-  <object id="146" type="Enemy Spawn" x="727.438" y="365.664">
-   <point/>
-  </object>
   <object id="149" type="Enemy Spawn" x="678.358" y="493.542">
    <point/>
   </object>
