@@ -108,10 +108,10 @@ public class Collectible extends GameObject {
     public void draw(SpriteBatch batch) {
         if (type == Type.APPLE && appleAnim != null) {
             TextureRegion frame = appleAnim.getKeyFrame(stateTime);
-            float width = 12f;
-            float height = 12f;
-            float offsetX = 2f;
-            float offsetY = 2f;
+            float width = 10f;
+            float height = 10f;
+            float offsetX = 3f;
+            float offsetY = 3f;
             batch.draw(frame, position.x + offsetX, position.y + offsetY, width, height);
             if (appleShineAnim != null) {
                 TextureRegion shine = appleShineAnim.getKeyFrame(stateTime);

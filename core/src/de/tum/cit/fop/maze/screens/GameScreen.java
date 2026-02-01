@@ -612,7 +612,7 @@ public class GameScreen implements Screen {
                         addTiledWallsFromRect(r, 16f);
 
                     if (type.equalsIgnoreCase("Trap")) {
-                        mapData.traps.add(new Trap(r.x, r.y, r.width, r.height, false));
+                        mapData.traps.add(new Trap(r.x, r.y, r.width, r.height, false, false));
                         continue;
                     }
 
