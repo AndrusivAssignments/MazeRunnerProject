@@ -15,7 +15,7 @@ public class GameOverScreen extends BaseScreen {
         super(game);
         this.mapPath = mapPath;
         if (backgroundTexture != null) backgroundTexture.dispose();
-        backgroundTexture = new Texture(Gdx.files.internal("textures/defeat.jpg"));
+        backgroundTexture = new Texture(Gdx.files.internal("textures/GameOver.png"));
     }
 
     @Override

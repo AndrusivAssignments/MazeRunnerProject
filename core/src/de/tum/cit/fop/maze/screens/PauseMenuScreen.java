@@ -18,6 +18,7 @@ public class PauseMenuScreen extends BaseScreen {
 
     @Override
     protected void createUI() {
+        table.top().padTop(360);
         Label titleLabel = new Label("Paused", game.getSkin());
         table.add(titleLabel).padBottom(40).row();
 
@@ -90,4 +91,3 @@ public class PauseMenuScreen extends BaseScreen {
         table.add(saveNotification).padTop(20).row();
     }
 }
-

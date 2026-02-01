@@ -25,7 +25,7 @@ public abstract class BaseScreen implements Screen {
 
         Viewport viewport = new ScreenViewport(camera);
         stage = new Stage(viewport, game.getSpriteBatch());
-        backgroundTexture = new Texture(Gdx.files.internal("textures/Gemini_Generated_Image_chm37kchm37kchm3.png"));
+        backgroundTexture = new Texture(Gdx.files.internal("textures/skills/Mainscreen_corr.png"));
 
         table = new Table();
         table.setFillParent(true);

@@ -30,7 +30,7 @@ public class LevelScreen implements Screen {
         this.game = game;
         this.stage = new Stage(new ScreenViewport());
         this.backgroundTexture = new Texture(
-                Gdx.files.internal("textures/Gemini_Generated_Image_chm37kchm37kchm3.png"));
+                Gdx.files.internal("textures/skills/Mainscreen_corr.png"));
 
         Table table = new Table();
         table.setFillParent(true);

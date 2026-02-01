@@ -25,7 +25,7 @@ public class StoryModeScreen extends BaseScreen {
     @Override
     protected void createUI() {
         // Title
-        Label title = new Label("Way Home", game.getSkin());
+        Label title = new Label("", game.getSkin());
         title.setFontScale(1.5f);
         table.add(title).padBottom(60).row();
 

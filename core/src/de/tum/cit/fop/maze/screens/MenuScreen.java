@@ -21,6 +21,7 @@ public class MenuScreen extends BaseScreen {
 
     @Override
     protected void createUI() {
+        table.top().padTop(320);
 
         TextButton storyButton = new TextButton("Way Home", game.getSkin());
         addHoverEffect(storyButton);
